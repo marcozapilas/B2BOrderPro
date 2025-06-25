@@ -7,6 +7,8 @@ from flask import render_template, request, session, redirect, url_for, flash, j
 from werkzeug.utils import secure_filename
 from app import app
 from utils import load_products, process_excel_file, calculate_cart_total, save_order
+from models import db, Product, Order, Customer, CatalogUpload
+from sqlalchemy import func
 
 # Configure upload folder
 UPLOAD_FOLDER = 'data'
@@ -221,11 +223,10 @@ def submit_order():
 def order_confirmation(order_id):
     """Display order confirmation"""
     try:
-        # Load order details
-        order_file = f'data/orders/order_{order_id}.json'
-        if os.path.exists(order_file):
-            with open(order_file, 'r') as f:
-                order_data = json.load(f)
+        # Load order details from database
+        order = Order.query.filter_by(order_id=order_id).first()
+        if order:
+            order_data = order.to_dict()
             return render_template('order_confirmation.html', order_data=order_data, order_id=order_id)
         else:
             flash('Order not found', 'error')
@@ -293,3 +294,43 @@ def cart_count():
     """Get current cart count for AJAX updates"""
     count = sum(session.get('cart', {}).values())
     return jsonify({'count': count})
+
+@app.route('/admin')
+def admin():
+    """Admin panel with statistics and recent orders"""
+    try:
+        # Calculate statistics
+        stats = {
+            'total_products': Product.query.count(),
+            'total_orders': Order.query.count(),
+            'total_customers': Customer.query.count(),
+            'total_value': db.session.query(func.sum(Order.total_value)).scalar() or 0
+        }
+        
+        # Get recent orders (last 10)
+        recent_orders = Order.query.order_by(Order.created_at.desc()).limit(10).all()
+        
+        # Get catalog upload history
+        catalog_uploads = CatalogUpload.query.order_by(CatalogUpload.upload_date.desc()).limit(5).all()
+        
+        return render_template('admin.html', 
+                             stats=stats, 
+                             recent_orders=recent_orders,
+                             catalog_uploads=catalog_uploads)
+    
+    except Exception as e:
+        logging.error(f"Error loading admin panel: {e}")
+        flash('Error loading admin panel', 'error')
+        return redirect(url_for('index'))
+
+@app.route('/admin/orders')
+def admin_orders():
+    """View all orders in admin panel"""
+    try:
+        orders = Order.query.order_by(Order.created_at.desc()).all()
+        return render_template('admin_orders.html', orders=orders)
+    
+    except Exception as e:
+        logging.error(f"Error loading orders: {e}")
+        flash('Error loading orders', 'error')
+        return redirect(url_for('admin'))

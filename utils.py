@@ -4,22 +4,39 @@ import json
 import logging
 from datetime import datetime
 from flask import session
+from models import db, Product, Customer, Order, OrderItem, CatalogUpload
 
 def load_products():
-    """Load products from Excel file or return sample data"""
+    """Load products from database"""
     try:
-        excel_path = 'data/products.xlsx'
-        if os.path.exists(excel_path):
-            return process_excel_file(excel_path)
-        else:
-            # Return sample data if no Excel file exists
-            return get_sample_products()
+        products = Product.query.all()
+        if not products:
+            # Load sample data if database is empty
+            load_sample_data()
+            products = Product.query.all()
+        
+        # Convert to DataFrame for compatibility with existing code
+        product_data = []
+        for product in products:
+            product_data.append({
+                'SKU': product.sku,
+                'Product Name': product.product_name,
+                'Product Link': product.product_link or '',
+                'Suggested Selling Price': float(product.suggested_selling_price),
+                'Markup Percentage': float(product.markup_percentage) if product.markup_percentage else 0,
+                'Category': product.category,
+                'Stock': product.stock_quantity,
+                'Sheet': product.sheet_name
+            })
+        
+        return pd.DataFrame(product_data)
     except Exception as e:
-        logging.error(f"Error loading products: {e}")
+        logging.error(f"Error loading products from database: {e}")
+        # Fallback to sample data
         return get_sample_products()
 
 def process_excel_file(file_path):
-    """Process Excel file with General Products and Textiles sheets"""
+    """Process Excel file and save to database"""
     try:
         # Read both sheets
         general_df = pd.read_excel(file_path, sheet_name='General Products')
@@ -65,11 +82,14 @@ def process_excel_file(file_path):
         combined_df['Markup Percentage'] = pd.to_numeric(combined_df['Markup Percentage'], errors='coerce').fillna(0)
         combined_df['Stock'] = pd.to_numeric(combined_df['Stock'], errors='coerce').fillna(0)
         
+        # Save to database
+        save_products_to_database(combined_df, file_path)
+        
         return combined_df
         
     except Exception as e:
         logging.error(f"Error processing Excel file: {e}")
-        return get_sample_products()
+        raise e
 
 def get_sample_products():
     """Return sample product data for testing"""
@@ -128,6 +148,113 @@ def get_sample_products():
     
     return pd.DataFrame(sample_data)
 
+def load_sample_data():
+    """Load sample data into database"""
+    try:
+        # Clear existing products
+        Product.query.delete()
+        
+        sample_data = [
+            {
+                'sku': 'HMD-001',
+                'product_name': 'Premium Kitchen Towel Set',
+                'product_link': '',
+                'suggested_selling_price': 24.99,
+                'markup_percentage': 45,
+                'category': 'Kitchen Textiles',
+                'stock_quantity': 150,
+                'sheet_name': 'Textiles'
+            },
+            {
+                'sku': 'HMD-002',
+                'product_name': 'Ceramic Dinner Plate Set',
+                'product_link': '',
+                'suggested_selling_price': 89.99,
+                'markup_percentage': 50,
+                'category': 'Dinnerware',
+                'stock_quantity': 75,
+                'sheet_name': 'General Products'
+            },
+            {
+                'sku': 'HMD-003',
+                'product_name': 'Luxury Bath Towel Collection',
+                'product_link': '',
+                'suggested_selling_price': 45.99,
+                'markup_percentage': 40,
+                'category': 'Bathroom Textiles',
+                'stock_quantity': 200,
+                'sheet_name': 'Textiles'
+            },
+            {
+                'sku': 'HMD-004',
+                'product_name': 'Stainless Steel Cutlery Set',
+                'product_link': '',
+                'suggested_selling_price': 129.99,
+                'markup_percentage': 55,
+                'category': 'Cutlery',
+                'stock_quantity': 50,
+                'sheet_name': 'General Products'
+            },
+            {
+                'sku': 'HMD-005',
+                'product_name': 'Cotton Bed Sheet Set',
+                'product_link': '',
+                'suggested_selling_price': 69.99,
+                'markup_percentage': 42,
+                'category': 'Bedroom Textiles',
+                'stock_quantity': 120,
+                'sheet_name': 'Textiles'
+            }
+        ]
+        
+        for product_data in sample_data:
+            product = Product(**product_data)
+            db.session.add(product)
+        
+        db.session.commit()
+        logging.info(f"Loaded {len(sample_data)} sample products into database")
+        
+    except Exception as e:
+        db.session.rollback()
+        logging.error(f"Error loading sample data: {e}")
+        raise
+
+def save_products_to_database(df, filename):
+    """Save products from DataFrame to database"""
+    try:
+        # Clear existing products
+        Product.query.delete()
+        
+        products_count = 0
+        for _, row in df.iterrows():
+            product = Product(
+                sku=str(row.get('SKU', 'NO-SKU')),
+                product_name=str(row.get('Product Name', 'Unknown Product')),
+                product_link=str(row.get('Product Link', '')),
+                suggested_selling_price=float(row.get('Suggested Selling Price', 0)),
+                markup_percentage=float(row.get('Markup Percentage', 0)),
+                category=str(row.get('Category', 'Uncategorized')),
+                stock_quantity=int(row.get('Stock', 0)),
+                sheet_name=str(row.get('Sheet', 'Unknown'))
+            )
+            db.session.add(product)
+            products_count += 1
+        
+        # Record the upload
+        upload_record = CatalogUpload(
+            filename=os.path.basename(filename),
+            products_count=products_count
+        )
+        db.session.add(upload_record)
+        
+        db.session.commit()
+        logging.info(f"Saved {products_count} products to database from {filename}")
+        
+    except Exception as e:
+        db.session.rollback()
+        logging.error(f"Error saving products to database: {e}")
+        raise
+
 def calculate_cart_total():
     """Calculate total cart value"""
     try:
@@ -146,53 +273,66 @@ def calculate_cart_total():
         return 0
 
 def save_order(customer_info, cart_data):
-    """Save order to JSON file"""
+    """Save order to database"""
     try:
-        # Create orders directory
-        orders_dir = 'data/orders'
-        os.makedirs(orders_dir, exist_ok=True)
-        
         # Generate order ID
         order_id = datetime.now().strftime('%Y%m%d_%H%M%S')
         
-        # Load product details for cart items
-        products = load_products()
-        order_items = []
+        # Create or get customer
+        customer = Customer.query.filter_by(email=customer_info['email']).first()
+        if not customer:
+            customer = Customer(
+                company_name=customer_info['company_name'],
+                contact_person=customer_info['contact_person'],
+                email=customer_info['email'],
+                phone=customer_info.get('phone', '')
+            )
+            db.session.add(customer)
+            db.session.flush()  # Get customer ID
+        
+        # Calculate total and create order items
         total_value = 0
+        order_items_data = []
         
         for sku, quantity in cart_data.items():
-            product = products[products['SKU'] == sku]
-            if not product.empty:
-                product_data = product.iloc[0]
-                subtotal = product_data['Suggested Selling Price'] * quantity
-                order_items.append({
-                    'sku': sku,
-                    'product_name': product_data['Product Name'],
-                    'category': product_data['Category'],
-                    'unit_price': float(product_data['Suggested Selling Price']),
+            product = Product.query.filter_by(sku=sku).first()
+            if product:
+                subtotal = product.suggested_selling_price * quantity
+                order_items_data.append({
+                    'product': product,
                     'quantity': quantity,
-                    'subtotal': float(subtotal)
+                    'unit_price': product.suggested_selling_price,
+                    'subtotal': subtotal
                 })
                 total_value += subtotal
         
-        # Create order data
-        order_data = {
-            'order_id': order_id,
-            'timestamp': datetime.now().isoformat(),
-            'customer_info': customer_info,
-            'items': order_items,
-            'total_value': float(total_value),
-            'status': 'pending'
-        }
+        # Create order
+        order = Order(
+            order_id=order_id,
+            customer_id=customer.id,
+            total_value=total_value,
+            notes=customer_info.get('notes', ''),
+            status='pending'
+        )
+        db.session.add(order)
+        db.session.flush()  # Get order ID
         
-        # Save to file
-        order_file = os.path.join(orders_dir, f'order_{order_id}.json')
-        with open(order_file, 'w') as f:
-            json.dump(order_data, f, indent=2)
+        # Create order items
+        for item_data in order_items_data:
+            order_item = OrderItem(
+                order_id=order.id,
+                product_id=item_data['product'].id,
+                quantity=item_data['quantity'],
+                unit_price=item_data['unit_price'],
+                subtotal=item_data['subtotal']
+            )
+            db.session.add(order_item)
         
-        logging.info(f"Order {order_id} saved successfully")
+        db.session.commit()
+        logging.info(f"Order {order_id} saved successfully to database")
         return order_id
         
     except Exception as e:
+        db.session.rollback()
         logging.error(f"Error saving order: {e}")
         raise

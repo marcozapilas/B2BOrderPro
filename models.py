@@ -1,0 +1,139 @@
+from flask_sqlalchemy import SQLAlchemy
+from datetime import datetime
+import json
+
+db = SQLAlchemy()
+
+class Product(db.Model):
+    """Product model for storing catalog items"""
+    __tablename__ = 'products'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    sku = db.Column(db.String(100), unique=True, nullable=False, index=True)
+    product_name = db.Column(db.String(255), nullable=False)
+    product_link = db.Column(db.Text)
+    suggested_selling_price = db.Column(db.Numeric(10, 2), nullable=False)
+    markup_percentage = db.Column(db.Numeric(5, 2))
+    category = db.Column(db.String(100), nullable=False, index=True)
+    stock_quantity = db.Column(db.Integer, default=0)
+    sheet_name = db.Column(db.String(50), nullable=False)  # 'General Products' or 'Textiles'
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    
+    def __repr__(self):
+        return f'<Product {self.sku}: {self.product_name}>'
+    
+    def to_dict(self):
+        """Convert product to dictionary for easy JSON serialization"""
+        return {
+            'id': self.id,
+            'sku': self.sku,
+            'product_name': self.product_name,
+            'product_link': self.product_link,
+            'suggested_selling_price': float(self.suggested_selling_price),
+            'markup_percentage': float(self.markup_percentage) if self.markup_percentage else 0,
+            'category': self.category,
+            'stock_quantity': self.stock_quantity,
+            'sheet_name': self.sheet_name,
+            'created_at': self.created_at.isoformat() if self.created_at else None,
+            'updated_at': self.updated_at.isoformat() if self.updated_at else None
+        }
+
+class Customer(db.Model):
+    """Customer model for storing B2B customer information"""
+    __tablename__ = 'customers'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    company_name = db.Column(db.String(255), nullable=False)
+    contact_person = db.Column(db.String(255), nullable=False)
+    email = db.Column(db.String(255), nullable=False, index=True)
+    phone = db.Column(db.String(50))
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    
+    # Relationship
+    orders = db.relationship('Order', backref='customer', lazy=True)
+    
+    def __repr__(self):
+        return f'<Customer {self.company_name}: {self.contact_person}>'
+
+class Order(db.Model):
+    """Order model for storing customer orders"""
+    __tablename__ = 'orders'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    order_id = db.Column(db.String(50), unique=True, nullable=False, index=True)
+    customer_id = db.Column(db.Integer, db.ForeignKey('customers.id'), nullable=False)
+    total_value = db.Column(db.Numeric(12, 2), nullable=False)
+    status = db.Column(db.String(20), default='pending', nullable=False)  # pending, confirmed, shipped, delivered
+    notes = db.Column(db.Text)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    
+    # Relationship
+    order_items = db.relationship('OrderItem', backref='order', lazy=True, cascade='all, delete-orphan')
+    
+    def __repr__(self):
+        return f'<Order {self.order_id}: ${self.total_value}>'
+    
+    def to_dict(self):
+        """Convert order to dictionary for JSON serialization"""
+        return {
+            'id': self.id,
+            'order_id': self.order_id,
+            'customer': {
+                'company_name': self.customer.company_name,
+                'contact_person': self.customer.contact_person,
+                'email': self.customer.email,
+                'phone': self.customer.phone
+            },
+            'total_value': float(self.total_value),
+            'status': self.status,
+            'notes': self.notes,
+            'items': [item.to_dict() for item in self.order_items],
+            'created_at': self.created_at.isoformat() if self.created_at else None,
+            'updated_at': self.updated_at.isoformat() if self.updated_at else None
+        }
+
+class OrderItem(db.Model):
+    """Order item model for storing individual products in orders"""
+    __tablename__ = 'order_items'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    order_id = db.Column(db.Integer, db.ForeignKey('orders.id'), nullable=False)
+    product_id = db.Column(db.Integer, db.ForeignKey('products.id'), nullable=False)
+    quantity = db.Column(db.Integer, nullable=False)
+    unit_price = db.Column(db.Numeric(10, 2), nullable=False)
+    subtotal = db.Column(db.Numeric(12, 2), nullable=False)
+    
+    # Relationship
+    product = db.relationship('Product', backref='order_items')
+    
+    def __repr__(self):
+        return f'<OrderItem {self.product.sku} x{self.quantity}>'
+    
+    def to_dict(self):
+        """Convert order item to dictionary for JSON serialization"""
+        return {
+            'id': self.id,
+            'product': {
+                'sku': self.product.sku,
+                'product_name': self.product.product_name,
+                'category': self.product.category
+            },
+            'quantity': self.quantity,
+            'unit_price': float(self.unit_price),
+            'subtotal': float(self.subtotal)
+        }
+
+class CatalogUpload(db.Model):
+    """Track catalog uploads for audit purposes"""
+    __tablename__ = 'catalog_uploads'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    filename = db.Column(db.String(255), nullable=False)
+    products_count = db.Column(db.Integer, nullable=False)
+    upload_date = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    def __repr__(self):
+        return f'<CatalogUpload {self.filename}: {self.products_count} products>'

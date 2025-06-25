@@ -96,10 +96,28 @@ This is a Flask-based B2B product catalog and ordering application for Homend. T
 - **File Uploads**: Configured upload directory with security restrictions
 - **Logging**: Structured logging for debugging and monitoring
 
+## Recent Changes
+
+### Database Integration (June 25, 2025)
+- ✓ Added PostgreSQL database with SQLAlchemy ORM
+- ✓ Created database models: Product, Customer, Order, OrderItem, CatalogUpload
+- ✓ Migrated from file-based storage to database storage
+- ✓ Added admin panel with order management and statistics
+- ✓ Enhanced catalog upload with database persistence
+- ✓ Implemented proper customer relationship management
+
+### Database Schema
+- **Products**: SKU, name, pricing, category, stock with sheet classification
+- **Customers**: Company details, contact information with order history
+- **Orders**: Order tracking with customer relationships and status management  
+- **Order Items**: Detailed line items with product references and pricing
+- **Catalog Uploads**: Audit trail for catalog updates and product counts
+
 ## Changelog
 
 ```
 Changelog:
+- June 25, 2025. Database integration completed
 - June 25, 2025. Initial setup
 ```
 
