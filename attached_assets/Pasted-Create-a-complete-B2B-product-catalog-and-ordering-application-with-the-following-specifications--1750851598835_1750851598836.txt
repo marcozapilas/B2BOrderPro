@@ -1,0 +1,90 @@
+Create a complete B2B product catalog and ordering application with the following specifications:
+
+## PROJECT OVERVIEW
+Build a web application for Homend (a B2B company) that allows business customers to browse products, add them to cart, and submit order requests. The app should be deployable on Replit and work seamlessly on both mobile and desktop devices.
+
+## DATA SOURCE & STRUCTURE
+- **Input**: Excel file with two sheets: "General Products" and "Textiles"
+- **Product Fields in Excel**:
+  - SKU (show)
+  - Product Name (show)
+  - Product Link/URL (show)
+  - Internal Purchase Cost (HIDE - sensitive data)
+  - Suggested Selling Price (show)
+  - Markup Percentage (show)
+  - Category/Product Group (show)
+  - Stock quantity if available (show)
+
+## CORE FEATURES REQUIRED
+
+### 1. Product Catalog Display
+- Clean, responsive product grid/list view
+- Each product card should show:
+  - Product image (from product link if available, or placeholder)
+  - Product name
+  - SKU
+  - Category/Product group
+  - Selling price (prominently displayed)
+  - Markup percentage
+  - Quantity selector (input field or +/- buttons)
+  - "Add to Cart" button
+
+### 2. Shopping Cart Functionality
+- Persistent cart that maintains items during session
+- Cart summary showing:
+  - Product name, SKU, quantity, unit price, subtotal
+  - Total order value
+  - Item count
+- Ability to modify quantities or remove items
+- Cart accessible via floating cart icon or dedicated page
+
+### 3. Order Submission
+- Simple order form collecting:
+  - Company name
+  - Contact person
+  - Email address
+  - Phone number (optional)
+  - Additional notes/comments
+- Generate order summary with:
+  - Order timestamp
+  - All cart items with details
+  - Total value
+  - Customer information
+
+### 4. Additional Features
+- Filter/search functionality by:
+  - Product category
+  - Product group (General vs Textiles)
+  - Product name search
+- Mobile-responsive design
+- Clean, professional B2B-appropriate UI
+- Loading states and error handling
+
+## TECHNICAL REQUIREMENTS
+
+### Backend Options (choose best approach):
+- **Option A**: Flask (Python) with pandas for Excel processing
+- **Option B**: Node.js with xlsx or similar library
+- **Option C**: Pure JavaScript with client-side Excel processing
+
+### Frontend Requirements:
+- Responsive HTML/CSS/JavaScript
+- Modern, clean design (consider using Bootstrap or similar)
+- Mobile-first approach
+- Fast loading and intuitive navigation
+
+### Data Processing:
+- Read Excel file and convert to JSON structure
+- Filter out sensitive columns (internal costs, internal margins)
+- Handle both product sheets (General Products + Textiles)
+- Validate data and handle missing fields gracefully
+
+### Order Management:
+- **Option A**: Email order summaries to specified address
+- **Option B**: Save orders to local file/database
+- **Option C**: Display order confirmation with copy/download option
+- Include order tracking number or timestamp
+
+## SPECIFIC IMPLEMENTATION DETAILS
+
+### File Structure:
