@@ -83,7 +83,8 @@ def index():
                              current_sheet=sheet_filter,
                              current_search=search_query,
                              current_sort=sort_by,
-                             cart_count=cart_count)
+                             cart_count=cart_count,
+                             admin_logged_in=is_admin_logged_in())
     
     except Exception as e:
         logging.error(f"Error loading products: {e}")
