@@ -140,7 +140,7 @@
                                 </div>
                                 <div class="col-4">
                                     <div class="text-center p-2 bg-light rounded">
-                                        <div class="fw-bold text-secondary" style="font-size: 0.9rem;">£{{ "%.2f"|format(product['Purchase Price']) }}</div>
+                                        <div class="fw-bold text-secondary" style="font-size: 0.9rem;">£{{ "%.2f"|format(product['Purchase Price']) if product['Purchase Price'] else "0.00" }}</div>
                                         <small class="text-muted">Purchase</small>
                                     </div>
                                 </div>
