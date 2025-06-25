@@ -103,6 +103,18 @@
                             </div>
                         </div>
                         
+                        <div class="card-img-top-container d-flex align-items-center justify-content-center position-relative" style="height: 200px; background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);">
+                            <div class="text-center">
+                                <i class="fas fa-box-open fa-3x text-primary mb-2"></i>
+                                <div class="small text-muted">{{ product.Category }}</div>
+                            </div>
+                            {% if product['Product Link'] %}
+                            <div class="position-absolute top-0 end-0 p-2">
+                                <i class="fas fa-external-link-alt text-primary" title="Click to view details"></i>
+                            </div>
+                            {% endif %}
+                        </div>
+                        
                         <div class="card-body">
                             <h6 class="card-title">{{ product['Product Name'] }}</h6>
                             <p class="card-text text-muted small mb-2">{{ product.Category }}</p>

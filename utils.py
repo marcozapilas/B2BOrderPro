@@ -22,6 +22,7 @@ def load_products():
                 'SKU': product.sku,
                 'Product Name': product.product_name,
                 'Product Link': product.product_link or '',
+                'Image URL': product.image_url or '',
                 'Suggested Selling Price': float(product.suggested_selling_price),
                 'Markup Percentage': float(product.markup_percentage) if product.markup_percentage else 0,
                 'Category': product.category,

@@ -12,6 +12,7 @@ class Product(db.Model):
     sku = db.Column(db.String(100), unique=True, nullable=False, index=True)
     product_name = db.Column(db.String(255), nullable=False)
     product_link = db.Column(db.Text)
+    image_url = db.Column(db.Text)  # Store scraped product image
     suggested_selling_price = db.Column(db.Numeric(10, 2), nullable=False)
     markup_percentage = db.Column(db.Numeric(5, 2))
     category = db.Column(db.String(100), nullable=False, index=True)
