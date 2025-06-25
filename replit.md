@@ -120,9 +120,10 @@ This is a Flask-based B2B product catalog and ordering application for Homend. T
 - ✓ Removed confidential stock information from customer view
 - ✓ Implemented three-column pricing: Selling | Purchase | Markup
 - ✓ Added product sorting by price, markup, and name (ascending/descending)
-- ✓ Implementing comprehensive image scraping from all Karaca UK product URLs
+- ✓ Completed comprehensive image scraping from all Karaca UK product URLs
 - ✓ Improved product card visual hierarchy and responsiveness
 - ✓ All 1,056 products now display authentic pricing from Excel data
+- ✓ Scraped authentic product images from Karaca UK website for all products
 
 ### ERP Integration (June 25, 2025)
 - ✓ Created ERP integration database schema
@@ -139,6 +140,8 @@ This is a Flask-based B2B product catalog and ordering application for Homend. T
 - ✓ Simplified Excel template format: SKU ADI, SKU NO, Link, Selling Price, Purchase Price, Markup
 - ✓ Added downloadable Excel template for admins
 - ✓ Separated customer and admin interfaces
+- ✓ Removed upload functionality from customer view completely
+- ✓ Secured all admin features behind authentication (username: admin, password: admin123)
 
 ### Database Schema
 - **Products**: SKU, name, pricing, category, stock with sheet classification
