@@ -63,6 +63,30 @@ body {
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
 }
 
+.product-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 60px; /* Leave space for the cart form */
+    z-index: 1;
+    background: transparent;
+    border-radius: 0.375rem 0.375rem 0 0;
+}
+
+.product-card .card-footer {
+    position: relative;
+    z-index: 2;
+}
+
+.product-card:has(.product-overlay):hover {
+    cursor: pointer;
+}
+
+.product-card:has(.product-overlay):hover .card-body {
+    background-color: rgba(44, 90, 160, 0.02);
+}
+
 .product-card .card-header {
     background-color: var(--light-color) !important;
     border-bottom: 1px solid #e0e0e0;
