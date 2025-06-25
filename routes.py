@@ -24,10 +24,11 @@ def index():
     try:
         products = load_products()
         
-        # Get filter parameters
+        # Get filter and sort parameters
         category_filter = request.args.get('category', '')
         sheet_filter = request.args.get('sheet', '')
         search_query = request.args.get('search', '')
+        sort_by = request.args.get('sort', '')
         
         # Apply filters
         filtered_products = products.copy()
@@ -48,6 +49,21 @@ def index():
                 filtered_products['SKU'].str.contains(search_query, case=False, na=False)
             )
             filtered_products = filtered_products[search_mask]
+        
+        # Apply sorting
+        if sort_by:
+            if sort_by == 'price_asc':
+                filtered_products = filtered_products.sort_values('Suggested Selling Price', ascending=True)
+            elif sort_by == 'price_desc':
+                filtered_products = filtered_products.sort_values('Suggested Selling Price', ascending=False)
+            elif sort_by == 'markup_asc':
+                filtered_products = filtered_products.sort_values('Markup Percentage', ascending=True)
+            elif sort_by == 'markup_desc':
+                filtered_products = filtered_products.sort_values('Markup Percentage', ascending=False)
+            elif sort_by == 'name_asc':
+                filtered_products = filtered_products.sort_values('Product Name', ascending=True)
+            elif sort_by == 'name_desc':
+                filtered_products = filtered_products.sort_values('Product Name', ascending=False)
         
         # Get unique categories and sheets for filters
         categories = sorted(products['Category'].dropna().unique())
