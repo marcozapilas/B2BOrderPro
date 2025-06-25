@@ -24,9 +24,9 @@ def load_products():
                 'Product Link': product.product_link or '',
                 'Image URL': product.image_url or '',
                 'Suggested Selling Price': float(product.suggested_selling_price),
+                'Purchase Price': float(product.purchase_price) if product.purchase_price else 0,
                 'Markup Percentage': float(product.markup_percentage) if product.markup_percentage else 0,
                 'Category': product.category,
-                'Stock': product.stock_quantity,
                 'Sheet': product.sheet_name
             })
         
