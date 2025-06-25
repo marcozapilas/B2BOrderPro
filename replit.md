@@ -1,0 +1,110 @@
+# Homend B2B Catalog
+
+## Overview
+
+This is a Flask-based B2B product catalog and ordering application for Homend. The application allows business customers to browse products from Excel-based catalogs, add items to their cart, and submit order requests. The system supports dynamic catalog updates through Excel file uploads and maintains persistent shopping cart functionality.
+
+## System Architecture
+
+### Frontend Architecture
+- **Template Engine**: Jinja2 with Flask for server-side rendering
+- **CSS Framework**: Bootstrap 5.3.0 for responsive design
+- **JavaScript**: Vanilla JavaScript for cart management and form validation
+- **Icons**: Font Awesome 6.4.0 for UI elements
+
+### Backend Architecture
+- **Framework**: Flask 3.1.1 (Python web framework)
+- **Session Management**: Flask sessions for cart persistence
+- **File Processing**: Pandas for Excel file parsing and data manipulation
+- **WSGI Server**: Gunicorn for production deployment
+
+### Application Structure
+```
+├── app.py          # Flask application factory and configuration
+├── main.py         # Application entry point
+├── routes.py       # URL routing and view logic
+├── utils.py        # Data processing utilities
+├── templates/      # Jinja2 HTML templates
+├── static/         # CSS, JavaScript, and assets
+└── data/           # Excel file storage and sample data
+```
+
+## Key Components
+
+### Data Processing Layer
+- **Excel Parser**: Processes multi-sheet Excel files (General Products & Textiles)
+- **Product Loader**: Handles dynamic product data loading with fallback to sample data
+- **Column Mapping**: Standardizes varying Excel column formats to consistent internal structure
+- **Data Filtering**: Supports category, sheet, and search-based product filtering
+
+### Shopping Cart System
+- **Session-based Storage**: Cart data persisted in Flask sessions
+- **Dynamic Updates**: Real-time cart modifications without page refresh
+- **Cart Calculations**: Automatic subtotal and total calculations
+- **Quantity Management**: Input validation and stock consideration
+
+### Order Management
+- **Form Validation**: Client and server-side validation for order submissions
+- **Order Generation**: Creates structured order records with timestamps
+- **Order Storage**: JSON-based order persistence (file system)
+- **Confirmation System**: Order confirmation with unique ID generation
+
+### File Upload System
+- **Secure Upload**: File validation and secure filename handling
+- **Format Support**: Excel files (.xlsx, .xls) processing
+- **Dynamic Catalog Updates**: Live catalog refresh upon successful upload
+
+## Data Flow
+
+1. **Product Loading**: Application loads products from Excel file or defaults to sample data
+2. **Catalog Display**: Products filtered and rendered with pagination support
+3. **Cart Operations**: Items added to session-based cart with quantity management
+4. **Order Submission**: Customer information collected and validated
+5. **Order Processing**: Cart contents combined with customer data, saved as JSON
+6. **Confirmation**: Order ID generated and confirmation displayed
+
+## External Dependencies
+
+### Python Packages
+- **Flask 3.1.1**: Web framework and routing
+- **Pandas 2.3.0**: Excel file processing and data manipulation
+- **Openpyxl 3.1.5**: Excel file reading/writing
+- **Gunicorn 23.0.0**: WSGI HTTP server for production
+- **Psycopg2-binary 2.9.10**: PostgreSQL adapter (prepared for future database integration)
+- **Email-validator 2.2.0**: Email address validation
+- **Werkzeug 3.1.3**: WSGI utilities and security
+
+### Frontend Libraries (CDN)
+- **Bootstrap 5.3.0**: UI framework and responsive design
+- **Font Awesome 6.4.0**: Icon library for UI elements
+
+## Deployment Strategy
+
+### Development Environment
+- **Runtime**: Python 3.11 with Nix package management
+- **Hot Reload**: Gunicorn with reload flag for development
+- **Debug Mode**: Flask debug mode enabled for development
+
+### Production Deployment
+- **Platform**: Replit autoscale deployment
+- **WSGI Server**: Gunicorn with multiple workers
+- **Process Management**: Replit workflow automation
+- **Environment**: Production-ready with ProxyFix middleware
+
+### Configuration Management
+- **Session Security**: Environment-based secret key configuration
+- **File Uploads**: Configured upload directory with security restrictions
+- **Logging**: Structured logging for debugging and monitoring
+
+## Changelog
+
+```
+Changelog:
+- June 25, 2025. Initial setup
+```
+
+## User Preferences
+
+```
+Preferred communication style: Simple, everyday language.
+```

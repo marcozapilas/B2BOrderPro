@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+
+{% block title %}Shopping Cart - Homend B2B{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-12">
+            <h1 class="h2 text-primary fw-bold mb-4">
+                <i class="fas fa-shopping-cart me-2"></i>Shopping Cart
+            </h1>
+        </div>
+    </div>
+
+    {% if cart_items %}
+        <div class="row">
+            <div class="col-lg-8">
+                <div class="card">
+                    <div class="card-header bg-light">
+                        <h5 class="mb-0">Cart Items</h5>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Product</th>
+                                        <th>Category</th>
+                                        <th>Price</th>
+                                        <th>Quantity</th>
+                                        <th>Subtotal</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for item in cart_items %}
+                                        <tr>
+                                            <td>
+                                                <div>
+                                                    <h6 class="mb-1">{{ item.product_name }}</h6>
+                                                    <small class="text-muted">SKU: {{ item.sku }}</small>
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <span class="badge bg-secondary">{{ item.category }}</span>
+                                            </td>
+                                            <td>
+                                                <strong>${{ "%.2f"|format(item.price) }}</strong>
+                                            </td>
+                                            <td>
+                                                <div class="d-flex align-items-center">
+                                                    <form action="{{ url_for('update_cart') }}" method="post" class="d-inline me-1">
+                                                        <input type="hidden" name="sku" value="{{ item.sku }}">
+                                                        <input type="hidden" name="action" value="decrease">
+                                                        <button type="submit" class="btn btn-sm btn-outline-secondary">
+                                                            <i class="fas fa-minus"></i>
+                                                        </button>
+                                                    </form>
+                                                    
+                                                    <span class="mx-2 fw-bold">{{ item.quantity }}</span>
+                                                    
+                                                    <form action="{{ url_for('update_cart') }}" method="post" class="d-inline ms-1">
+                                                        <input type="hidden" name="sku" value="{{ item.sku }}">
+                                                        <input type="hidden" name="action" value="increase">
+                                                        <button type="submit" class="btn btn-sm btn-outline-secondary">
+                                                            <i class="fas fa-plus"></i>
+                                                        </button>
+                                                    </form>
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <strong class="text-primary">${{ "%.2f"|format(item.subtotal) }}</strong>
+                                            </td>
+                                            <td>
+                                                <form action="{{ url_for('update_cart') }}" method="post" class="d-inline">
+                                                    <input type="hidden" name="sku" value="{{ item.sku }}">
+                                                    <input type="hidden" name="action" value="remove">
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger" 
+                                                            onclick="return confirm('Remove this item from cart?')">
+                                                        <i class="fas fa-trash"></i>
+                                                    </button>
+                                                </form>
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-lg-4">
+                <div class="card">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="mb-0">Order Summary</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Items in cart:</span>
+                            <span>{{ cart_items|length }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Total quantity:</span>
+                            <span>{{ cart_items|sum(attribute='quantity') }}</span>
+                        </div>
+                        <hr>
+                        <div class="d-flex justify-content-between mb-3">
+                            <strong>Total Amount:</strong>
+                            <strong class="text-primary h4">${{ "%.2f"|format(cart_total) }}</strong>
+                        </div>
+                        
+                        <div class="d-grid gap-2">
+                            <a href="{{ url_for('checkout') }}" class="btn btn-primary btn-lg">
+                                <i class="fas fa-credit-card me-2"></i>Proceed to Checkout
+                            </a>
+                            <a href="{{ url_for('index') }}" class="btn btn-outline-secondary">
+                                <i class="fas fa-arrow-left me-2"></i>Continue Shopping
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Order Information -->
+                <div class="card mt-3">
+                    <div class="card-body">
+                        <h6 class="card-title">
+                            <i class="fas fa-info-circle me-1 text-info"></i>Order Information
+                        </h6>
+                        <ul class="list-unstyled small text-muted mb-0">
+                            <li><i class="fas fa-check me-1 text-success"></i>B2B pricing included</li>
+                            <li><i class="fas fa-check me-1 text-success"></i>Order will be processed within 1-2 business days</li>
+                            <li><i class="fas fa-check me-1 text-success"></i>Direct communication with our sales team</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% else %}
+        <div class="row">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-body text-center py-5">
+                        <i class="fas fa-shopping-cart fa-3x text-muted mb-3"></i>
+                        <h4 class="text-muted">Your Cart is Empty</h4>
+                        <p class="text-muted mb-4">Add some products to your cart to get started.</p>
+                        <a href="{{ url_for('index') }}" class="btn btn-primary btn-lg">
+                            <i class="fas fa-store me-2"></i>Browse Products
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+
+{% block title %}Product Catalog - Homend B2B{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <!-- Header Section -->
+    <div class="row mb-4">
+        <div class="col-lg-8">
+            <h1 class="h2 text-primary fw-bold">Product Catalog</h1>
+            <p class="text-muted">Browse our professional product collection</p>
+        </div>
+        <div class="col-lg-4">
+            <!-- File Upload for Catalog Update -->
+            <div class="card">
+                <div class="card-body p-3">
+                    <h6 class="card-title mb-2">Update Catalog</h6>
+                    <form action="{{ url_for('upload_catalog') }}" method="post" enctype="multipart/form-data">
+                        <div class="input-group input-group-sm">
+                            <input type="file" class="form-control" name="file" accept=".xlsx,.xls">
+                            <button class="btn btn-outline-primary" type="submit">
+                                <i class="fas fa-upload"></i>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <form method="GET" class="row g-3">
+                        <div class="col-md-3">
+                            <label class="form-label small">Search Products</label>
+                            <input type="text" class="form-control" name="search" 
+                                   value="{{ current_search }}" placeholder="Product name or SKU">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small">Category</label>
+                            <select class="form-select" name="category">
+                                <option value="">All Categories</option>
+                                {% for category in categories %}
+                                    <option value="{{ category }}" 
+                                            {% if category == current_category %}selected{% endif %}>
+                                        {{ category }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small">Product Group</label>
+                            <select class="form-select" name="sheet">
+                                <option value="">All Groups</option>
+                                {% for sheet in sheets %}
+                                    <option value="{{ sheet }}" 
+                                            {% if sheet == current_sheet %}selected{% endif %}>
+                                        {{ sheet }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-3 d-flex align-items-end">
+                            <button type="submit" class="btn btn-primary me-2">
+                                <i class="fas fa-filter me-1"></i>Filter
+                            </button>
+                            <a href="{{ url_for('index') }}" class="btn btn-outline-secondary">
+                                <i class="fas fa-times me-1"></i>Clear
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Products Grid -->
+    {% if products %}
+        <div class="row">
+            {% for product in products %}
+                <div class="col-lg-4 col-md-6 mb-4">
+                    <div class="card h-100 product-card">
+                        <div class="card-header bg-light py-2">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="badge bg-secondary">{{ product.Sheet }}</span>
+                                <small class="text-muted">{{ product.SKU }}</small>
+                            </div>
+                        </div>
+                        
+                        <div class="card-body">
+                            <h6 class="card-title">{{ product['Product Name'] }}</h6>
+                            <p class="card-text text-muted small mb-2">{{ product.Category }}</p>
+                            
+                            <div class="row mb-3">
+                                <div class="col-6">
+                                    <div class="text-center">
+                                        <div class="h4 text-primary mb-0">${{ "%.2f"|format(product['Suggested Selling Price']) }}</div>
+                                        <small class="text-muted">Selling Price</small>
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="text-center">
+                                        <div class="h5 text-success mb-0">{{ "%.0f"|format(product['Markup Percentage']) }}%</div>
+                                        <small class="text-muted">Markup</small>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            {% if product.Stock > 0 %}
+                                <div class="mb-3">
+                                    <small class="text-success">
+                                        <i class="fas fa-check-circle me-1"></i>
+                                        {{ product.Stock }} in stock
+                                    </small>
+                                </div>
+                            {% else %}
+                                <div class="mb-3">
+                                    <small class="text-warning">
+                                        <i class="fas fa-exclamation-triangle me-1"></i>
+                                        Stock info unavailable
+                                    </small>
+                                </div>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="card-footer bg-white">
+                            <form action="{{ url_for('add_to_cart') }}" method="post">
+                                <input type="hidden" name="sku" value="{{ product.SKU }}">
+                                <div class="input-group mb-2">
+                                    <span class="input-group-text">Qty</span>
+                                    <input type="number" class="form-control" name="quantity" value="1" min="1" max="999">
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="fas fa-cart-plus me-1"></i>Add to Cart
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+        
+        <div class="row mt-4">
+            <div class="col-12 text-center">
+                <p class="text-muted">Showing {{ products|length }} product(s)</p>
+            </div>
+        </div>
+    {% else %}
+        <div class="row">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-body text-center py-5">
+                        <i class="fas fa-search fa-3x text-muted mb-3"></i>
+                        <h4 class="text-muted">No Products Found</h4>
+                        <p class="text-muted mb-3">
+                            {% if current_search or current_category or current_sheet %}
+                                No products match your current filters. Try adjusting your search criteria.
+                            {% else %}
+                                No products are currently available. Please upload a product catalog to get started.
+                            {% endif %}
+                        </p>
+                        <a href="{{ url_for('index') }}" class="btn btn-primary">
+                            <i class="fas fa-refresh me-1"></i>Reset Filters
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    // Auto-update cart badge
+    function updateCartBadge() {
+        fetch('/cart_count')
+            .then(response => response.json())
+            .then(data => {
+                document.getElementById('cart-badge').textContent = data.count;
+            })
+            .catch(error => console.log('Error updating cart count:', error));
+    }
+
+    // Update cart badge after page load
+    document.addEventListener('DOMContentLoaded', updateCartBadge);
+</script>
+{% endblock %}

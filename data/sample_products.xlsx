@@ -1,0 +1,17 @@
+This file represents a sample Excel file structure and would contain:
+
+Sheet 1: "General Products"
+Columns: SKU, Product Name, Product Link/URL, Internal Purchase Cost, Suggested Selling Price, Markup Percentage, Category/Product Group, Stock quantity if available
+
+Sheet 2: "Textiles" 
+Columns: SKU, Product Name, Product Link/URL, Internal Purchase Cost, Suggested Selling Price, Markup Percentage, Category/Product Group, Stock quantity if available
+
+Sample data would include products like:
+- Ceramic dinner sets
+- Stainless steel cutlery
+- Kitchen appliances
+- Cotton textiles
+- Bath towels
+- Bed linens
+
+Note: This is a placeholder file. The actual Excel file should be uploaded through the web interface.
