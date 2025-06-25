@@ -98,6 +98,14 @@ This is a Flask-based B2B product catalog and ordering application for Homend. T
 
 ## Recent Changes
 
+### Karaca UK Catalog Integration (June 25, 2025)
+- ✓ Loaded authentic Karaca UK product dataset (1,056 products)
+- ✓ Mapped Turkish product names and categories accurately
+- ✓ Extracted pricing from "PEŞİN KASA SATIŞ FİYATI" and "BP w/VAT" columns
+- ✓ Integrated stock quantities from "Karaca Stok" data
+- ✓ Preserved product links and markup percentages from Excel source
+- ✓ Categories include: MUG, PASTA TAKIMI, TENCERE SETİ, TEKLİ SERVİS ÜRÜNLERİ
+
 ### Database Integration (June 25, 2025)
 - ✓ Added PostgreSQL database with SQLAlchemy ORM
 - ✓ Created database models: Product, Customer, Order, OrderItem, CatalogUpload
