@@ -82,6 +82,7 @@ def index():
                              current_category=category_filter,
                              current_sheet=sheet_filter,
                              current_search=search_query,
+                             current_sort=sort_by,
                              cart_count=cart_count)
     
     except Exception as e:
