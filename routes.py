@@ -240,30 +240,47 @@ def order_confirmation(order_id):
 def upload_catalog():
     """Upload new product catalog"""
     try:
+        # Check if file was uploaded
         if 'file' not in request.files:
-            flash('No file selected', 'error')
+            flash('No file was selected for upload', 'error')
             return redirect(url_for('index'))
         
         file = request.files['file']
         if file.filename == '':
-            flash('No file selected', 'error')
+            flash('No file was selected for upload', 'error')
             return redirect(url_for('index'))
         
-        if file and allowed_file(file.filename):
-            filename = secure_filename(file.filename)
-            file_path = os.path.join(app.config['UPLOAD_FOLDER'], 'products.xlsx')
-            
-            # Ensure upload directory exists
-            os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
-            
-            file.save(file_path)
-            
-            # Process the Excel file
-            process_excel_file(file_path)
-            
-            flash('Product catalog updated successfully!', 'success')
-        else:
+        # Validate file type
+        if not file or not allowed_file(file.filename):
             flash('Invalid file type. Please upload an Excel file (.xlsx or .xls)', 'error')
+            return redirect(url_for('index'))
+        
+        # Ensure upload directory exists
+        os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
+        
+        # Save the uploaded file
+        filename = secure_filename(file.filename)
+        file_path = os.path.join(app.config['UPLOAD_FOLDER'], 'products.xlsx')
+        file.save(file_path)
+        
+        logging.info(f"File saved to: {file_path}")
+        
+        # Test if file was saved correctly
+        if not os.path.exists(file_path):
+            flash('Error saving uploaded file', 'error')
+            return redirect(url_for('index'))
+        
+        # Process the Excel file
+        try:
+            df = process_excel_file(file_path)
+            if df is not None and len(df) > 0:
+                flash(f'Product catalog updated successfully! Loaded {len(df)} products.', 'success')
+                logging.info(f"Successfully processed {len(df)} products from uploaded file")
+            else:
+                flash('The uploaded file appears to be empty or has an invalid format', 'warning')
+        except Exception as process_error:
+            logging.error(f"Error processing Excel file: {process_error}")
+            flash(f'Error processing Excel file: {str(process_error)}', 'error')
     
     except Exception as e:
         logging.error(f"Error uploading catalog: {e}")

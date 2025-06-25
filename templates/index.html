@@ -14,14 +14,18 @@
             <!-- File Upload for Catalog Update -->
             <div class="card">
                 <div class="card-body p-3">
-                    <h6 class="card-title mb-2">Update Catalog</h6>
-                    <form action="{{ url_for('upload_catalog') }}" method="post" enctype="multipart/form-data">
-                        <div class="input-group input-group-sm">
-                            <input type="file" class="form-control" name="file" accept=".xlsx,.xls">
-                            <button class="btn btn-outline-primary" type="submit">
-                                <i class="fas fa-upload"></i>
-                            </button>
+                    <h6 class="card-title mb-2">
+                        <i class="fas fa-upload me-1"></i>Update Catalog
+                    </h6>
+                    <form action="{{ url_for('upload_catalog') }}" method="post" enctype="multipart/form-data" id="upload-form">
+                        <div class="mb-2">
+                            <input type="file" class="form-control form-control-sm" name="file" 
+                                   accept=".xlsx,.xls" id="catalog-file" required>
+                            <div class="form-text">Upload Excel file with "General Products" and "Textiles" sheets</div>
                         </div>
+                        <button class="btn btn-primary btn-sm w-100" type="submit" id="upload-btn">
+                            <i class="fas fa-upload me-1"></i>Upload Catalog
+                        </button>
                     </form>
                 </div>
             </div>
@@ -185,7 +189,53 @@
             .catch(error => console.log('Error updating cart count:', error));
     }
 
-    // Update cart badge after page load
-    document.addEventListener('DOMContentLoaded', updateCartBadge);
+    // Handle file upload form
+    document.addEventListener('DOMContentLoaded', function() {
+        updateCartBadge();
+        
+        const uploadForm = document.getElementById('upload-form');
+        const fileInput = document.getElementById('catalog-file');
+        const uploadBtn = document.getElementById('upload-btn');
+        
+        if (uploadForm) {
+            uploadForm.addEventListener('submit', function(e) {
+                if (!fileInput.files[0]) {
+                    e.preventDefault();
+                    alert('Please select an Excel file to upload.');
+                    return;
+                }
+                
+                const file = fileInput.files[0];
+                const allowedTypes = [
+                    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                    'application/vnd.ms-excel'
+                ];
+                
+                if (!allowedTypes.includes(file.type) && !file.name.match(/\.(xlsx|xls)$/i)) {
+                    e.preventDefault();
+                    alert('Please upload a valid Excel file (.xlsx or .xls)');
+                    return;
+                }
+                
+                if (file.size > 16 * 1024 * 1024) { // 16MB
+                    e.preventDefault();
+                    alert('File size must be less than 16MB');
+                    return;
+                }
+                
+                // Show loading state
+                uploadBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Uploading...';
+                uploadBtn.disabled = true;
+            });
+        }
+        
+        // Reset upload button if there's an error
+        if (fileInput) {
+            fileInput.addEventListener('change', function() {
+                uploadBtn.innerHTML = '<i class="fas fa-upload me-1"></i>Upload Catalog';
+                uploadBtn.disabled = false;
+            });
+        }
+    });
 </script>
 {% endblock %}
