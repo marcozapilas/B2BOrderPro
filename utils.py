@@ -256,6 +256,53 @@ def save_products_to_database(df, filename):
         logging.error(f"Error saving products to database: {e}")
         raise
 
+def process_simple_excel_file(file_path):
+    """Process simple Excel template file"""
+    try:
+        # Read Excel file
+        df = pd.read_excel(file_path)
+        
+        # Validate required columns
+        required_columns = ['SKU ADI', 'SKU NO', 'Link', 'Selling Price', 'Purchase Price', 'Markup']
+        missing_columns = [col for col in required_columns if col not in df.columns]
+        
+        if missing_columns:
+            raise ValueError(f"Missing required columns: {', '.join(missing_columns)}")
+        
+        # Clear existing products
+        Product.query.delete()
+        
+        products_added = 0
+        
+        for _, row in df.iterrows():
+            try:
+                # Create product
+                product = Product(
+                    sku=str(row['SKU NO']),
+                    product_name=str(row['SKU ADI']),
+                    product_link=str(row['Link']) if pd.notna(row['Link']) else None,
+                    suggested_selling_price=float(row['Selling Price']),
+                    purchase_price=float(row['Purchase Price']),
+                    markup_percentage=float(row['Markup']),
+                    category='General',
+                    sheet_name='General Products'
+                )
+                
+                db.session.add(product)
+                products_added += 1
+                
+            except Exception as e:
+                logging.error(f"Error processing row: {e}")
+                continue
+        
+        db.session.commit()
+        return products_added
+    
+    except Exception as e:
+        db.session.rollback()
+        logging.error(f"Error processing simple Excel file: {e}")
+        raise e
+
 def calculate_cart_total():
     """Calculate total cart value"""
     try:

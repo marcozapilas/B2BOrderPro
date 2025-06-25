@@ -257,100 +257,131 @@ def order_confirmation(order_id):
         flash('Error loading order confirmation', 'error')
         return redirect(url_for('index'))
 
-@app.route('/upload_catalog', methods=['POST'])
-def upload_catalog():
-    """Upload new product catalog"""
+
+
+# Admin Routes
+@app.route('/admin/login', methods=['GET', 'POST'])
+def admin_login():
+    """Admin login page"""
+    return admin_login_route()
+
+@app.route('/admin/logout')
+def admin_logout():
+    """Admin logout"""
+    return admin_logout_route()
+
+@app.route('/admin/dashboard')
+@admin_required
+def admin_dashboard():
+    """Admin dashboard"""
     try:
-        # Check if file was uploaded
-        if 'file' not in request.files:
-            flash('No file was selected for upload', 'error')
-            return redirect(url_for('index'))
+        # Get statistics
+        total_products = Product.query.count()
+        total_orders = Order.query.count()
+        total_customers = Customer.query.count()
+        products_with_images = Product.query.filter(Product.image_url.isnot(None)).count()
         
-        file = request.files['file']
-        if file.filename == '':
-            flash('No file was selected for upload', 'error')
-            return redirect(url_for('index'))
+        # Get recent orders
+        recent_orders = Order.query.order_by(Order.created_at.desc()).limit(10).all()
         
-        # Validate file type
-        if not file or not allowed_file(file.filename):
-            flash('Invalid file type. Please upload an Excel file (.xlsx or .xls)', 'error')
-            return redirect(url_for('index'))
-        
-        # Ensure upload directory exists
-        os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
-        
-        # Save the uploaded file
-        filename = secure_filename(file.filename)
-        file_path = os.path.join(app.config['UPLOAD_FOLDER'], 'products.xlsx')
-        file.save(file_path)
-        
-        logging.info(f"File saved to: {file_path}")
-        
-        # Test if file was saved correctly
-        if not os.path.exists(file_path):
-            flash('Error saving uploaded file', 'error')
-            return redirect(url_for('index'))
-        
-        # Process the Excel file
+        return render_template('admin_dashboard.html',
+                             total_products=total_products,
+                             total_orders=total_orders,
+                             total_customers=total_customers,
+                             products_with_images=products_with_images,
+                             recent_orders=recent_orders)
+    except Exception as e:
+        logging.error(f"Error in admin dashboard: {e}")
+        flash('Error loading dashboard', 'error')
+        return redirect(url_for('index'))
+
+@app.route('/admin/upload_catalog', methods=['POST'])
+@admin_required
+def admin_upload_catalog():
+    """Admin upload catalog"""
+    if 'file' not in request.files:
+        flash('No file selected', 'error')
+        return redirect(url_for('admin_dashboard'))
+    
+    file = request.files['file']
+    if file.filename == '':
+        flash('No file selected', 'error')
+        return redirect(url_for('admin_dashboard'))
+    
+    if file and allowed_file(file.filename):
         try:
-            df = process_excel_file(file_path)
-            if df is not None and len(df) > 0:
-                flash(f'Product catalog updated successfully! Loaded {len(df)} products.', 'success')
-                logging.info(f"Successfully processed {len(df)} products from uploaded file")
-            else:
-                flash('The uploaded file appears to be empty or has an invalid format', 'warning')
-        except Exception as process_error:
-            logging.error(f"Error processing Excel file: {process_error}")
-            flash(f'Error processing Excel file: {str(process_error)}', 'error')
+            filename = secure_filename(file.filename)
+            file_path = os.path.join(app.config['UPLOAD_FOLDER'], filename)
+            file.save(file_path)
+            
+            # Process the Excel file with simple template
+            from utils import process_simple_excel_file
+            products_count = process_simple_excel_file(file_path)
+            
+            # Save upload record
+            upload_record = CatalogUpload(
+                filename=filename,
+                products_count=products_count
+            )
+            db.session.add(upload_record)
+            db.session.commit()
+            
+            flash(f'Catalog uploaded successfully! {products_count} products processed.', 'success')
+            
+        except Exception as e:
+            logging.error(f"Error processing file: {e}")
+            flash(f'Error processing file: {str(e)}', 'error')
+    else:
+        flash('Invalid file type. Please upload Excel files only.', 'error')
+    
+    return redirect(url_for('admin_dashboard'))
+
+@app.route('/admin/download_template')
+@admin_required
+def admin_download_template():
+    """Download Excel template"""
+    try:
+        # Create simple template
+        template_data = {
+            'SKU ADI': ['Example Product 1', 'Example Product 2'],
+            'SKU NO': ['SKU001', 'SKU002'],
+            'Link': ['https://example.com/product1', 'https://example.com/product2'],
+            'Selling Price': [29.99, 39.99],
+            'Purchase Price': [19.99, 29.99],
+            'Markup': [50.0, 33.3]
+        }
+        
+        df = pd.DataFrame(template_data)
+        
+        # Create temporary file
+        with tempfile.NamedTemporaryFile(delete=False, suffix='.xlsx') as tmp:
+            df.to_excel(tmp.name, index=False)
+            tmp_path = tmp.name
+        
+        return send_file(tmp_path, 
+                        as_attachment=True, 
+                        download_name='catalog_template.xlsx',
+                        mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
     
     except Exception as e:
-        logging.error(f"Error uploading catalog: {e}")
-        flash(f'Error uploading catalog: {str(e)}', 'error')
-    
-    return redirect(url_for('index'))
+        logging.error(f"Error creating template: {e}")
+        flash('Error creating template', 'error')
+        return redirect(url_for('admin_dashboard'))
+
+@app.route('/admin/orders')
+@admin_required
+def admin_orders():
+    """View all orders"""
+    try:
+        orders = Order.query.order_by(Order.created_at.desc()).all()
+        return render_template('admin_orders.html', orders=orders)
+    except Exception as e:
+        logging.error(f"Error loading orders: {e}")
+        flash('Error loading orders', 'error')
+        return redirect(url_for('admin_dashboard'))
 
 @app.route('/cart_count')
 def cart_count():
     """Get current cart count for AJAX updates"""
     count = sum(session.get('cart', {}).values())
     return jsonify({'count': count})
-
-@app.route('/admin')
-def admin():
-    """Admin panel with statistics and recent orders"""
-    try:
-        # Calculate statistics
-        stats = {
-            'total_products': Product.query.count(),
-            'total_orders': Order.query.count(),
-            'total_customers': Customer.query.count(),
-            'total_value': db.session.query(func.sum(Order.total_value)).scalar() or 0
-        }
-        
-        # Get recent orders (last 10)
-        recent_orders = Order.query.order_by(Order.created_at.desc()).limit(10).all()
-        
-        # Get catalog upload history
-        catalog_uploads = CatalogUpload.query.order_by(CatalogUpload.upload_date.desc()).limit(5).all()
-        
-        return render_template('admin.html', 
-                             stats=stats, 
-                             recent_orders=recent_orders,
-                             catalog_uploads=catalog_uploads)
-    
-    except Exception as e:
-        logging.error(f"Error loading admin panel: {e}")
-        flash('Error loading admin panel', 'error')
-        return redirect(url_for('index'))
-
-@app.route('/admin/orders')
-def admin_orders():
-    """View all orders in admin panel"""
-    try:
-        orders = Order.query.order_by(Order.created_at.desc()).all()
-        return render_template('admin_orders.html', orders=orders)
-    
-    except Exception as e:
-        logging.error(f"Error loading orders: {e}")
-        flash('Error loading orders', 'error')
-        return redirect(url_for('admin'))
