@@ -10,6 +10,8 @@ class B2BChatbot {
         this.messages = [];
         this.isTyping = false;
         this.language = 'tr'; // Default to Turkish
+        this.isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+        this.isIPhone16 = this.isIOS && window.screen.height >= 852; // iPhone 16 series detection
         this.translations = {
             tr: {
                 title: 'B2B Asistan',
@@ -121,6 +123,46 @@ class B2BChatbot {
             e.target.style.height = Math.min(e.target.scrollHeight, 100) + 'px';
         });
 
+        // iOS specific input handling - prevent keyboard from hiding input
+        if (this.isIOS) {
+            const chatInput = document.getElementById('chatInput');
+            const chatModal = document.getElementById('chatModal');
+            
+            // Keep input visible on iOS
+            chatInput.addEventListener('focus', () => {
+                setTimeout(() => {
+                    chatInput.scrollIntoView({ 
+                        behavior: 'smooth', 
+                        block: 'center',
+                        inline: 'nearest' 
+                    });
+                }, 300); // Delay for keyboard animation
+            });
+            
+            // Prevent input container from disappearing
+            chatInput.addEventListener('blur', () => {
+                // Force input to stay visible even after blur
+                setTimeout(() => {
+                    const inputContainer = document.querySelector('.chat-input-container');
+                    if (inputContainer) {
+                        inputContainer.style.visibility = 'visible';
+                        inputContainer.style.opacity = '1';
+                        inputContainer.style.transform = 'translateY(0)';
+                    }
+                }, 100);
+            });
+            
+            // Handle viewport changes on iOS
+            window.addEventListener('resize', () => {
+                const inputContainer = document.querySelector('.chat-input-container');
+                if (inputContainer && this.isOpen) {
+                    inputContainer.style.position = 'fixed';
+                    inputContainer.style.bottom = '0';
+                    inputContainer.style.zIndex = '1001';
+                }
+            });
+        }
+
         // Close chat on overlay click
         document.getElementById('chatOverlay').addEventListener('click', (e) => {
             if (e.target.id === 'chatOverlay') {
@@ -148,9 +190,39 @@ class B2BChatbot {
         document.getElementById('chatOverlay').style.display = 'block';
         document.getElementById('chatModal').style.display = 'block';
         
+        // iOS specific viewport handling
+        if (this.isIOS) {
+            // Prevent viewport zoom on input focus
+            const viewport = document.querySelector('meta[name=viewport]');
+            const originalContent = viewport.content;
+            viewport.content = 'width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover';
+            
+            // Force input container to stay at bottom
+            const inputContainer = document.querySelector('.chat-input-container');
+            if (inputContainer) {
+                inputContainer.style.position = 'fixed';
+                inputContainer.style.bottom = '0';
+                inputContainer.style.left = '0';
+                inputContainer.style.right = '0';
+                inputContainer.style.zIndex = '1001';
+                inputContainer.style.backgroundColor = 'rgba(255, 255, 255, 0.95)';
+                inputContainer.style.backdropFilter = 'blur(10px)';
+            }
+            
+            // Store original for cleanup
+            this.originalViewport = originalContent;
+        }
+        
         // Focus on input
         setTimeout(() => {
-            document.getElementById('chatInput').focus();
+            const chatInput = document.getElementById('chatInput');
+            if (chatInput) {
+                chatInput.focus();
+                // For iOS, ensure input stays visible
+                if (this.isIOS) {
+                    chatInput.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }
+            }
         }, 100);
         
         // Scroll to bottom
@@ -161,6 +233,13 @@ class B2BChatbot {
         this.isOpen = false;
         document.getElementById('chatOverlay').style.display = 'none';
         document.getElementById('chatModal').style.display = 'none';
+        
+        // Cleanup iOS viewport changes
+        if (this.isIOS && this.originalViewport) {
+            const viewport = document.querySelector('meta[name=viewport]');
+            viewport.content = this.originalViewport;
+            this.originalViewport = null;
+        }
     }
 
     async sendMessage() {

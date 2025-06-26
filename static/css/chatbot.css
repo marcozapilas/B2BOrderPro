@@ -536,17 +536,22 @@
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }
 
-/* iPhone SE (375px) and smaller devices */
+/* iPhone SE (375px) and smaller devices + iPhone 16 specific fixes */
 @media (max-width: 375px) {
     .chat-modal {
         width: 100%;
         height: 100vh;
+        height: 100dvh; /* Dynamic viewport height for iOS */
         border-radius: 0;
         max-height: none;
+        position: fixed !important;
+        top: 0 !important;
+        left: 0 !important;
+        transform: none !important;
     }
     
     .general-chat-button {
-        bottom: 80px; /* Above potential bottom navigation */
+        bottom: env(safe-area-inset-bottom, 80px); /* iOS safe area */
         right: 16px;
         width: 50px;
         height: 50px;
@@ -554,7 +559,7 @@
     }
     
     .chat-header {
-        padding: 12px 16px;
+        padding: max(12px, env(safe-area-inset-top)) 16px 12px 16px;
     }
     
     .chat-header h5 {
@@ -574,7 +579,12 @@
     .chat-messages {
         padding: 16px 12px;
         gap: 12px;
+        height: calc(100vh - 280px);
+        height: calc(100dvh - 280px); /* iOS dynamic viewport */
         max-height: calc(100vh - 280px);
+        max-height: calc(100dvh - 280px);
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
     }
     
     .message-bubble {
@@ -584,8 +594,16 @@
     }
     
     .chat-input-container {
-        padding: 12px 16px 16px;
+        position: fixed !important;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        padding: 12px 16px max(16px, env(safe-area-inset-bottom));
         min-height: 70px;
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(10px);
+        border-top: 1px solid rgba(255, 255, 255, 0.2);
+        z-index: 1001;
     }
     
     .chat-input-group {
@@ -597,12 +615,15 @@
         padding: 8px 12px;
         font-size: 0.85rem;
         min-height: 16px;
+        -webkit-appearance: none;
+        border-radius: 8px;
     }
     
     .chat-send-button {
         width: 36px;
         height: 36px;
         font-size: 14px;
+        flex-shrink: 0;
     }
 }
 
