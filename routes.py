@@ -156,26 +156,24 @@ def add_to_cart():
 def cart():
     """Display cart contents"""
     try:
-        products = load_products()
+        cart_data = session.get('cart', {})
         cart_items = []
-        cart_total = 0
+        total = 0
         
-        for sku, quantity in session.get('cart', {}).items():
-            product = products[products['SKU'] == sku]
-            if not product.empty:
-                product_data = product.iloc[0]
-                subtotal = product_data['Suggested Selling Price'] * quantity
-                cart_items.append({
+        for sku, quantity in cart_data.items():
+            product = Product.query.filter_by(sku=sku).first()
+            if product:
+                item = {
                     'sku': sku,
-                    'product_name': product_data['Product Name'],
-                    'price': product_data['Suggested Selling Price'],
+                    'name': product.product_name,
+                    'price': float(product.suggested_selling_price),
                     'quantity': quantity,
-                    'subtotal': subtotal,
-                    'category': product_data['Category']
-                })
-                cart_total += subtotal
+                    'subtotal': float(product.suggested_selling_price) * quantity
+                }
+                cart_items.append(item)
+                total += item['subtotal']
         
-        return render_template('cart.html', cart_items=cart_items, cart_total=cart_total)
+        return render_template('cart.html', cart_items=cart_items, total=total)
     
     except Exception as e:
         logging.error(f"Error loading cart: {e}")
