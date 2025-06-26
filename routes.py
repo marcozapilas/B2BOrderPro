@@ -640,16 +640,11 @@ def update_products_bulk():
 def scrape_images():
     """Scrape product images from Karaca UK website using og:image tags"""
     try:
-        # Start scraping process
-        result = scrape_images_for_all_products()
+        # Use simple reliable batch processing
+        from simple_batch_scraper import scrape_small_batch
+        result = scrape_small_batch()
         
-        return jsonify({
-            'success': True,
-            'message': result["message"],
-            'scraped': result["scraped"],
-            'failed': result["failed"],
-            'total': result["total"]
-        })
+        return jsonify(result)
         
     except Exception as e:
         logging.error(f"Error in scrape_images: {e}")
@@ -660,7 +655,8 @@ def scrape_images():
 def scrape_images_status():
     """Get status of image scraping"""
     try:
-        status = get_image_scraping_status()
+        from simple_batch_scraper import get_image_stats
+        status = get_image_stats()
         return jsonify(status)
         
     except Exception as e:
