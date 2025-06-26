@@ -36,6 +36,14 @@
         .changed {
             background-color: #fff3cd !important;
         }
+        .search-highlight {
+            background-color: #ffeb3b;
+            font-weight: bold;
+        }
+        .sort-indicator {
+            margin-left: 5px;
+            font-size: 0.8em;
+        }
     </style>
 </head>
 <body>
@@ -81,16 +89,47 @@
                         <button class="btn btn-success" onclick="saveAllChanges()" id="saveAllBtn" disabled>
                             <i class="fas fa-save me-1"></i>Save All Changes
                         </button>
-                        <div class="btn-group">
-                            <select class="form-select" id="categoryFilter">
-                                <option value="">All Categories</option>
-                                {% for category in categories %}
-                                <option value="{{ category }}">{{ category }}</option>
-                                {% endfor %}
-                            </select>
-                        </div>
                     </div>
                 </div>
+            </div>
+        </div>
+
+        <!-- Search and Filter Controls -->
+        <div class="row mb-4">
+            <div class="col-md-4">
+                <div class="input-group">
+                    <span class="input-group-text"><i class="fas fa-search"></i></span>
+                    <input type="text" class="form-control" id="searchInput" placeholder="Search products by name or SKU...">
+                    <button class="btn btn-outline-secondary" type="button" onclick="clearSearch()">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <select class="form-select" id="categoryFilter">
+                    <option value="">All Categories</option>
+                    {% for category in categories %}
+                    <option value="{{ category }}">{{ category }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <select class="form-select" id="sortSelect">
+                    <option value="name-asc">Name (A-Z)</option>
+                    <option value="name-desc">Name (Z-A)</option>
+                    <option value="category-asc">Category (A-Z)</option>
+                    <option value="selling-asc">Selling Price (Low-High)</option>
+                    <option value="selling-desc">Selling Price (High-Low)</option>
+                    <option value="purchase-asc">Purchase Price (Low-High)</option>
+                    <option value="purchase-desc">Purchase Price (High-Low)</option>
+                    <option value="markup-asc">Markup % (Low-High)</option>
+                    <option value="markup-desc">Markup % (High-Low)</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button class="btn btn-outline-primary w-100" onclick="resetFilters()">
+                    <i class="fas fa-undo me-1"></i>Reset
+                </button>
             </div>
         </div>
 
@@ -223,10 +262,23 @@
             });
         });
         
+        // Search functionality
+        document.getElementById('searchInput').addEventListener('input', function() {
+            applyFilters();
+        });
+        
         // Category filter
         document.getElementById('categoryFilter').addEventListener('change', function() {
-            filterByCategory(this.value);
+            applyFilters();
         });
+        
+        // Sort functionality
+        document.getElementById('sortSelect').addEventListener('change', function() {
+            sortProducts(this.value);
+        });
+        
+        // Initialize with default sorting
+        sortProducts('name-asc');
     });
     
     function updateMarkup(input) {
@@ -367,12 +419,23 @@
         });
     }
     
-    function filterByCategory(category) {
+    function applyFilters() {
+        const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+        const selectedCategory = document.getElementById('categoryFilter').value;
         const rows = document.querySelectorAll('.product-row');
         let visibleCount = 0;
         
         rows.forEach(row => {
-            if (category === '' || row.dataset.category === category) {
+            const productName = row.cells[1].textContent.toLowerCase();
+            const sku = row.cells[0].textContent.toLowerCase();
+            const category = row.dataset.category;
+            
+            const matchesSearch = searchTerm === '' || 
+                                productName.includes(searchTerm) || 
+                                sku.includes(searchTerm);
+            const matchesCategory = selectedCategory === '' || category === selectedCategory;
+            
+            if (matchesSearch && matchesCategory) {
                 row.style.display = '';
                 visibleCount++;
             } else {
@@ -381,6 +444,69 @@
         });
         
         document.querySelector('.text-info').textContent = visibleCount;
+    }
+    
+    function clearSearch() {
+        document.getElementById('searchInput').value = '';
+        applyFilters();
+    }
+    
+    function resetFilters() {
+        document.getElementById('searchInput').value = '';
+        document.getElementById('categoryFilter').value = '';
+        document.getElementById('sortSelect').value = 'name-asc';
+        sortProducts('name-asc');
+        applyFilters();
+    }
+    
+    function sortProducts(sortType) {
+        const tbody = document.getElementById('productList');
+        const rows = Array.from(tbody.querySelectorAll('.product-row'));
+        
+        rows.sort((a, b) => {
+            let aValue, bValue;
+            
+            switch(sortType) {
+                case 'name-asc':
+                case 'name-desc':
+                    aValue = a.cells[1].textContent.toLowerCase();
+                    bValue = b.cells[1].textContent.toLowerCase();
+                    break;
+                case 'category-asc':
+                    aValue = a.dataset.category.toLowerCase();
+                    bValue = b.dataset.category.toLowerCase();
+                    break;
+                case 'selling-asc':
+                case 'selling-desc':
+                    aValue = parseFloat(a.querySelector('.selling-price').value);
+                    bValue = parseFloat(b.querySelector('.selling-price').value);
+                    break;
+                case 'purchase-asc':
+                case 'purchase-desc':
+                    aValue = parseFloat(a.querySelector('.purchase-price').value);
+                    bValue = parseFloat(b.querySelector('.purchase-price').value);
+                    break;
+                case 'markup-asc':
+                case 'markup-desc':
+                    aValue = parseFloat(a.querySelector('.markup-display').textContent);
+                    bValue = parseFloat(b.querySelector('.markup-display').textContent);
+                    break;
+                default:
+                    return 0;
+            }
+            
+            if (sortType.endsWith('-desc')) {
+                return bValue > aValue ? 1 : bValue < aValue ? -1 : 0;
+            } else {
+                return aValue > bValue ? 1 : aValue < bValue ? -1 : 0;
+            }
+        });
+        
+        // Re-append sorted rows
+        rows.forEach(row => tbody.appendChild(row));
+        
+        // Reapply filters to maintain search/category filtering
+        applyFilters();
     }
     
     function showAlert(message, type) {
