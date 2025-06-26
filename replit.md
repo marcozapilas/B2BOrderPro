@@ -156,6 +156,15 @@ This is a Flask-based B2B product catalog and ordering application for Homend. T
 - ✓ Secured all admin features behind authentication (username: admin, password: admin123)
 - ✓ Integrated custom Homend B2B logo throughout the application
 
+### Manual Product Management (June 26, 2025)
+- ✓ Added "Add Product" button to admin products page
+- ✓ Created comprehensive product addition form modal
+- ✓ Form includes all Excel template fields: Product Name, SKU, Category, Sheet Type, Selling Price, Purchase Price, Stock, Product Link
+- ✓ Real-time markup calculation in add product form
+- ✓ Automatic image scraping for manually added products
+- ✓ SKU uniqueness validation to prevent duplicates
+- ✓ Color-coded markup display (red<20%, yellow<50%, green≥50%)
+
 ### Database Schema
 - **Products**: SKU, name, pricing, category, stock with sheet classification
 - **Customers**: Company details, contact information with order history
