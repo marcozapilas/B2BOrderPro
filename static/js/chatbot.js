@@ -96,7 +96,7 @@ class B2BChatbot {
 
     createGeneralChatButton() {
         const buttonHTML = `
-            <button class="general-chat-button" onclick="chatbot.openGeneralChat()" title="Chat with B2B Assistant">
+            <button class="general-chat-button" onclick="openGeneralChat()" title="Chat with B2B Assistant">
                 <i class="fas fa-comments"></i>
             </button>
         `;
@@ -136,8 +136,7 @@ class B2BChatbot {
         document.getElementById('chatTitle').innerHTML = 
             `<i class="fas fa-robot me-2"></i>B2B Assistant`;
         
-        // Hide product context
-        document.getElementById('productContext').style.display = 'none';
+        // No product context needed for general chat
         
         this.openChat();
     }
@@ -334,6 +333,7 @@ class B2BChatbot {
 let chatbot;
 document.addEventListener('DOMContentLoaded', function() {
     chatbot = new B2BChatbot();
+    window.chatbot = chatbot; // Attach to window for global access
 });
 
 // Global functions for easy access
@@ -342,6 +342,3 @@ function openGeneralChat() {
         window.chatbot.openGeneralChat();
     }
 }
-
-// Attach to window for global access
-window.chatbot = chatbot;
