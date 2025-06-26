@@ -18,25 +18,26 @@ class B2BChatbotService:
         self.client = openai.OpenAI(api_key=os.environ.get("OPENAI_API_KEY"))
         self.model = "gpt-4o"  # Use the latest GPT-4o model
         
-    def process_chat_message(self, message, sku=None):
+    def process_chat_message(self, message, sku=None, language='tr'):
         """
-        Process a chat message with optional product context
+        Process a chat message with optional product context and language preference
         """
         try:
             if sku:
-                return self._handle_product_specific_query(message, sku)
+                return self._handle_product_specific_query(message, sku, language)
             else:
-                return self._handle_general_query(message)
+                return self._handle_general_query(message, language)
                 
         except Exception as e:
             logging.error(f"Error processing chat message: {e}")
+            error_message = "Özür dilerim, şu anda teknik bir sorun yaşıyorum. Lütfen daha sonra tekrar deneyin." if language == 'tr' else "I'm sorry, I'm having trouble processing your request right now. Please try again later."
             return {
                 'success': False,
-                'response': "I'm sorry, I'm having trouble processing your request right now. Please try again later.",
+                'response': error_message,
                 'error': str(e)
             }
     
-    def _handle_product_specific_query(self, message, sku):
+    def _handle_product_specific_query(self, message, sku, language='tr'):
         """
         Handle queries about a specific product
         """
@@ -53,8 +54,20 @@ class B2BChatbotService:
             # Build product context
             product_context = self._build_product_context(product)
             
-            # Create GPT prompt for product-specific query
-            system_prompt = """You are a helpful B2B sales assistant for Karaca UK products. You have detailed information about a specific product that a business customer is asking about. 
+            # Create GPT prompt for product-specific query with language support
+            if language == 'tr':
+                system_prompt = """Sen Karaca UK ürünleri için yardımcı bir B2B satış asistanısın. Bir işletme müşterisinin sorduğu belirli bir ürün hakkında detaylı bilgiyon var.
+
+Ürün hakkında şu konularda yardımcı, doğru bilgiler sağla:
+- Açıklamadaki özellikler ve spesifikasyonlar
+- Fiyatlandırma ve kar marjı bilgileri
+- Malzeme ve kalite detayları
+- İşletme müşterileri için en iyi kullanım alanları
+- Yeniden satış için değer önerisi
+
+Samimi, profesyonel ol ve müşterinin bilinçli iş kararları almasına odaklan. Kar marjları veya markup sorulduğunda işletme değerini vurgula. Türkçe yanıt ver."""
+            else:
+                system_prompt = """You are a helpful B2B sales assistant for Karaca UK products. You have detailed information about a specific product that a business customer is asking about. 
 
 Provide helpful, accurate information about the product including:
 - Features and specifications from the description
@@ -63,7 +76,7 @@ Provide helpful, accurate information about the product including:
 - Best use cases for business customers
 - Value proposition for resale
 
-Be conversational, professional, and focus on helping the customer make informed business decisions. If asked about profit margins or markup, emphasize the business value."""
+Be conversational, professional, and focus on helping the customer make informed business decisions. If asked about profit margins or markup, emphasize the business value. Respond in English."""
 
             user_prompt = f"""Customer Question: {message}
 
@@ -100,7 +113,7 @@ Please provide a helpful response about this product."""
                 'response': "I'm having trouble accessing product information right now. Please try again later."
             }
     
-    def _handle_general_query(self, message):
+    def _handle_general_query(self, message, language='tr'):
         """
         Handle general queries about products or recommendations
         """
@@ -108,8 +121,19 @@ Please provide a helpful response about this product."""
             # Analyze query intent and get relevant products
             product_data = self._get_relevant_products(message)
             
-            # Create GPT prompt for general query
-            system_prompt = """You are a knowledgeable B2B sales assistant for Karaca UK products. You help business customers find the right products for their needs and understand profitability.
+            # Create GPT prompt for general query with language support
+            if language == 'tr':
+                system_prompt = """Sen Karaca UK ürünleri için bilgili bir B2B satış asistanısın. İşletme müşterilerinin ihtiyaçlarına uygun ürünleri bulmalarına ve karlılığı anlamalarına yardımcı oluyorsun.
+
+Müşteriler öneri istediğinde şunları göz önünde bulundur:
+- Kar marjları ve markup yüzdeleri
+- Ürün kategorileri ve en çok satanlar
+- Fiyat aralıkları ve işletme değeri
+- Yeniden satış için önemli kalite ve özellikler
+
+Yardımcı, profesyonel ol ve işletme değerine odaklan. Öneri yaparken her zaman SKU'larıyla birlikte belirli ürünleri bahset. Türkçe yanıt ver."""
+            else:
+                system_prompt = """You are a knowledgeable B2B sales assistant for Karaca UK products. You help business customers find the right products for their needs and understand profitability.
 
 When customers ask for recommendations, consider:
 - Profit margins and markup percentages
@@ -117,7 +141,7 @@ When customers ask for recommendations, consider:
 - Price ranges and business value
 - Quality and features that matter for resale
 
-Be helpful, professional, and focus on business value. Always mention specific products with their SKUs when making recommendations."""
+Be helpful, professional, and focus on business value. Always mention specific products with their SKUs when making recommendations. Respond in English."""
 
             user_prompt = f"""Customer Question: {message}
 
@@ -286,12 +310,12 @@ Please provide helpful recommendations or answer their question based on the pro
             return {}
 
 # Convenience functions
-def process_chat_request(message, sku=None):
+def process_chat_request(message, sku=None, language='tr'):
     """
     Convenience function to process chat requests
     """
     chatbot = B2BChatbotService()
-    return chatbot.process_chat_message(message, sku)
+    return chatbot.process_chat_message(message, sku, language)
 
 def get_chatbot_stats():
     """

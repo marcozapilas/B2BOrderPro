@@ -712,15 +712,17 @@ def chat():
         
         message = data.get('message', '').strip()
         sku = data.get('sku', None)
+        language = data.get('language', 'tr')  # Default to Turkish
         
         if not message:
-            return jsonify({'success': False, 'response': 'Please provide a message'})
+            error_msg = 'Lütfen bir mesaj girin' if language == 'tr' else 'Please provide a message'
+            return jsonify({'success': False, 'response': error_msg})
         
         # Import here to avoid circular imports
         from chatbot_service import process_chat_request
         
-        # Process the chat request
-        result = process_chat_request(message, sku)
+        # Process the chat request with language support
+        result = process_chat_request(message, sku, language)
         
         return jsonify(result)
         

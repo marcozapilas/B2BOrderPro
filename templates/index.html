@@ -182,9 +182,9 @@
                             
                             <!-- Chat with Assistant Button -->
                             <button class="btn chat-button btn-sm w-100 mt-2" 
-                                    onclick="openProductChat('{{ product.sku }}', '{{ product.product_name|e }}', 'Category: {{ product.category }} | Price: £{{ "%.2f"|format(product.suggested_selling_price) }} | Markup: {{ "%.1f"|format(product.markup_percentage) }}%')"
-                                    title="Ask our AI assistant about this product">
-                                <i class="fas fa-robot"></i> Chat with Assistant
+                                    onclick="openProductChat('{{ product.sku }}', '{{ product.product_name|e }}', 'Kategori: {{ product.category }} | Fiyat: £{{ "%.2f"|format(product.suggested_selling_price) }} | Markup: {{ "%.1f"|format(product.markup_percentage) }}%')"
+                                    title="Bu ürün hakkında AI asistanına sor">
+                                <i class="fas fa-robot"></i> Asistan ile Sohbet
                             </button>
                         </div>
                     </div>

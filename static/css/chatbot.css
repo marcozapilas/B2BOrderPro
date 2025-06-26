@@ -126,6 +126,53 @@
     background: rgba(255, 255, 255, 0.2);
 }
 
+/* Language Selector */
+.language-selector {
+    background: #f8f9fa;
+    border-bottom: 1px solid #dee2e6;
+    padding: 16px 20px;
+    text-align: center;
+}
+
+.language-prompt {
+    font-size: 0.9rem;
+    color: #495057;
+    margin-bottom: 12px;
+    font-weight: 500;
+}
+
+.language-buttons {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+}
+
+.language-btn {
+    background: white;
+    border: 2px solid #dee2e6;
+    color: #495057;
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.language-btn:hover {
+    border-color: #0d6efd;
+    background: #f8f9fa;
+}
+
+.language-btn.active {
+    background: #0d6efd;
+    color: white;
+    border-color: #0d6efd;
+}
+
 /* Product Context Info */
 .product-context-info {
     background: #f8f9fa;
