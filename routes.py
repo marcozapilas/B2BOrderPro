@@ -304,21 +304,31 @@ def admin_logout():
 def admin_dashboard():
     """Admin dashboard"""
     try:
-        # Get statistics
+        # Statistics
         total_products = Product.query.count()
         total_orders = Order.query.count()
         total_customers = Customer.query.count()
-        products_with_images = Product.query.filter(Product.image_url.isnot(None)).count()
         
-        # Get recent orders
-        recent_orders = Order.query.order_by(Order.created_at.desc()).limit(10).all()
+        # Product statistics
+        products_with_images = Product.query.filter(Product.image_url.isnot(None)).filter(Product.image_url != '').count()
+        products_with_prices = Product.query.filter(Product.purchase_price > 0).count()
+        unique_categories = Product.query.with_entities(Product.category).distinct().count()
+        
+        # Recent orders (limit 5)
+        recent_orders = Order.query.order_by(Order.created_at.desc()).limit(5).all()
+        
+        # Upload history
+        uploads = CatalogUpload.query.order_by(CatalogUpload.upload_date.desc()).all()
         
         return render_template('admin_dashboard.html',
                              total_products=total_products,
                              total_orders=total_orders,
                              total_customers=total_customers,
                              products_with_images=products_with_images,
-                             recent_orders=recent_orders)
+                             products_with_prices=products_with_prices,
+                             unique_categories=unique_categories,
+                             recent_orders=recent_orders,
+                             uploads=uploads)
     except Exception as e:
         logging.error(f"Error in admin dashboard: {e}")
         flash('Error loading dashboard', 'error')
@@ -370,14 +380,13 @@ def admin_upload_catalog():
 def admin_download_template():
     """Download Excel template"""
     try:
-        # Create simple template
+        # Create simple template without markup (auto-calculated)
         template_data = {
             'SKU ADI': ['Example Product 1', 'Example Product 2'],
             'SKU NO': ['SKU001', 'SKU002'],
             'Link': ['https://example.com/product1', 'https://example.com/product2'],
             'Selling Price': [29.99, 39.99],
-            'Purchase Price': [19.99, 29.99],
-            'Markup': [50.0, 33.3]
+            'Purchase Price': [19.99, 29.99]
         }
         
         df = pd.DataFrame(template_data)
