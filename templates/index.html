@@ -69,22 +69,19 @@
                                 {% endfor %}
                             </select>
                         </div>
-                        <div class="col-md-2">
+                        <div class="col-md-3">
                             <label class="form-label small">Sort By</label>
                             <select class="form-select" name="sort" onchange="this.form.submit()">
-                                <option value="name" {% if current_sort == 'name' %}selected{% endif %}>Name</option>
-                                <option value="price" {% if current_sort == 'price' %}selected{% endif %}>Price</option>
-                                <option value="markup" {% if current_sort == 'markup' %}selected{% endif %}>Markup</option>
+                                <option value="name" {% if current_sort == 'name' %}selected{% endif %}>Name A-Z</option>
+                                <option value="name_desc" {% if current_sort == 'name_desc' %}selected{% endif %}>Name Z-A</option>
+                                <option value="price" {% if current_sort == 'price' %}selected{% endif %}>Price Low-High</option>
+                                <option value="price_desc" {% if current_sort == 'price_desc' %}selected{% endif %}>Price High-Low</option>
+                                <option value="markup" {% if current_sort == 'markup' %}selected{% endif %}>Markup Low-High</option>
+                                <option value="markup_desc" {% if current_sort == 'markup_desc' %}selected{% endif %}>Markup High-Low</option>
                             </select>
                         </div>
-                        <div class="col-md-1">
-                            <label class="form-label small">Order</label>
-                            <select class="form-select" name="order" onchange="this.form.submit()">
-                                <option value="asc" {% if current_order == 'asc' %}selected{% endif %}>↑</option>
-                                <option value="desc" {% if current_order == 'desc' %}selected{% endif %}>↓</option>
-                            </select>
-                        </div>
-                        <div class="col-md-1">
+
+                        <div class="col-md-2">
                             <label class="form-label small">Per Page</label>
                             <select class="form-select" name="per_page" onchange="this.form.submit()">
                                 <option value="20" {% if current_per_page == 20 %}selected{% endif %}>20</option>

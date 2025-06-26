@@ -29,7 +29,6 @@ def index():
         sheet_filter = request.args.get('sheet', '')
         search_query = request.args.get('search', '')
         sort_by = request.args.get('sort', 'name')
-        sort_order = request.args.get('order', 'asc')
         page = request.args.get('page', 1, type=int)
         per_page = request.args.get('per_page', 30, type=int)
         
@@ -56,20 +55,17 @@ def index():
         
         # Apply sorting
         if sort_by == 'price':
-            if sort_order == 'desc':
-                query = query.order_by(Product.suggested_selling_price.desc())
-            else:
-                query = query.order_by(Product.suggested_selling_price.asc())
+            query = query.order_by(Product.suggested_selling_price.asc())
+        elif sort_by == 'price_desc':
+            query = query.order_by(Product.suggested_selling_price.desc())
         elif sort_by == 'markup':
-            if sort_order == 'desc':
-                query = query.order_by(Product.markup_percentage.desc())
-            else:
-                query = query.order_by(Product.markup_percentage.asc())
-        else:  # sort by name
-            if sort_order == 'desc':
-                query = query.order_by(Product.product_name.desc())
-            else:
-                query = query.order_by(Product.product_name.asc())
+            query = query.order_by(Product.markup_percentage.asc())
+        elif sort_by == 'markup_desc':
+            query = query.order_by(Product.markup_percentage.desc())
+        elif sort_by == 'name_desc':
+            query = query.order_by(Product.product_name.desc())
+        else:  # sort by name (default)
+            query = query.order_by(Product.product_name.asc())
         
         # Apply pagination
         pagination = query.paginate(
