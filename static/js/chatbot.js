@@ -307,7 +307,11 @@ class B2BChatbot {
         const messagesContainer = document.getElementById('chatMessages');
         setTimeout(() => {
             messagesContainer.scrollTop = messagesContainer.scrollHeight;
-        }, 50);
+        }, 100);
+        // Force scroll after a short delay to ensure DOM is updated
+        setTimeout(() => {
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }, 300);
     }
 
     getCurrentTime() {

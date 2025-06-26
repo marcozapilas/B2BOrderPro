@@ -246,11 +246,14 @@
 .chat-messages {
     flex: 1;
     overflow-y: auto;
+    overflow-x: hidden;
     padding: 24px 20px;
     display: flex;
     flex-direction: column;
     gap: 18px;
     background: linear-gradient(to bottom, #fafbfc 0%, #f8f9fa 100%);
+    max-height: calc(100vh - 320px); /* Dynamic height based on viewport */
+    scroll-behavior: smooth;
 }
 
 .chat-message {
@@ -429,6 +432,8 @@
     background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
     backdrop-filter: blur(10px);
     position: relative;
+    flex-shrink: 0;
+    min-height: 84px;
 }
 
 .chat-input-container::before {
