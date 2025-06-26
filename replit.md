@@ -128,6 +128,7 @@ This is a Flask-based B2B product catalog and ordering application for Homend. T
 - ✓ Resolved CARMEN TREND purchase price issue and completed comprehensive price rebuild
 - ✓ Used direct SQL approach to fix ALL product purchase prices from Excel data
 - ✓ Added pagination to catalog with 20/30/40/50 products per page options
+- ✓ Updated markup calculation to use (selling/purchase - 1) * 100 formula
 
 ### ERP Integration (June 25, 2025)
 - ✓ Created ERP integration database schema
