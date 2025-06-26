@@ -7,6 +7,7 @@ from flask import render_template, request, session, redirect, url_for, flash, j
 from werkzeug.utils import secure_filename
 from app import app
 from utils import load_products, process_excel_file, calculate_cart_total, save_order
+from karaca_image_scraper import scrape_images_for_all_products, get_image_scraping_status
 from admin_auth import admin_required, is_admin_logged_in, admin_login_route, admin_logout_route
 import tempfile
 from models import db, Product, Order, Customer, CatalogUpload
@@ -94,7 +95,6 @@ def index():
                              current_sheet=sheet_filter,
                              current_search=search_query,
                              current_sort=sort_by,
-                             current_order=sort_order,
                              current_per_page=per_page,
                              cart_count=cart_count,
                              admin_logged_in=is_admin_logged_in())
@@ -638,21 +638,17 @@ def update_products_bulk():
 @app.route('/admin/scrape-images', methods=['POST'])
 @admin_required
 def scrape_images():
-    """Scrape product images from Karaca UK website"""
+    """Scrape product images from Karaca UK website using og:image tags"""
     try:
-        from image_scraper import scrape_images_for_products
-        
-        # Get limit from request
-        data = request.get_json() if request.is_json else {}
-        limit = data.get('limit', None)
-        
-        # Start scraping in background (for demo, we'll do it synchronously)
-        result = scrape_images_for_products(limit)
+        # Start scraping process
+        result = scrape_images_for_all_products()
         
         return jsonify({
             'success': True,
-            'message': f'Image scraping completed. Success: {result["success"]}, Failed: {result["failed"]}',
-            'result': result
+            'message': result["message"],
+            'scraped': result["scraped"],
+            'failed': result["failed"],
+            'total': result["total"]
         })
         
     except Exception as e:
@@ -664,21 +660,8 @@ def scrape_images():
 def scrape_images_status():
     """Get status of image scraping"""
     try:
-        # Count products with and without images
-        total_products = Product.query.count()
-        products_with_images = Product.query.filter(
-            Product.image_url.isnot(None),
-            Product.image_url != '',
-            Product.image_url != 'product image not available'
-        ).count()
-        products_without_images = total_products - products_with_images
-        
-        return jsonify({
-            'total_products': total_products,
-            'with_images': products_with_images,
-            'without_images': products_without_images,
-            'completion_percentage': round((products_with_images / total_products * 100), 1) if total_products > 0 else 0
-        })
+        status = get_image_scraping_status()
+        return jsonify(status)
         
     except Exception as e:
         logging.error(f"Error getting image status: {e}")

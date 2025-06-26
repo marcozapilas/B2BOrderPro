@@ -122,15 +122,69 @@
             <div class="col-md-3">
                 <div class="card text-center">
                     <div class="card-body">
-                        <h3 class="text-warning">{{ products_with_images }}</h3>
-                        <p class="mb-0">Products with Images</p>
+                        <h3 class="text-warning" id="imageStatus">
+                            <span id="imagesWithCount">-</span>/<span id="imagesTotalCount">-</span>
+                        </h3>
+                        <p class="mb-0">Product Images</p>
+                        <small class="text-muted">
+                            <span id="imageCompletionPercentage">0</span>% Complete
+                        </small>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Image Management -->
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0"><i class="fas fa-images me-2"></i>Product Images</h5>
+                        <div>
+                            <button class="btn btn-primary btn-sm" onclick="scrapeAllImages()" id="scrapeImagesBtn">
+                                <i class="fas fa-download me-1"></i>Scrape All Images
+                            </button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-8">
+                                <p class="text-muted mb-2">Automatically scrape product images from Karaca UK website using og:image meta tags from product page links.</p>
+                                <div class="progress mb-3" style="height: 25px;">
+                                    <div class="progress-bar bg-success" role="progressbar" 
+                                         id="imageProgressBar"
+                                         style="width: 0%">
+                                        <span id="imageProgressText">0%</span>
+                                    </div>
+                                </div>
+                                <div id="imageScrapingStatus" class="alert alert-info d-none">
+                                    <div id="imageScrapingMessage"></div>
+                                </div>
+                            </div>
+                            <div class="col-md-4 text-center">
+                                <div class="border rounded p-3">
+                                    <h6 class="text-muted">Current Status</h6>
+                                    <div class="row">
+                                        <div class="col-6">
+                                            <small class="text-muted">With Images</small>
+                                            <h5 class="text-success mb-0" id="statusWithImages">-</h5>
+                                        </div>
+                                        <div class="col-6">
+                                            <small class="text-muted">Missing</small>
+                                            <h5 class="text-warning mb-0" id="statusMissingImages">-</h5>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
         </div>
 
         <!-- Data Management -->
-        <div class="row mt-5">
+        <div class="row mt-4">
             <div class="col-12">
                 <div class="card">
                     <div class="card-header d-flex justify-content-between align-items-center">
@@ -348,6 +402,105 @@
             bootstrap.Modal.getInstance(document.getElementById('deleteModal')).hide();
         }
     });
+
+    // Image scraping functionality
+    function loadImageStatus() {
+        fetch('/admin/scrape-images-status')
+            .then(response => response.json())
+            .then(data => {
+                if (data.error) {
+                    console.error('Error loading image status:', data.error);
+                    return;
+                }
+                
+                // Update dashboard statistics
+                document.getElementById('imagesWithCount').textContent = data.with_images;
+                document.getElementById('imagesTotalCount').textContent = data.total_products;
+                document.getElementById('imageCompletionPercentage').textContent = data.completion_percentage;
+                
+                // Update detailed status
+                document.getElementById('statusWithImages').textContent = data.with_images;
+                document.getElementById('statusMissingImages').textContent = data.without_images;
+                
+                // Update progress bar
+                const progressBar = document.getElementById('imageProgressBar');
+                const progressText = document.getElementById('imageProgressText');
+                progressBar.style.width = data.completion_percentage + '%';
+                progressText.textContent = data.completion_percentage + '%';
+                
+                // Color coding for progress bar
+                progressBar.className = 'progress-bar';
+                if (data.completion_percentage >= 80) {
+                    progressBar.classList.add('bg-success');
+                } else if (data.completion_percentage >= 50) {
+                    progressBar.classList.add('bg-warning');
+                } else {
+                    progressBar.classList.add('bg-danger');
+                }
+            })
+            .catch(error => {
+                console.error('Error loading image status:', error);
+            });
+    }
+
+    function scrapeAllImages() {
+        const btn = document.getElementById('scrapeImagesBtn');
+        const originalText = btn.innerHTML;
+        const statusDiv = document.getElementById('imageScrapingStatus');
+        const messageDiv = document.getElementById('imageScrapingMessage');
+        
+        // Disable button and show loading
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Scraping Images...';
+        
+        // Show status message
+        statusDiv.className = 'alert alert-info';
+        statusDiv.classList.remove('d-none');
+        messageDiv.textContent = 'Starting image scraping process...';
+        
+        fetch('/admin/scrape-images', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            // Re-enable button
+            btn.disabled = false;
+            btn.innerHTML = originalText;
+            
+            if (data.success) {
+                statusDiv.className = 'alert alert-success';
+                messageDiv.innerHTML = `
+                    <strong>Scraping Complete!</strong><br>
+                    ✓ Successfully scraped: ${data.scraped} images<br>
+                    ${data.failed > 0 ? `✗ Failed: ${data.failed} images<br>` : ''}
+                    Total processed: ${data.total} products
+                `;
+                
+                // Reload image status
+                setTimeout(() => {
+                    loadImageStatus();
+                }, 1000);
+            } else {
+                statusDiv.className = 'alert alert-danger';
+                messageDiv.innerHTML = `<strong>Error:</strong> ${data.error}`;
+            }
+        })
+        .catch(error => {
+            // Re-enable button
+            btn.disabled = false;
+            btn.innerHTML = originalText;
+            
+            statusDiv.className = 'alert alert-danger';
+            messageDiv.innerHTML = `<strong>Error:</strong> ${error.message}`;
+            console.error('Error scraping images:', error);
+        });
+    }
+
+    // Load image status on page load
+    loadImageStatus();
     </script>
 </body>
 </html>
