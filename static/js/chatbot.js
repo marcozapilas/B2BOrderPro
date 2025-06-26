@@ -95,6 +95,7 @@ class B2BChatbot {
     }
 
     createGeneralChatButton() {
+        console.log('Creating general chat button...');
         const buttonHTML = `
             <button class="general-chat-button" onclick="openGeneralChat()" title="Chat with B2B Assistant">
                 <i class="fas fa-comments"></i>
@@ -102,6 +103,7 @@ class B2BChatbot {
         `;
         
         document.body.insertAdjacentHTML('beforeend', buttonHTML);
+        console.log('General chat button created');
     }
 
     bindEvents() {
