@@ -197,16 +197,21 @@ class B2BChatbot {
             const originalContent = viewport.content;
             viewport.content = 'width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover';
             
-            // Force input container to stay at bottom
+            // Force input container to stay at bottom and always visible
             const inputContainer = document.querySelector('.chat-input-container');
             if (inputContainer) {
                 inputContainer.style.position = 'fixed';
                 inputContainer.style.bottom = '0';
                 inputContainer.style.left = '0';
                 inputContainer.style.right = '0';
-                inputContainer.style.zIndex = '1001';
-                inputContainer.style.backgroundColor = 'rgba(255, 255, 255, 0.95)';
-                inputContainer.style.backdropFilter = 'blur(10px)';
+                inputContainer.style.width = '100%';
+                inputContainer.style.zIndex = '9999';
+                inputContainer.style.backgroundColor = 'rgba(255, 255, 255, 0.98)';
+                inputContainer.style.backdropFilter = 'blur(15px)';
+                inputContainer.style.transform = 'none';
+                inputContainer.style.visibility = 'visible';
+                inputContainer.style.opacity = '1';
+                inputContainer.style.display = 'block';
             }
             
             // Store original for cleanup
@@ -252,6 +257,19 @@ class B2BChatbot {
         this.addMessage('user', message);
         input.value = '';
         input.style.height = 'auto';
+        
+        // iOS: Force input container to stay visible after sending message
+        if (this.isIOS) {
+            const inputContainer = document.querySelector('.chat-input-container');
+            if (inputContainer) {
+                inputContainer.style.position = 'fixed';
+                inputContainer.style.bottom = '0';
+                inputContainer.style.zIndex = '9999';
+                inputContainer.style.visibility = 'visible';
+                inputContainer.style.opacity = '1';
+                inputContainer.style.transform = 'none';
+            }
+        }
         
         // Show typing indicator
         this.showTyping();
