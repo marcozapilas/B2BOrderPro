@@ -409,6 +409,64 @@ def admin_orders():
         flash('Error loading orders', 'error')
         return redirect(url_for('admin_dashboard'))
 
+@app.route('/admin/delete-upload/<int:upload_id>', methods=['DELETE'])
+@admin_required
+def delete_upload(upload_id):
+    """Delete a specific upload and its associated products"""
+    try:
+        upload = CatalogUpload.query.get_or_404(upload_id)
+        
+        # Get products from this upload (we need to track this better in future)
+        # For now, we'll delete products by filename pattern or date range
+        upload_date = upload.upload_date
+        
+        # Delete products uploaded around the same time (within 1 hour)
+        from datetime import timedelta
+        start_time = upload_date - timedelta(hours=1)
+        end_time = upload_date + timedelta(hours=1)
+        
+        products_deleted = Product.query.filter(
+            Product.created_at.between(start_time, end_time)
+        ).delete()
+        
+        # Delete the upload record
+        db.session.delete(upload)
+        db.session.commit()
+        
+        return jsonify({
+            'success': True,
+            'message': f'Deleted upload and {products_deleted} products'
+        })
+        
+    except Exception as e:
+        db.session.rollback()
+        logging.error(f"Error deleting upload: {e}")
+        return jsonify({'success': False, 'error': str(e)})
+
+@app.route('/admin/delete-all-products', methods=['DELETE'])
+@admin_required
+def delete_all_products():
+    """Delete all products and upload records"""
+    try:
+        # Delete all products
+        products_count = Product.query.count()
+        Product.query.delete()
+        
+        # Delete all upload records
+        CatalogUpload.query.delete()
+        
+        db.session.commit()
+        
+        return jsonify({
+            'success': True,
+            'message': f'Deleted all {products_count} products and upload records'
+        })
+        
+    except Exception as e:
+        db.session.rollback()
+        logging.error(f"Error deleting all products: {e}")
+        return jsonify({'success': False, 'error': str(e)})
+
 @app.route('/cart_count')
 def cart_count():
     """Get current cart count for AJAX updates"""
