@@ -477,6 +477,98 @@ def delete_all_products():
         logging.error(f"Error deleting all products: {e}")
         return jsonify({'success': False, 'error': str(e)})
 
+@app.route('/admin/products')
+@admin_required
+def admin_products():
+    """Admin product management page"""
+    try:
+        # Get all products
+        products = Product.query.order_by(Product.category, Product.product_name).all()
+        
+        # Get unique categories
+        categories = Product.query.with_entities(Product.category).distinct().order_by(Product.category).all()
+        categories = [cat[0] for cat in categories]
+        
+        # Calculate statistics
+        total_products = len(products)
+        avg_markup = sum(p.markup_percentage for p in products) / total_products if total_products > 0 else 0
+        
+        return render_template('admin_products.html',
+                             products=products,
+                             categories=categories,
+                             total_products=total_products,
+                             avg_markup=f"{avg_markup:.1f}")
+    except Exception as e:
+        logging.error(f"Error in admin products: {e}")
+        flash('Error loading products', 'error')
+        return redirect(url_for('admin_dashboard'))
+
+@app.route('/admin/update-product/<int:product_id>', methods=['POST'])
+@admin_required
+def update_product(product_id):
+    """Update a single product's prices"""
+    try:
+        product = Product.query.get_or_404(product_id)
+        data = request.get_json()
+        
+        selling_price = float(data.get('selling_price', 0))
+        purchase_price = float(data.get('purchase_price', 0))
+        
+        if purchase_price <= 0:
+            return jsonify({'success': False, 'error': 'Purchase price must be greater than 0'})
+        
+        # Update prices
+        product.suggested_selling_price = selling_price
+        product.purchase_price = purchase_price
+        product.markup_percentage = ((selling_price / purchase_price) - 1) * 100
+        
+        db.session.commit()
+        
+        return jsonify({'success': True, 'message': 'Product updated successfully'})
+        
+    except Exception as e:
+        db.session.rollback()
+        logging.error(f"Error updating product: {e}")
+        return jsonify({'success': False, 'error': str(e)})
+
+@app.route('/admin/update-products-bulk', methods=['POST'])
+@admin_required
+def update_products_bulk():
+    """Update multiple products' prices"""
+    try:
+        data = request.get_json()
+        products_data = data.get('products', [])
+        
+        updated_count = 0
+        
+        for product_data in products_data:
+            product_id = product_data.get('id')
+            selling_price = float(product_data.get('selling_price', 0))
+            purchase_price = float(product_data.get('purchase_price', 0))
+            
+            if purchase_price <= 0:
+                continue
+                
+            product = Product.query.get(product_id)
+            if product:
+                product.suggested_selling_price = selling_price
+                product.purchase_price = purchase_price
+                product.markup_percentage = ((selling_price / purchase_price) - 1) * 100
+                updated_count += 1
+        
+        db.session.commit()
+        
+        return jsonify({
+            'success': True,
+            'updated': updated_count,
+            'message': f'Updated {updated_count} products'
+        })
+        
+    except Exception as e:
+        db.session.rollback()
+        logging.error(f"Error bulk updating products: {e}")
+        return jsonify({'success': False, 'error': str(e)})
+
 @app.route('/cart_count')
 def cart_count():
     """Get current cart count for AJAX updates"""

@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Product Management - Homend B2B Admin</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .price-input {
+            width: 100px;
+            text-align: right;
+        }
+        .product-row {
+            border-bottom: 1px solid #eee;
+        }
+        .product-row:hover {
+            background-color: #f8f9fa;
+        }
+        .markup-display {
+            font-weight: bold;
+        }
+        .markup-positive {
+            color: #198754;
+        }
+        .markup-negative {
+            color: #dc3545;
+        }
+        .save-btn {
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        .product-row:hover .save-btn {
+            opacity: 1;
+        }
+        .changed {
+            background-color: #fff3cd !important;
+        }
+    </style>
+</head>
+<body>
+    <!-- Admin Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container">
+            <a class="navbar-brand d-flex align-items-center" href="{{ url_for('admin_dashboard') }}">
+                <img src="{{ url_for('static', filename='images/homend-logo.png') }}" alt="Homend B2B" height="30" class="me-2">
+                <span>Admin Panel</span>
+            </a>
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link" href="{{ url_for('admin_dashboard') }}">
+                    <i class="fas fa-home me-1"></i>Dashboard
+                </a>
+                <a class="nav-link" href="{{ url_for('index') }}">
+                    <i class="fas fa-eye me-1"></i>View Catalog
+                </a>
+                <a class="nav-link" href="{{ url_for('admin_logout') }}">
+                    <i class="fas fa-sign-out-alt me-1"></i>Logout
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid mt-4">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ 'danger' if category == 'error' else category }} alert-dismissible fade show">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <!-- Header -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h2><i class="fas fa-edit me-2"></i>Product Price Management</h2>
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-success" onclick="saveAllChanges()" id="saveAllBtn" disabled>
+                            <i class="fas fa-save me-1"></i>Save All Changes
+                        </button>
+                        <div class="btn-group">
+                            <select class="form-select" id="categoryFilter">
+                                <option value="">All Categories</option>
+                                {% for category in categories %}
+                                <option value="{{ category }}">{{ category }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Statistics -->
+        <div class="row mb-4">
+            <div class="col-md-3">
+                <div class="card bg-light">
+                    <div class="card-body text-center">
+                        <h4 class="text-primary">{{ total_products }}</h4>
+                        <small class="text-muted">Total Products</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card bg-light">
+                    <div class="card-body text-center">
+                        <h4 class="text-success" id="avgMarkup">{{ avg_markup }}%</h4>
+                        <small class="text-muted">Average Markup</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card bg-light">
+                    <div class="card-body text-center">
+                        <h4 class="text-warning" id="changedCount">0</h4>
+                        <small class="text-muted">Changed Products</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card bg-light">
+                    <div class="card-body text-center">
+                        <h4 class="text-info">{{ products|length }}</h4>
+                        <small class="text-muted">Displayed Products</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Products Table -->
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-list me-2"></i>Product List</h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light sticky-top">
+                            <tr>
+                                <th style="width: 100px;">SKU</th>
+                                <th style="width: 300px;">Product Name</th>
+                                <th style="width: 150px;">Category</th>
+                                <th style="width: 120px;">Selling Price</th>
+                                <th style="width: 120px;">Purchase Price</th>
+                                <th style="width: 100px;">Markup %</th>
+                                <th style="width: 80px;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="productList">
+                            {% for product in products %}
+                            <tr class="product-row" data-id="{{ product.id }}" data-category="{{ product.category }}">
+                                <td>
+                                    <small class="text-muted">{{ product.sku }}</small>
+                                </td>
+                                <td>
+                                    <strong>{{ product.product_name[:50] }}{% if product.product_name|length > 50 %}...{% endif %}</strong>
+                                    {% if product.product_link %}
+                                    <br><a href="{{ product.product_link }}" target="_blank" class="small text-muted">
+                                        <i class="fas fa-external-link-alt"></i> View
+                                    </a>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <span class="badge bg-secondary">{{ product.category }}</span>
+                                </td>
+                                <td>
+                                    <div class="input-group input-group-sm">
+                                        <span class="input-group-text">£</span>
+                                        <input type="number" 
+                                               class="form-control price-input selling-price" 
+                                               value="{{ '%.2f'|format(product.suggested_selling_price) }}" 
+                                               step="0.01" 
+                                               min="0"
+                                               data-original="{{ '%.2f'|format(product.suggested_selling_price) }}">
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="input-group input-group-sm">
+                                        <span class="input-group-text">£</span>
+                                        <input type="number" 
+                                               class="form-control price-input purchase-price" 
+                                               value="{{ '%.2f'|format(product.purchase_price) }}" 
+                                               step="0.01" 
+                                               min="0"
+                                               data-original="{{ '%.2f'|format(product.purchase_price) }}">
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="markup-display markup-{{ 'positive' if product.markup_percentage > 0 else 'negative' }}">
+                                        {{ '%.1f'|format(product.markup_percentage) }}%
+                                    </span>
+                                </td>
+                                <td>
+                                    <button class="btn btn-sm btn-outline-success save-btn" 
+                                            onclick="saveProduct({{ product.id }})"
+                                            title="Save changes for this product">
+                                        <i class="fas fa-save"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+    let changedProducts = new Set();
+    
+    // Initialize event listeners
+    document.addEventListener('DOMContentLoaded', function() {
+        // Price input change handlers
+        document.querySelectorAll('.selling-price, .purchase-price').forEach(input => {
+            input.addEventListener('input', function() {
+                updateMarkup(this);
+                trackChanges(this);
+            });
+        });
+        
+        // Category filter
+        document.getElementById('categoryFilter').addEventListener('change', function() {
+            filterByCategory(this.value);
+        });
+    });
+    
+    function updateMarkup(input) {
+        const row = input.closest('tr');
+        const sellingPrice = parseFloat(row.querySelector('.selling-price').value) || 0;
+        const purchasePrice = parseFloat(row.querySelector('.purchase-price').value) || 0;
+        
+        let markup = 0;
+        if (purchasePrice > 0) {
+            markup = ((sellingPrice / purchasePrice) - 1) * 100;
+        }
+        
+        const markupSpan = row.querySelector('.markup-display');
+        markupSpan.textContent = markup.toFixed(1) + '%';
+        markupSpan.className = 'markup-display ' + (markup > 0 ? 'markup-positive' : 'markup-negative');
+    }
+    
+    function trackChanges(input) {
+        const row = input.closest('tr');
+        const productId = row.dataset.id;
+        const sellingOriginal = row.querySelector('.selling-price').dataset.original;
+        const purchaseOriginal = row.querySelector('.purchase-price').dataset.original;
+        const sellingCurrent = row.querySelector('.selling-price').value;
+        const purchaseCurrent = row.querySelector('.purchase-price').value;
+        
+        const hasChanges = (sellingOriginal !== sellingCurrent) || (purchaseOriginal !== purchaseCurrent);
+        
+        if (hasChanges) {
+            row.classList.add('changed');
+            changedProducts.add(productId);
+        } else {
+            row.classList.remove('changed');
+            changedProducts.delete(productId);
+        }
+        
+        // Update UI
+        document.getElementById('changedCount').textContent = changedProducts.size;
+        document.getElementById('saveAllBtn').disabled = changedProducts.size === 0;
+    }
+    
+    function saveProduct(productId) {
+        const row = document.querySelector(`[data-id="${productId}"]`);
+        const sellingPrice = parseFloat(row.querySelector('.selling-price').value);
+        const purchasePrice = parseFloat(row.querySelector('.purchase-price').value);
+        
+        if (purchasePrice <= 0) {
+            alert('Purchase price must be greater than 0');
+            return;
+        }
+        
+        const data = {
+            selling_price: sellingPrice,
+            purchase_price: purchasePrice
+        };
+        
+        fetch(`/admin/update-product/${productId}`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(data)
+        })
+        .then(response => response.json())
+        .then(result => {
+            if (result.success) {
+                // Update original values
+                row.querySelector('.selling-price').dataset.original = sellingPrice.toFixed(2);
+                row.querySelector('.purchase-price').dataset.original = purchasePrice.toFixed(2);
+                
+                // Remove changed styling
+                row.classList.remove('changed');
+                changedProducts.delete(productId.toString());
+                
+                // Update UI
+                document.getElementById('changedCount').textContent = changedProducts.size;
+                document.getElementById('saveAllBtn').disabled = changedProducts.size === 0;
+                
+                showAlert('Product updated successfully', 'success');
+            } else {
+                showAlert('Error updating product: ' + result.error, 'danger');
+            }
+        })
+        .catch(error => {
+            showAlert('Error: ' + error, 'danger');
+        });
+    }
+    
+    function saveAllChanges() {
+        if (changedProducts.size === 0) return;
+        
+        const updates = [];
+        changedProducts.forEach(productId => {
+            const row = document.querySelector(`[data-id="${productId}"]`);
+            const sellingPrice = parseFloat(row.querySelector('.selling-price').value);
+            const purchasePrice = parseFloat(row.querySelector('.purchase-price').value);
+            
+            if (purchasePrice > 0) {
+                updates.push({
+                    id: parseInt(productId),
+                    selling_price: sellingPrice,
+                    purchase_price: purchasePrice
+                });
+            }
+        });
+        
+        fetch('/admin/update-products-bulk', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({products: updates})
+        })
+        .then(response => response.json())
+        .then(result => {
+            if (result.success) {
+                // Update all original values and remove changed styling
+                changedProducts.forEach(productId => {
+                    const row = document.querySelector(`[data-id="${productId}"]`);
+                    const sellingPrice = row.querySelector('.selling-price').value;
+                    const purchasePrice = row.querySelector('.purchase-price').value;
+                    
+                    row.querySelector('.selling-price').dataset.original = parseFloat(sellingPrice).toFixed(2);
+                    row.querySelector('.purchase-price').dataset.original = parseFloat(purchasePrice).toFixed(2);
+                    row.classList.remove('changed');
+                });
+                
+                changedProducts.clear();
+                document.getElementById('changedCount').textContent = '0';
+                document.getElementById('saveAllBtn').disabled = true;
+                
+                showAlert(`Successfully updated ${result.updated} products`, 'success');
+            } else {
+                showAlert('Error updating products: ' + result.error, 'danger');
+            }
+        })
+        .catch(error => {
+            showAlert('Error: ' + error, 'danger');
+        });
+    }
+    
+    function filterByCategory(category) {
+        const rows = document.querySelectorAll('.product-row');
+        let visibleCount = 0;
+        
+        rows.forEach(row => {
+            if (category === '' || row.dataset.category === category) {
+                row.style.display = '';
+                visibleCount++;
+            } else {
+                row.style.display = 'none';
+            }
+        });
+        
+        document.querySelector('.text-info').textContent = visibleCount;
+    }
+    
+    function showAlert(message, type) {
+        const alertDiv = document.createElement('div');
+        alertDiv.className = `alert alert-${type} alert-dismissible fade show`;
+        alertDiv.innerHTML = `
+            ${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        `;
+        
+        const container = document.querySelector('.container-fluid');
+        container.insertBefore(alertDiv, container.firstChild.nextSibling);
+        
+        // Auto-remove after 5 seconds
+        setTimeout(() => {
+            if (alertDiv.parentNode) {
+                alertDiv.remove();
+            }
+        }, 5000);
+    }
+    </script>
+</body>
+</html>
