@@ -262,12 +262,15 @@ def process_simple_excel_file(file_path):
         # Read Excel file
         df = pd.read_excel(file_path)
         
-        # Validate required columns
-        required_columns = ['SKU ADI', 'SKU NO', 'Link', 'Selling Price', 'Purchase Price', 'Markup']
+        # Validate required columns (markup is auto-calculated)
+        required_columns = ['SKU ADI', 'SKU NO', 'Link', 'Selling Price', 'Purchase Price']
         missing_columns = [col for col in required_columns if col not in df.columns]
         
         if missing_columns:
             raise ValueError(f"Missing required columns: {', '.join(missing_columns)}")
+        
+        # Calculate markup percentage automatically
+        df['Markup'] = ((df['Selling Price'] / df['Purchase Price']) - 1) * 100
         
         # Clear existing products
         Product.query.delete()
