@@ -384,6 +384,7 @@ def admin_download_template():
         template_data = {
             'SKU ADI': ['Example Product 1', 'Example Product 2'],
             'SKU NO': ['SKU001', 'SKU002'],
+            'Category': ['Kitchen', 'Dining'],
             'Link': ['https://example.com/product1', 'https://example.com/product2'],
             'Selling Price': [29.99, 39.99],
             'Purchase Price': [19.99, 29.99]

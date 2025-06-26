@@ -263,7 +263,7 @@ def process_simple_excel_file(file_path):
         df = pd.read_excel(file_path)
         
         # Validate required columns (markup is auto-calculated)
-        required_columns = ['SKU ADI', 'SKU NO', 'Link', 'Selling Price', 'Purchase Price']
+        required_columns = ['SKU ADI', 'SKU NO', 'Category', 'Link', 'Selling Price', 'Purchase Price']
         missing_columns = [col for col in required_columns if col not in df.columns]
         
         if missing_columns:
@@ -287,7 +287,7 @@ def process_simple_excel_file(file_path):
                     suggested_selling_price=float(row['Selling Price']),
                     purchase_price=float(row['Purchase Price']),
                     markup_percentage=float(row['Markup']),
-                    category='General',
+                    category=str(row['Category']) if pd.notna(row['Category']) else 'General',
                     sheet_name='General Products'
                 )
                 

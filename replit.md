@@ -144,7 +144,7 @@ This is a Flask-based B2B product catalog and ordering application for Homend. T
 - ✓ Implemented admin login/logout system
 - ✓ Created admin dashboard with statistics
 - ✓ Restricted data upload to admin users only
-- ✓ Simplified Excel template format: SKU ADI, SKU NO, Link, Selling Price, Purchase Price, Markup
+- ✓ Simplified Excel template format: SKU ADI, SKU NO, Category, Link, Selling Price, Purchase Price
 - ✓ Added downloadable Excel template for admins
 - ✓ Separated customer and admin interfaces
 - ✓ Removed upload functionality from customer view completely
