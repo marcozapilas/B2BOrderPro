@@ -66,27 +66,27 @@ class B2BChatbot {
                         </div>
                     </div>
                     
-
-                    
-                    <div class="chat-messages" id="chatMessages">
-                        <div class="chat-message assistant">
-                            <div class="message-bubble assistant">
-                                <div class="assistant-intro" id="welcomeMessage">
-                                    ${this.translations.tr.welcome}
+                    <div class="chat-content">
+                        <div class="chat-messages" id="chatMessages">
+                            <div class="chat-message assistant">
+                                <div class="message-bubble assistant">
+                                    <div class="assistant-intro" id="welcomeMessage">
+                                        ${this.translations.tr.welcome}
+                                    </div>
                                 </div>
+                                <div class="message-time">${this.getCurrentTime()}</div>
                             </div>
-                            <div class="message-time">${this.getCurrentTime()}</div>
                         </div>
-                    </div>
-                    
-                    <div class="chat-input-container">
-                        <div class="chat-input-group">
-                            <textarea id="chatInput" class="chat-input" 
-                                     placeholder="${this.translations.tr.placeholder}" 
-                                     rows="1"></textarea>
-                            <button id="chatSendButton" class="chat-send-button" onclick="chatbot.sendMessage()">
-                                <i class="fas fa-paper-plane"></i>
-                            </button>
+                        
+                        <div class="chat-input-container">
+                            <div class="chat-input-group">
+                                <textarea id="chatInput" class="chat-input" 
+                                         placeholder="${this.translations.tr.placeholder}" 
+                                         rows="1"></textarea>
+                                <button id="chatSendButton" class="chat-send-button" onclick="chatbot.sendMessage()">
+                                    <i class="fas fa-paper-plane"></i>
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </div>

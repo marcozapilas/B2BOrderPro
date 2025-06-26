@@ -90,6 +90,14 @@
     border: 1px solid rgba(13, 110, 253, 0.1);
 }
 
+/* Chat Content - Flex Container for Messages and Input */
+.chat-content {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    overflow: hidden;
+}
+
 @keyframes slideIn {
     from { 
         opacity: 0;
