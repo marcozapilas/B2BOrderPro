@@ -168,7 +168,7 @@
                             <form action="{{ url_for('add_to_cart') }}" method="post" onclick="event.stopPropagation();">
                                 <input type="hidden" name="product_name" value="{{ product.product_name }}">
                                 <input type="hidden" name="product_price" value="{{ product.suggested_selling_price }}">
-                                <input type="hidden" name="product_sku" value="{{ product.sku }}">
+                                <input type="hidden" name="sku" value="{{ product.sku }}">
                                 
                                 <div class="row g-2">
                                     <div class="col-5">
