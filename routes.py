@@ -501,6 +501,78 @@ def admin_products():
         flash('Error loading products', 'error')
         return redirect(url_for('admin_dashboard'))
 
+@app.route('/admin/add_product', methods=['POST'])
+@admin_required
+def admin_add_product():
+    """Add a new product manually"""
+    try:
+        # Get form data
+        product_name = request.form.get('product_name')
+        sku = request.form.get('sku')
+        category = request.form.get('category')
+        sheet_name = request.form.get('sheet_name')
+        selling_price = float(request.form.get('selling_price', 0))
+        purchase_price = float(request.form.get('purchase_price', 0)) if request.form.get('purchase_price') else None
+        stock_quantity = int(request.form.get('stock_quantity', 0))
+        product_link = request.form.get('product_link')
+        
+        # Validate required fields
+        if not all([product_name, sku, category, sheet_name, selling_price]):
+            flash('Please fill in all required fields', 'error')
+            return redirect(url_for('admin_products'))
+        
+        # Check if SKU already exists
+        existing_product = Product.query.filter_by(sku=sku).first()
+        if existing_product:
+            flash(f'Product with SKU "{sku}" already exists', 'error')
+            return redirect(url_for('admin_products'))
+        
+        # Calculate markup percentage
+        markup_percentage = None
+        if purchase_price and purchase_price > 0:
+            markup_percentage = ((selling_price / purchase_price) - 1) * 100
+        
+        # Create new product
+        new_product = Product(
+            sku=sku,
+            product_name=product_name,
+            category=category,
+            sheet_name=sheet_name,
+            suggested_selling_price=selling_price,
+            purchase_price=purchase_price,
+            markup_percentage=markup_percentage,
+            stock_quantity=stock_quantity,
+            product_link=product_link
+        )
+        
+        db.session.add(new_product)
+        db.session.commit()
+        
+        flash(f'Product "{product_name}" added successfully!', 'success')
+        
+        # If product link provided, try to scrape image
+        if product_link:
+            try:
+                from image_scraper import ImageScraper
+                scraper = ImageScraper()
+                image_url = scraper.scrape_product_image(product_link)
+                if image_url:
+                    new_product.image_url = image_url
+                    db.session.commit()
+                    flash('Product image scraped successfully!', 'success')
+            except Exception as img_error:
+                logging.warning(f"Could not scrape image for new product: {img_error}")
+        
+        return redirect(url_for('admin_products'))
+        
+    except ValueError as e:
+        flash('Invalid price values. Please enter valid numbers.', 'error')
+        return redirect(url_for('admin_products'))
+    except Exception as e:
+        logging.error(f"Error adding product: {e}")
+        flash('Error adding product. Please try again.', 'error')
+        return redirect(url_for('admin_products'))
+
 @app.route('/admin/update-product/<int:product_id>', methods=['POST'])
 @admin_required
 def update_product(product_id):
