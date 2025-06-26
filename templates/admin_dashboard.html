@@ -125,8 +125,98 @@
             </div>
         </div>
 
+        <!-- Data Management -->
+        <div class="row mt-5">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0"><i class="fas fa-database me-2"></i>Data Management</h5>
+                        <div>
+                            <button class="btn btn-danger btn-sm" onclick="confirmDeleteAll()" id="deleteAllBtn">
+                                <i class="fas fa-trash-alt me-1"></i>Delete All Products
+                            </button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <!-- Upload History -->
+                        <h6 class="text-muted mb-3">Upload History</h6>
+                        {% if uploads %}
+                            <div class="table-responsive">
+                                <table class="table table-striped">
+                                    <thead>
+                                        <tr>
+                                            <th>Date</th>
+                                            <th>Filename</th>
+                                            <th>Products Count</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for upload in uploads %}
+                                        <tr id="upload-{{ upload.id }}">
+                                            <td>{{ upload.upload_date.strftime('%Y-%m-%d %H:%M') }}</td>
+                                            <td>{{ upload.filename }}</td>
+                                            <td>{{ upload.products_count }}</td>
+                                            <td>
+                                                <button class="btn btn-outline-danger btn-sm" 
+                                                        onclick="deleteUpload({{ upload.id }}, '{{ upload.filename }}')"
+                                                        title="Delete this upload data">
+                                                    <i class="fas fa-trash me-1"></i>Delete
+                                                </button>
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        {% else %}
+                            <p class="text-muted">No uploads yet.</p>
+                        {% endif %}
+                        
+                        <!-- Current Products Summary -->
+                        <hr class="my-4">
+                        <h6 class="text-muted mb-3">Current Database Status</h6>
+                        <div class="row">
+                            <div class="col-md-3">
+                                <div class="card bg-light">
+                                    <div class="card-body text-center">
+                                        <h4 class="text-primary">{{ total_products }}</h4>
+                                        <small class="text-muted">Total Products</small>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="card bg-light">
+                                    <div class="card-body text-center">
+                                        <h4 class="text-success">{{ products_with_images }}</h4>
+                                        <small class="text-muted">With Images</small>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="card bg-light">
+                                    <div class="card-body text-center">
+                                        <h4 class="text-info">{{ products_with_prices }}</h4>
+                                        <small class="text-muted">With Purchase Prices</small>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="card bg-light">
+                                    <div class="card-body text-center">
+                                        <h4 class="text-warning">{{ unique_categories }}</h4>
+                                        <small class="text-muted">Categories</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <!-- Recent Orders -->
-        <div class="row">
+        <div class="row mt-5">
             <div class="col-12">
                 <div class="card">
                     <div class="card-header d-flex justify-content-between align-items-center">
