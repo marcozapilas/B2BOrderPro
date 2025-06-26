@@ -64,10 +64,7 @@ class B2BChatbot {
                         </div>
                     </div>
                     
-                    <div id="productContext" class="product-context-info" style="display: none;">
-                        <div class="product-name" id="contextProductName"></div>
-                        <div class="product-details" id="contextProductDetails"></div>
-                    </div>
+
                     
                     <div class="chat-messages" id="chatMessages">
                         <div class="chat-message assistant">
@@ -130,27 +127,7 @@ class B2BChatbot {
         });
     }
 
-    openProductChat(productSku, productName, productDetails) {
-        this.currentProductSku = productSku;
-        
-        // Update chat title and context
-        document.getElementById('chatTitle').innerHTML = 
-            `<i class="fas fa-robot me-2"></i>${this.translations[this.language].productTitle}`;
-        
-        // Show product context
-        const contextDiv = document.getElementById('productContext');
-        document.getElementById('contextProductName').textContent = productName;
-        document.getElementById('contextProductDetails').textContent = productDetails;
-        contextDiv.style.display = 'block';
-        
-        this.openChat();
-        
-        // Show language selector initially
-        document.getElementById('languageSelector').style.display = 'block';
-        
-        // Add context message after language selection
-        // This will be handled by the setLanguage function
-    }
+
 
     openGeneralChat() {
         this.currentProductSku = null;
@@ -360,12 +337,6 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 
 // Global functions for easy access
-function openProductChat(sku, name, details) {
-    if (window.chatbot) {
-        window.chatbot.openProductChat(sku, name, details);
-    }
-}
-
 function openGeneralChat() {
     if (window.chatbot) {
         window.chatbot.openGeneralChat();

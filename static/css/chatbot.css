@@ -51,29 +51,7 @@
     transform: translateY(-2px) scale(1.05);
 }
 
-/* Product Chat Button */
-.chat-button {
-    background: linear-gradient(135deg, #6c757d 0%, #495057 100%);
-    color: white;
-    border: none;
-    border-radius: 6px;
-    font-size: 0.8rem;
-    font-weight: 500;
-    transition: all 0.3s ease;
-    position: relative;
-    overflow: hidden;
-}
 
-.chat-button:hover {
-    background: linear-gradient(135deg, #5a6268 0%, #3a4147 100%);
-    color: white;
-    transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(108, 117, 125, 0.3);
-}
-
-.chat-button:active {
-    transform: translateY(0);
-}
 
 /* Chat Overlay */
 .chat-overlay {
@@ -263,24 +241,7 @@
     box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
 }
 
-/* Product Context Info */
-.product-context-info {
-    background: #f8f9fa;
-    border-bottom: 1px solid #dee2e6;
-    padding: 12px 20px;
-}
 
-.product-name {
-    font-weight: 600;
-    color: #495057;
-    margin-bottom: 4px;
-    font-size: 0.9rem;
-}
-
-.product-details {
-    color: #6c757d;
-    font-size: 0.8rem;
-}
 
 /* Chat Messages */
 .chat-messages {
