@@ -126,6 +126,7 @@ This is a Flask-based B2B product catalog and ordering application for Homend. T
 - ✓ Scraped authentic product images from Karaca UK website for all products
 - ✓ Fixed purchase price data loading from BP w/VAT column for all products
 - ✓ Resolved CARMEN TREND purchase price issue and completed comprehensive price rebuild
+- ✓ Used direct SQL approach to fix ALL product purchase prices from Excel data
 
 ### ERP Integration (June 25, 2025)
 - ✓ Created ERP integration database schema
