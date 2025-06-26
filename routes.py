@@ -569,6 +569,55 @@ def update_products_bulk():
         logging.error(f"Error bulk updating products: {e}")
         return jsonify({'success': False, 'error': str(e)})
 
+@app.route('/admin/scrape-images', methods=['POST'])
+@admin_required
+def scrape_images():
+    """Scrape product images from Karaca UK website"""
+    try:
+        from image_scraper import scrape_images_for_products
+        
+        # Get limit from request
+        data = request.get_json() if request.is_json else {}
+        limit = data.get('limit', None)
+        
+        # Start scraping in background (for demo, we'll do it synchronously)
+        result = scrape_images_for_products(limit)
+        
+        return jsonify({
+            'success': True,
+            'message': f'Image scraping completed. Success: {result["success"]}, Failed: {result["failed"]}',
+            'result': result
+        })
+        
+    except Exception as e:
+        logging.error(f"Error in scrape_images: {e}")
+        return jsonify({'success': False, 'error': str(e)})
+
+@app.route('/admin/scrape-images-status')
+@admin_required  
+def scrape_images_status():
+    """Get status of image scraping"""
+    try:
+        # Count products with and without images
+        total_products = Product.query.count()
+        products_with_images = Product.query.filter(
+            Product.image_url.isnot(None),
+            Product.image_url != '',
+            Product.image_url != 'product image not available'
+        ).count()
+        products_without_images = total_products - products_with_images
+        
+        return jsonify({
+            'total_products': total_products,
+            'with_images': products_with_images,
+            'without_images': products_without_images,
+            'completion_percentage': round((products_with_images / total_products * 100), 1) if total_products > 0 else 0
+        })
+        
+    except Exception as e:
+        logging.error(f"Error getting image status: {e}")
+        return jsonify({'error': str(e)})
+
 @app.route('/cart_count')
 def cart_count():
     """Get current cart count for AJAX updates"""

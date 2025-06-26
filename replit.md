@@ -133,6 +133,9 @@ This is a Flask-based B2B product catalog and ordering application for Homend. T
 - ✓ Removed markup percentage column from templates (auto-calculated)
 - ✓ Created admin product management page for easy price editing
 - ✓ Added bulk price update functionality with real-time markup calculation
+- ✓ Built comprehensive image scraping system for Karaca UK product images
+- ✓ Added search and sorting functionality to admin product management
+- ✓ Implemented automatic image fallback handling for broken image links
 
 ### ERP Integration (June 25, 2025)
 - ✓ Created ERP integration database schema
