@@ -536,47 +536,126 @@
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }
 
-/* Responsive Design */
-@media (max-width: 768px) {
+/* iPhone SE (375px) and smaller devices */
+@media (max-width: 375px) {
     .chat-modal {
-        width: 96%;
-        height: 85vh;
-        max-height: 650px;
-        border-radius: 16px;
+        width: 100%;
+        height: 100vh;
+        border-radius: 0;
+        max-height: none;
+    }
+    
+    .general-chat-button {
+        bottom: 80px; /* Above potential bottom navigation */
+        right: 16px;
+        width: 50px;
+        height: 50px;
+        font-size: 18px;
+    }
+    
+    .chat-header {
+        padding: 12px 16px;
+    }
+    
+    .chat-header h5 {
+        font-size: 1rem;
+    }
+    
+    .language-selector {
+        padding: 12px 16px;
+    }
+    
+    .language-btn {
+        padding: 6px 10px;
+        font-size: 0.75rem;
+        gap: 4px;
+    }
+    
+    .chat-messages {
+        padding: 16px 12px;
+        gap: 12px;
+        max-height: calc(100vh - 280px);
+    }
+    
+    .message-bubble {
+        font-size: 0.8rem;
+        padding: 8px 12px;
+        max-width: 90%;
+    }
+    
+    .chat-input-container {
+        padding: 12px 16px 16px;
+        min-height: 70px;
+    }
+    
+    .chat-input-group {
+        gap: 6px;
+        padding: 4px;
+    }
+    
+    .chat-input {
+        padding: 8px 12px;
+        font-size: 0.85rem;
+        min-height: 16px;
+    }
+    
+    .chat-send-button {
+        width: 36px;
+        height: 36px;
+        font-size: 14px;
+    }
+}
+
+/* iPhone 12 Mini and similar (390px) */
+@media (min-width: 376px) and (max-width: 390px) {
+    .chat-modal {
+        width: 98%;
+        height: 95vh;
+        border-radius: 12px;
+        max-height: 700px;
     }
     
     .general-chat-button {
         bottom: 20px;
-        right: 20px;
+        right: 16px;
+        width: 52px;
+        height: 52px;
+        font-size: 20px;
+    }
+    
+    .chat-messages {
+        max-height: calc(95vh - 260px);
+        padding: 18px 14px;
+    }
+    
+    .message-bubble {
+        font-size: 0.85rem;
+        padding: 10px 14px;
+        max-width: 88%;
+    }
+}
+
+/* iPhone 12/13/14 Standard (393px) */
+@media (min-width: 391px) and (max-width: 430px) {
+    .chat-modal {
+        width: 96%;
+        height: 90vh;
+        border-radius: 16px;
+        max-height: 750px;
+    }
+    
+    .general-chat-button {
+        bottom: 20px;
+        right: 18px;
         width: 56px;
         height: 56px;
         font-size: 22px;
     }
     
-    .chat-header {
-        padding: 16px 20px;
-    }
-    
-    .chat-header h5 {
-        font-size: 1.1rem;
-    }
-    
-    .language-selector {
-        padding: 16px 20px;
-    }
-    
-    .language-buttons {
-        gap: 8px;
-    }
-    
-    .language-btn {
-        padding: 8px 14px;
-        font-size: 0.85rem;
-    }
-    
     .chat-messages {
+        max-height: calc(90vh - 240px);
         padding: 20px 16px;
-        gap: 14px;
+        gap: 16px;
     }
     
     .message-bubble {
@@ -585,64 +664,113 @@
         max-width: 85%;
     }
     
-    .chat-input-container {
-        padding: 16px 20px 20px;
-    }
-    
-    .chat-input-group {
-        gap: 8px;
-        padding: 6px;
-    }
-    
     .chat-input {
         padding: 10px 14px;
         font-size: 0.9rem;
     }
-    
-    .chat-send-button {
-        width: 40px;
-        height: 40px;
-        font-size: 15px;
-    }
-    
-    .typing-indicator {
-        padding: 12px 16px;
-        max-width: 120px;
-    }
 }
 
-@media (max-width: 480px) {
+/* iPhone 12/13/14 Plus and large Android phones (428px - 480px) */
+@media (min-width: 431px) and (max-width: 480px) {
     .chat-modal {
-        width: 98%;
-        height: 90vh;
-        border-radius: 12px;
+        width: 94%;
+        height: 85vh;
+        border-radius: 18px;
+        max-height: 800px;
     }
     
     .general-chat-button {
-        bottom: 16px;
-        right: 16px;
-        width: 52px;
-        height: 52px;
-        font-size: 20px;
+        bottom: 24px;
+        right: 20px;
+        width: 58px;
+        height: 58px;
+        font-size: 24px;
     }
     
     .chat-messages {
-        padding: 16px 12px;
+        max-height: calc(85vh - 230px);
+        padding: 22px 18px;
     }
     
     .message-bubble {
-        font-size: 0.85rem;
-        padding: 10px 14px;
+        font-size: 0.95rem;
+        padding: 14px 18px;
+        max-width: 82%;
+    }
+}
+
+/* Tablets and large phones (481px - 768px) */
+@media (min-width: 481px) and (max-width: 768px) {
+    .chat-modal {
+        width: 90%;
+        height: 80vh;
+        border-radius: 20px;
+        max-height: 650px;
+    }
+    
+    .general-chat-button {
+        bottom: 24px;
+        right: 24px;
+        width: 60px;
+        height: 60px;
+        font-size: 24px;
+    }
+    
+    .chat-messages {
+        max-height: calc(80vh - 220px);
+        padding: 24px 20px;
+        gap: 18px;
+    }
+    
+    .message-bubble {
+        font-size: 1rem;
+        padding: 16px 20px;
+        max-width: 80%;
+    }
+    
+    .chat-input {
+        padding: 12px 16px;
+        font-size: 1rem;
+    }
+}
+
+/* Landscape orientation fixes for mobile */
+@media (max-height: 500px) and (orientation: landscape) {
+    .chat-modal {
+        height: 95vh;
+        width: 70%;
+        max-width: 600px;
+    }
+    
+    .chat-messages {
+        max-height: calc(95vh - 180px);
+        padding: 16px;
+    }
+    
+    .chat-header {
+        padding: 12px 20px;
+    }
+    
+    .language-selector {
+        padding: 10px 20px;
     }
     
     .chat-input-container {
-        padding: 12px 16px 16px;
+        padding: 12px 20px;
+        min-height: 60px;
+    }
+}
+
+/* Ultra-wide phones (Galaxy S21 Ultra, etc.) */
+@media (min-width: 400px) and (max-width: 450px) and (min-height: 800px) {
+    .chat-modal {
+        width: 92%;
+        height: 85vh;
+        max-height: 900px;
     }
     
-    .language-btn {
-        padding: 6px 12px;
-        font-size: 0.8rem;
-        gap: 6px;
+    .chat-messages {
+        max-height: calc(85vh - 240px);
     }
 }
 

@@ -396,3 +396,75 @@ body {
     font-size: 0.875rem;
     margin-top: 0.25rem;
 }
+
+/* Mobile Optimizations for Chat Button Compatibility */
+@media (max-width: 768px) {
+    /* Add bottom padding to main content to avoid chat button overlap */
+    main {
+        padding-bottom: 100px;
+    }
+    
+    /* Optimize product cards for mobile */
+    .product-card {
+        margin-bottom: 1.5rem;
+    }
+    
+    /* Adjust pagination for mobile */
+    .pagination {
+        margin-bottom: 2rem;
+    }
+    
+    /* Mobile navbar adjustments */
+    .navbar-nav {
+        margin-top: 1rem;
+    }
+    
+    /* Mobile form adjustments */
+    .form-control, .form-select {
+        font-size: 1rem; /* Prevent zoom on iOS */
+    }
+}
+
+@media (max-width: 480px) {
+    /* Smaller screens need more bottom padding */
+    main {
+        padding-bottom: 120px;
+    }
+    
+    /* Adjust product grid for very small screens */
+    .col-md-4 {
+        margin-bottom: 1rem;
+    }
+    
+    /* Make buttons full width on mobile */
+    .btn-group-vertical .btn {
+        width: 100%;
+    }
+    
+    /* Optimize tables for mobile */
+    .table-responsive {
+        font-size: 0.875rem;
+    }
+}
+
+@media (max-width: 375px) {
+    /* iPhone SE and smaller */
+    main {
+        padding-bottom: 140px;
+    }
+    
+    /* Very compact layout */
+    .container {
+        padding-left: 10px;
+        padding-right: 10px;
+    }
+    
+    /* Smaller text on very small screens */
+    .product-card .card-title {
+        font-size: 0.9rem;
+    }
+    
+    .product-card .card-text {
+        font-size: 0.8rem;
+    }
+}
