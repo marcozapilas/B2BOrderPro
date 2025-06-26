@@ -73,8 +73,8 @@
                                                     <form action="{{ url_for('update_cart') }}" method="post" class="d-inline">
                                                         <input type="hidden" name="sku" value="{{ item.sku }}">
                                                         <input type="hidden" name="action" value="decrease">
-                                                        <button type="submit" class="btn btn-sm btn-outline-danger">
-                                                            <i class="fas fa-minus"></i>
+                                                        <button type="submit" class="btn btn-outline-danger" style="padding: 4px 8px; font-size: 12px;">
+                                                            <i class="fas fa-minus" style="font-size: 10px;"></i>
                                                         </button>
                                                     </form>
                                                     
@@ -85,8 +85,8 @@
                                                     <form action="{{ url_for('update_cart') }}" method="post" class="d-inline">
                                                         <input type="hidden" name="sku" value="{{ item.sku }}">
                                                         <input type="hidden" name="action" value="increase">
-                                                        <button type="submit" class="btn btn-sm btn-outline-success">
-                                                            <i class="fas fa-plus"></i>
+                                                        <button type="submit" class="btn btn-outline-success" style="padding: 4px 8px; font-size: 12px;">
+                                                            <i class="fas fa-plus" style="font-size: 10px;"></i>
                                                         </button>
                                                     </form>
                                                 </div>
