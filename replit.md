@@ -165,6 +165,16 @@ This is a Flask-based B2B product catalog and ordering application for Homend. T
 - ✓ SKU uniqueness validation to prevent duplicates
 - ✓ Color-coded markup display (red<20%, yellow<50%, green≥50%)
 
+### Best Seller Management (June 26, 2025)
+- ✓ Added "Best Seller" checkbox column to admin products page
+- ✓ Implemented AJAX toggle functionality for individual product Best Seller status
+- ✓ Added is_best_seller boolean field to Product model and database
+- ✓ Created REST API endpoint for toggling Best Seller status (/admin/products/{id}/toggle-bestseller)
+- ✓ Added Best Seller checkbox to "Add Product" modal for new products
+- ✓ Integrated Best Seller badges in customer catalog view with star icons
+- ✓ Real-time visual feedback with success/error messages
+- ✓ Database persistence and proper error handling
+
 ### Product Images Solution (June 26, 2025)
 - ✓ Implemented working image scraper for Karaca UK product pages
 - ✓ Multi-strategy scraping: Open Graph meta tags, JSON-LD structured data, Shopify CDN images

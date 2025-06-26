@@ -19,6 +19,7 @@ class Product(db.Model):
     category = db.Column(db.String(100), nullable=False, index=True)
     stock_quantity = db.Column(db.Integer, default=0)
     sheet_name = db.Column(db.String(50), nullable=False)  # 'General Products' or 'Textiles'
+    is_best_seller = db.Column(db.Boolean, default=False, nullable=False)  # Best seller status
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     

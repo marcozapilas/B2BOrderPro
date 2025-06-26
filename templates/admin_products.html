@@ -188,6 +188,7 @@
                                 <th style="width: 120px;">Selling Price</th>
                                 <th style="width: 120px;">Purchase Price</th>
                                 <th style="width: 100px;">Markup %</th>
+                                <th style="width: 100px;">Best Seller</th>
                                 <th style="width: 80px;">Actions</th>
                             </tr>
                         </thead>
@@ -234,6 +235,21 @@
                                     <span class="markup-display markup-{{ 'positive' if product.markup_percentage > 0 else 'negative' }}">
                                         {{ '%.1f'|format(product.markup_percentage) }}%
                                     </span>
+                                </td>
+                                <td class="text-center">
+                                    <div class="form-check d-inline-block">
+                                        <input type="checkbox" 
+                                               class="form-check-input best-seller-checkbox" 
+                                               id="bestseller_{{ product.id }}"
+                                               data-product-id="{{ product.id }}"
+                                               {% if product.is_best_seller %}checked{% endif %}
+                                               onchange="toggleBestSeller({{ product.id }}, this)">
+                                        <label class="form-check-label" for="bestseller_{{ product.id }}">
+                                            {% if product.is_best_seller %}
+                                            <i class="fas fa-star text-warning" title="Best Seller"></i>
+                                            {% endif %}
+                                        </label>
+                                    </div>
                                 </td>
                                 <td>
                                     <button class="btn btn-sm btn-outline-success save-btn" 
@@ -337,11 +353,26 @@
                             </div>
                         </div>
                         
-                        <div class="mb-3">
-                            <label for="product_link" class="form-label">Product Link (Karaca UK URL)</label>
-                            <input type="url" class="form-control" id="product_link" name="product_link" 
-                                   placeholder="https://www.karaca.co.uk/...">
-                            <div class="form-text">Product images will be automatically scraped from this URL</div>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="product_link" class="form-label">Product Link (Karaca UK URL)</label>
+                                    <input type="url" class="form-control" id="product_link" name="product_link" 
+                                           placeholder="https://www.karaca.co.uk/...">
+                                    <div class="form-text">Product images will be automatically scraped from this URL</div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <div class="form-check mt-4">
+                                        <input type="checkbox" class="form-check-input" id="is_best_seller" name="is_best_seller" value="1">
+                                        <label class="form-check-label" for="is_best_seller">
+                                            <i class="fas fa-star text-warning me-1"></i>Mark as Best Seller
+                                        </label>
+                                        <div class="form-text">This product will be featured as a best seller</div>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     </div>
                     <div class="modal-footer">
@@ -657,6 +688,57 @@
                 alertDiv.remove();
             }
         }, 5000);
+    }
+    
+    function toggleBestSeller(productId, checkbox) {
+        const isChecked = checkbox.checked;
+        const label = checkbox.nextElementSibling;
+        
+        // Show loading state
+        checkbox.disabled = true;
+        
+        // Send AJAX request to update best seller status
+        fetch(`/admin/products/${productId}/toggle-bestseller`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                is_best_seller: isChecked
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // Update the star icon
+                if (isChecked) {
+                    label.innerHTML = '<i class="fas fa-star text-warning" title="Best Seller"></i>';
+                    showAlert(`✅ Product marked as Best Seller`, 'success');
+                } else {
+                    label.innerHTML = '';
+                    showAlert(`Product removed from Best Sellers`, 'info');
+                }
+                
+                // Track changes for bulk save
+                const row = checkbox.closest('tr');
+                row.classList.add('changed');
+                changedProducts.add(productId.toString());
+                updateChangedCount();
+            } else {
+                // Revert checkbox on error
+                checkbox.checked = !isChecked;
+                showAlert(`Error updating Best Seller status: ${data.message}`, 'danger');
+            }
+        })
+        .catch(error => {
+            // Revert checkbox on error
+            checkbox.checked = !isChecked;
+            showAlert(`Error updating Best Seller status`, 'danger');
+            console.error('Error:', error);
+        })
+        .finally(() => {
+            checkbox.disabled = false;
+        });
     }
     </script>
 </body>

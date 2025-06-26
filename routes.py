@@ -511,6 +511,7 @@ def admin_add_product():
         purchase_price = float(request.form.get('purchase_price', 0)) if request.form.get('purchase_price') else None
         stock_quantity = int(request.form.get('stock_quantity', 0))
         product_link = request.form.get('product_link')
+        is_best_seller = bool(request.form.get('is_best_seller'))
         
         # Validate required fields
         if not all([product_name, sku, category, sheet_name, selling_price]):
@@ -529,17 +530,17 @@ def admin_add_product():
             markup_percentage = ((selling_price / purchase_price) - 1) * 100
         
         # Create new product
-        new_product = Product(
-            sku=sku,
-            product_name=product_name,
-            category=category,
-            sheet_name=sheet_name,
-            suggested_selling_price=selling_price,
-            purchase_price=purchase_price,
-            markup_percentage=markup_percentage,
-            stock_quantity=stock_quantity,
-            product_link=product_link
-        )
+        new_product = Product()
+        new_product.sku = sku
+        new_product.product_name = product_name
+        new_product.category = category
+        new_product.sheet_name = sheet_name
+        new_product.suggested_selling_price = selling_price
+        new_product.purchase_price = purchase_price
+        new_product.markup_percentage = markup_percentage
+        new_product.stock_quantity = stock_quantity
+        new_product.product_link = product_link
+        new_product.is_best_seller = is_best_seller
         
         db.session.add(new_product)
         db.session.commit()
@@ -668,3 +669,35 @@ def cart_count():
     """Get current cart count for AJAX updates"""
     count = sum(session.get('cart', {}).values())
     return jsonify({'count': count})
+
+@app.route('/admin/products/<int:product_id>/toggle-bestseller', methods=['POST'])
+@admin_required
+def toggle_product_bestseller(product_id):
+    """Toggle Best Seller status for a product"""
+    try:
+        data = request.get_json()
+        is_best_seller = data.get('is_best_seller', False)
+        
+        product = Product.query.get(product_id)
+        if not product:
+            return jsonify({'success': False, 'message': 'Product not found'})
+        
+        # Update the best seller status
+        product.is_best_seller = is_best_seller
+        product.updated_at = datetime.utcnow()
+        
+        db.session.commit()
+        
+        status_text = "marked as Best Seller" if is_best_seller else "removed from Best Sellers"
+        flash(f'Product "{product.product_name}" {status_text}', 'success')
+        
+        return jsonify({
+            'success': True, 
+            'message': f'Product {status_text}',
+            'is_best_seller': is_best_seller
+        })
+        
+    except Exception as e:
+        db.session.rollback()
+        logging.error(f"Error toggling best seller status: {e}")
+        return jsonify({'success': False, 'message': str(e)})
