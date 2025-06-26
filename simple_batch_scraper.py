@@ -18,13 +18,24 @@ def scrape_small_batch():
     from app import db
     
     try:
-        # Query just 5 products that need images
+        # Known failing products to skip
+        failed_patterns = [
+            'KARACA UK FLAG MUG',
+            'KARACA DEXIE PINK DOUBLE COMFORTER SET 200X200+50X70',
+            'KARACA CIRCUS CASTOR ÇAY TABAĞI',
+            'KARACA CIRCUS RIGEL ÇAY TABAĞI', 
+            'KARACA CIRCUS ALTAIR ÇAY TABAĞI',
+            'KARACA CIRCUS VEGA ÇAY TABAĞI'
+        ]
+        
+        # Query 5 products that need images, excluding known failures
         products_to_scrape = Product.query.filter(
             db.or_(
                 Product.image_url.is_(None),
                 Product.image_url == '',
                 Product.image_url == 'product image not available'
-            )
+            ),
+            ~Product.product_name.in_(failed_patterns)
         ).limit(5).all()
         
         if not products_to_scrape:
