@@ -22,76 +22,105 @@ def allowed_file(filename):
 
 @app.route('/')
 def index():
-    """Main product catalog page"""
+    """Main product catalog page with pagination"""
     try:
-        products = load_products()
-        
-        # Get filter and sort parameters
+        # Get filter and pagination parameters
         category_filter = request.args.get('category', '')
         sheet_filter = request.args.get('sheet', '')
         search_query = request.args.get('search', '')
-        sort_by = request.args.get('sort', '')
+        sort_by = request.args.get('sort', 'name')
+        sort_order = request.args.get('order', 'asc')
+        page = request.args.get('page', 1, type=int)
+        per_page = request.args.get('per_page', 30, type=int)
+        
+        # Validate per_page options
+        if per_page not in [20, 30, 40, 50]:
+            per_page = 30
+        
+        # Build database query
+        query = Product.query
         
         # Apply filters
-        filtered_products = products.copy()
-        
         if category_filter:
-            filtered_products = filtered_products[
-                filtered_products['Category'].str.contains(category_filter, case=False, na=False)
-            ]
+            query = query.filter(Product.category.ilike(f'%{category_filter}%'))
         
         if sheet_filter:
-            filtered_products = filtered_products[
-                filtered_products['Sheet'] == sheet_filter
-            ]
+            query = query.filter(Product.sheet_name == sheet_filter)
         
         if search_query:
-            search_mask = (
-                filtered_products['Product Name'].str.contains(search_query, case=False, na=False) |
-                filtered_products['SKU'].str.contains(search_query, case=False, na=False)
+            search_filter = (
+                Product.product_name.ilike(f'%{search_query}%') |
+                Product.sku.ilike(f'%{search_query}%')
             )
-            filtered_products = filtered_products[search_mask]
+            query = query.filter(search_filter)
         
         # Apply sorting
-        if sort_by:
-            if sort_by == 'price_asc':
-                filtered_products = filtered_products.sort_values('Suggested Selling Price', ascending=True)
-            elif sort_by == 'price_desc':
-                filtered_products = filtered_products.sort_values('Suggested Selling Price', ascending=False)
-            elif sort_by == 'markup_asc':
-                filtered_products = filtered_products.sort_values('Markup Percentage', ascending=True)
-            elif sort_by == 'markup_desc':
-                filtered_products = filtered_products.sort_values('Markup Percentage', ascending=False)
-            elif sort_by == 'name_asc':
-                filtered_products = filtered_products.sort_values('Product Name', ascending=True)
-            elif sort_by == 'name_desc':
-                filtered_products = filtered_products.sort_values('Product Name', ascending=False)
+        if sort_by == 'price':
+            if sort_order == 'desc':
+                query = query.order_by(Product.suggested_selling_price.desc())
+            else:
+                query = query.order_by(Product.suggested_selling_price.asc())
+        elif sort_by == 'markup':
+            if sort_order == 'desc':
+                query = query.order_by(Product.markup_percentage.desc())
+            else:
+                query = query.order_by(Product.markup_percentage.asc())
+        else:  # sort by name
+            if sort_order == 'desc':
+                query = query.order_by(Product.product_name.desc())
+            else:
+                query = query.order_by(Product.product_name.asc())
+        
+        # Apply pagination
+        pagination = query.paginate(
+            page=page, 
+            per_page=per_page, 
+            error_out=False
+        )
+        products = pagination.items
         
         # Get unique categories and sheets for filters
-        categories = sorted(products['Category'].dropna().unique())
-        sheets = sorted(products['Sheet'].dropna().unique())
+        categories = db.session.query(Product.category).distinct().order_by(Product.category).all()
+        categories = [cat[0] for cat in categories if cat[0]]
         
-        # Convert to dict for template
-        products_dict = filtered_products.to_dict('records')
+        sheets = db.session.query(Product.sheet_name).distinct().order_by(Product.sheet_name).all()
+        sheets = [sheet[0] for sheet in sheets if sheet[0]]
         
         # Get cart count
         cart_count = sum(session.get('cart', {}).values())
         
         return render_template('index.html', 
-                             products=products_dict,
+                             products=products, 
+                             pagination=pagination,
                              categories=categories,
                              sheets=sheets,
                              current_category=category_filter,
                              current_sheet=sheet_filter,
                              current_search=search_query,
                              current_sort=sort_by,
+                             current_order=sort_order,
+                             current_per_page=per_page,
                              cart_count=cart_count,
                              admin_logged_in=is_admin_logged_in())
-    
+        
     except Exception as e:
         logging.error(f"Error loading products: {e}")
-        flash(f'Error loading products: {str(e)}', 'error')
-        return render_template('index.html', products=[], categories=[], sheets=[], cart_count=0)
+        # Fallback to simple product display
+        products = Product.query.limit(30).all()
+        cart_count = sum(session.get('cart', {}).values())
+        return render_template('index.html', 
+                             products=products, 
+                             pagination=None,
+                             categories=[], 
+                             sheets=[],
+                             current_category='',
+                             current_sheet='',
+                             current_search='',
+                             current_sort='name',
+                             current_order='asc',
+                             current_per_page=30,
+                             cart_count=cart_count,
+                             admin_logged_in=is_admin_logged_in())
 
 @app.route('/add_to_cart', methods=['POST'])
 def add_to_cart():
