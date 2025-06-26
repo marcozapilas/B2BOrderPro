@@ -132,6 +132,19 @@
                     </div>
                 </div>
             </div>
+            <div class="col-md-3">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <h3 class="text-purple" id="descriptionStatus">
+                            <span id="descriptionsWithCount">-</span>/<span id="descriptionsTotalCount">-</span>
+                        </h3>
+                        <p class="mb-0">Product Descriptions</p>
+                        <small class="text-muted">
+                            <span id="descriptionCompletionPercentage">0</span>% Complete
+                        </small>
+                    </div>
+                </div>
+            </div>
 
         </div>
 
@@ -173,6 +186,54 @@
                                         <div class="col-6">
                                             <small class="text-muted">Missing</small>
                                             <h5 class="text-warning mb-0" id="statusMissingImages">-</h5>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Description Management -->
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0"><i class="fas fa-file-text me-2"></i>Product Descriptions</h5>
+                        <div>
+                            <button class="btn btn-success btn-sm" onclick="scrapeAllDescriptions()" id="scrapeDescriptionsBtn">
+                                <i class="fas fa-download me-1"></i>Scrape All Descriptions
+                            </button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-8">
+                                <p class="text-muted mb-2">Automatically scrape detailed product descriptions from Karaca UK product pages for the AI chatbot assistant.</p>
+                                <div class="progress mb-3" style="height: 25px;">
+                                    <div class="progress-bar bg-success" role="progressbar" 
+                                         id="descriptionProgressBar"
+                                         style="width: 0%">
+                                        <span id="descriptionProgressText">0%</span>
+                                    </div>
+                                </div>
+                                <div id="descriptionScrapingStatus" class="alert alert-info d-none">
+                                    <div id="descriptionScrapingMessage"></div>
+                                </div>
+                            </div>
+                            <div class="col-md-4 text-center">
+                                <div class="border rounded p-3">
+                                    <h6 class="text-muted">Current Status</h6>
+                                    <div class="row">
+                                        <div class="col-6">
+                                            <small class="text-muted">With Descriptions</small>
+                                            <h5 class="text-success mb-0" id="statusWithDescriptions">-</h5>
+                                        </div>
+                                        <div class="col-6">
+                                            <small class="text-muted">Missing</small>
+                                            <h5 class="text-warning mb-0" id="statusMissingDescriptions">-</h5>
                                         </div>
                                     </div>
                                 </div>
@@ -499,8 +560,92 @@
         });
     }
 
-    // Load image status on page load
+    // Function to scrape all descriptions
+    function scrapeAllDescriptions() {
+        const btn = document.getElementById('scrapeDescriptionsBtn');
+        const originalText = btn.innerHTML;
+        const statusDiv = document.getElementById('descriptionScrapingStatus');
+        const messageDiv = document.getElementById('descriptionScrapingMessage');
+        
+        // Disable button and show loading
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Scraping Descriptions...';
+        
+        // Show status message
+        statusDiv.className = 'alert alert-info';
+        statusDiv.classList.remove('d-none');
+        messageDiv.textContent = 'Starting description scraping process...';
+        
+        fetch('/admin/scrape-descriptions', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            // Re-enable button
+            btn.disabled = false;
+            btn.innerHTML = originalText;
+            
+            if (data.success) {
+                statusDiv.className = 'alert alert-success';
+                messageDiv.innerHTML = `
+                    <strong>Success!</strong> Description scraping completed.<br>
+                    Descriptions scraped: ${data.scraped}<br>
+                    Remaining products: ${data.remaining}
+                `;
+                
+                // Reload description status
+                setTimeout(() => {
+                    loadDescriptionStatus();
+                }, 1000);
+            } else {
+                statusDiv.className = 'alert alert-danger';
+                messageDiv.innerHTML = `<strong>Error:</strong> ${data.error}`;
+            }
+        })
+        .catch(error => {
+            // Re-enable button
+            btn.disabled = false;
+            btn.innerHTML = originalText;
+            
+            statusDiv.className = 'alert alert-danger';
+            messageDiv.innerHTML = `<strong>Error:</strong> ${error.message}`;
+            console.error('Error scraping descriptions:', error);
+        });
+    }
+
+    // Function to load description status
+    function loadDescriptionStatus() {
+        fetch('/admin/scrape-descriptions-status')
+        .then(response => response.json())
+        .then(data => {
+            if (!data.error) {
+                // Update dashboard stats
+                document.getElementById('descriptionsWithCount').textContent = data.with_descriptions;
+                document.getElementById('descriptionsTotalCount').textContent = data.with_links;
+                document.getElementById('descriptionCompletionPercentage').textContent = data.completion_percentage;
+                
+                // Update detailed status
+                document.getElementById('statusWithDescriptions').textContent = data.with_descriptions;
+                document.getElementById('statusMissingDescriptions').textContent = data.without_descriptions;
+                
+                // Update progress bar
+                const progressBar = document.getElementById('descriptionProgressBar');
+                const progressText = document.getElementById('descriptionProgressText');
+                progressBar.style.width = data.completion_percentage + '%';
+                progressText.textContent = data.completion_percentage + '%';
+            }
+        })
+        .catch(error => {
+            console.error('Error loading description status:', error);
+        });
+    }
+
+    // Load statuses on page load
     loadImageStatus();
+    loadDescriptionStatus();
     </script>
 </body>
 </html>

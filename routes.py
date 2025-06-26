@@ -701,3 +701,68 @@ def toggle_product_bestseller(product_id):
         db.session.rollback()
         logging.error(f"Error toggling best seller status: {e}")
         return jsonify({'success': False, 'message': str(e)})
+
+@app.route('/chat', methods=['POST'])
+def chat():
+    """Handle chatbot requests"""
+    try:
+        data = request.get_json()
+        if not data:
+            return jsonify({'success': False, 'response': 'Invalid request format'})
+        
+        message = data.get('message', '').strip()
+        sku = data.get('sku', None)
+        
+        if not message:
+            return jsonify({'success': False, 'response': 'Please provide a message'})
+        
+        # Import here to avoid circular imports
+        from chatbot_service import process_chat_request
+        
+        # Process the chat request
+        result = process_chat_request(message, sku)
+        
+        return jsonify(result)
+        
+    except Exception as e:
+        logging.error(f"Error in chat endpoint: {e}")
+        return jsonify({
+            'success': False, 
+            'response': 'I apologize, but I\'m experiencing technical difficulties. Please try again later.'
+        })
+
+@app.route('/admin/scrape-descriptions', methods=['POST'])
+@admin_required
+def admin_scrape_descriptions():
+    """Admin endpoint to scrape product descriptions"""
+    try:
+        # Import here to avoid circular imports
+        from product_description_scraper import scrape_descriptions_batch
+        
+        result = scrape_descriptions_batch()
+        
+        if result.get('success'):
+            flash(f'Description scraping completed: {result.get("scraped", 0)} descriptions scraped', 'success')
+        else:
+            flash(f'Description scraping failed: {result.get("error", "Unknown error")}', 'error')
+        
+        return jsonify(result)
+        
+    except Exception as e:
+        logging.error(f"Error in admin_scrape_descriptions: {e}")
+        return jsonify({'success': False, 'error': str(e)})
+
+@app.route('/admin/scrape-descriptions-status')
+@admin_required
+def admin_scrape_descriptions_status():
+    """Get status of description scraping"""
+    try:
+        # Import here to avoid circular imports
+        from product_description_scraper import get_description_scraping_status
+        
+        status = get_description_scraping_status()
+        return jsonify(status)
+        
+    except Exception as e:
+        logging.error(f"Error getting description status: {e}")
+        return jsonify({'error': str(e)})

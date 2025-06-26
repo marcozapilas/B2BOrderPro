@@ -20,6 +20,7 @@ class Product(db.Model):
     stock_quantity = db.Column(db.Integer, default=0)
     sheet_name = db.Column(db.String(50), nullable=False)  # 'General Products' or 'Textiles'
     is_best_seller = db.Column(db.Boolean, default=False, nullable=False)  # Best seller status
+    description_raw = db.Column(db.Text)  # Scraped product description from Karaca UK
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     
