@@ -179,29 +179,40 @@ body {
     margin-bottom: 2rem;
 }
 
-/* Mobile Responsive Adjustments - Horizontal Card Layout */
+/* Mobile Responsive Adjustments - Full Width Horizontal Cards */
 @media (max-width: 576px) {
-    /* Mobile Horizontal Layout */
+    /* Container adjustments for full width */
+    .row {
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+    }
+    
+    .col-12 {
+        padding-left: 0.5rem !important;
+        padding-right: 0.5rem !important;
+    }
+    
+    /* Mobile Full Width Horizontal Layout */
     .product-card {
         display: flex !important;
         flex-direction: row !important;
+        width: 100% !important;
         height: auto !important;
         min-height: 120px !important;
         border-radius: 8px !important;
         overflow: hidden !important;
+        margin: 0 !important;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1) !important;
     }
     
-    .product-card .card-body {
-        padding: 0.5rem !important;
-        gap: 0.3rem !important;
-    }
-    
+    /* Image takes 35% of width */
     .product-image-container {
-        flex: 0 0 100px !important;
+        flex: 0 0 35% !important;
         padding-bottom: 0 !important;
-        height: 100px !important;
+        height: 120px !important;
         border-radius: 8px 0 0 8px !important;
         position: relative !important;
+        background: #f8f9fa !important;
     }
     
     .product-image {
@@ -214,78 +225,86 @@ body {
         object-fit: cover !important;
     }
     
+    /* Content takes remaining 65% */
     .card-body {
         flex: 1 !important;
         display: flex !important;
         flex-direction: column !important;
         justify-content: space-between !important;
-        padding: 0.5rem !important;
-        gap: 0.3rem !important;
+        padding: 0.75rem !important;
+        gap: 0.4rem !important;
     }
     
     .product-title {
-        font-size: 0.8rem;
-        height: 2rem;
-        line-height: 1.1;
-        margin-bottom: 0.2rem;
+        font-size: 0.85rem !important;
+        height: 2.2rem !important;
+        line-height: 1.2 !important;
+        margin-bottom: 0.3rem !important;
+        font-weight: 600 !important;
+        color: #2c3e50 !important;
     }
     
     .product-sku {
-        font-size: 0.7rem;
-        margin-bottom: 0.3rem;
+        font-size: 0.75rem !important;
+        margin-bottom: 0.4rem !important;
+        color: #6c757d !important;
     }
     
     .pricing-grid {
-        grid-template-columns: 1fr 1fr 1fr;
-        gap: 0.25rem;
-        margin-bottom: 0.3rem;
+        grid-template-columns: 1fr 1fr 1fr !important;
+        gap: 0.3rem !important;
+        margin-bottom: 0.5rem !important;
     }
     
     .price-item {
-        padding: 0.2rem 0.1rem;
+        padding: 0.3rem 0.2rem !important;
+        border-radius: 4px !important;
     }
     
     .price-label {
-        font-size: 0.6rem;
-        margin-bottom: 1px;
+        font-size: 0.65rem !important;
+        margin-bottom: 2px !important;
     }
     
     .price-value {
-        font-size: 0.7rem;
+        font-size: 0.75rem !important;
+        font-weight: 600 !important;
     }
     
     .best-seller-badge {
-        font-size: 0.6rem;
-        padding: 2px 4px;
-        top: 4px;
-        right: 4px;
+        font-size: 0.65rem !important;
+        padding: 3px 6px !important;
+        top: 6px !important;
+        right: 6px !important;
     }
     
     .add-to-cart-section {
-        margin-top: auto;
+        margin-top: auto !important;
     }
     
     .add-to-cart-section form {
-        flex-direction: row;
-        gap: 0.3rem;
-        align-items: center;
+        flex-direction: row !important;
+        gap: 0.5rem !important;
+        align-items: center !important;
     }
     
     .quantity-input {
-        flex: 0 0 45px;
+        flex: 0 0 50px !important;
     }
     
     .quantity-input .form-control {
-        font-size: 0.7rem;
-        height: 28px;
-        padding: 0.2rem;
+        font-size: 0.75rem !important;
+        height: 32px !important;
+        padding: 0.3rem !important;
+        border-radius: 4px !important;
     }
     
     .add-btn {
-        font-size: 0.7rem;
-        height: 28px;
-        padding: 0.2rem 0.4rem;
-        flex: 1;
+        font-size: 0.75rem !important;
+        height: 32px !important;
+        padding: 0.3rem 0.6rem !important;
+        flex: 1 !important;
+        border-radius: 4px !important;
     }
 }
 
