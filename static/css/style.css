@@ -332,15 +332,28 @@ body {
 /* Compact Card Styles */
 .compact-card {
     border: 1px solid #e0e0e0;
-    border-radius: 6px;
+    border-radius: 8px;
     overflow: hidden;
-    transition: box-shadow 0.2s ease;
+    transition: all 0.2s ease;
     background: white;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
 }
 
 .compact-card:hover {
-    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    transform: translateY(-2px);
+    border-color: #007bff;
+}
+
+/* Ensure mobile optimized compact cards */
+@media (max-width: 768px) {
+    .compact-card {
+        margin-bottom: 0.5rem;
+    }
+    
+    .compact-card img {
+        height: 80px !important;
+    }
 }
 
 @media (max-width: 576px) {
