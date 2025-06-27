@@ -266,23 +266,23 @@ Please provide helpful recommendations or answer their question based on the pro
         # Get products
         products = query.limit(limit).all()
         
-        # Build product data string
+        # Build product data string with clear Best Seller formatting
         product_lines = []
         for product in products:
-            line_parts = [f"• {product.product_name} (SKU: {product.sku})"]
-            line_parts.append(f"£{product.suggested_selling_price:.2f}")
+            # Create clear status indicator
+            status = "⭐ BEST SELLER" if product.is_best_seller else "Regular Product"
             
-            if product.markup_percentage:
-                line_parts.append(f"{product.markup_percentage:.1f}% markup")
+            # Format product line
+            line = f"""• {product.product_name}
+  - SKU: {product.sku}
+  - Price: £{product.suggested_selling_price:.2f}
+  - Markup: {product.markup_percentage:.1f}%
+  - Category: {product.category}
+  - Status: {status}"""
             
-            if product.is_best_seller:
-                line_parts.append("⭐ Best Seller")
-            
-            line_parts.append(f"Category: {product.category}")
-            
-            product_lines.append(" - ".join(line_parts))
+            product_lines.append(line)
         
-        return "\n".join(product_lines)
+        return "\n\n".join(product_lines)
     
     def get_quick_stats(self):
         """
