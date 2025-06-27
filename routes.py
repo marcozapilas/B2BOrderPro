@@ -341,7 +341,7 @@ def admin_upload_catalog():
         flash('No file selected', 'error')
         return redirect(url_for('admin_dashboard'))
     
-    if file and allowed_file(file.filename):
+    if file and file.filename and allowed_file(file.filename):
         try:
             filename = secure_filename(file.filename)
             file_path = os.path.join(app.config['UPLOAD_FOLDER'], filename)
