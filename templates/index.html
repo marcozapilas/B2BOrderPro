@@ -98,11 +98,11 @@
     </div>
 
     <!-- Products Grid -->
-    <div class="row g-3">
+    <div class="row g-2">
         {% if products %}
             {% for product in products %}
-            <!-- Responsive Grid: xl=3 (4 cards), lg=4 (3 cards), md=6 (2 cards), sm=12 (1 card) -->
-            <div class="col-12 col-sm-12 col-md-6 col-lg-4 col-xl-3">
+            <!-- Responsive Grid: xl=3 (4 cards), lg=3 (4 cards), md=6 (2 cards), sm=12 (1 card) -->
+            <div class="col-12 col-sm-12 col-md-6 col-lg-3 col-xl-3">
                 <div class="card product-card h-100" onclick="window.open('{{ product.product_link }}', '_blank')" style="cursor: pointer;">
                     <!-- Product Image with 5:3 Aspect Ratio -->
                     <div class="product-image-container">
