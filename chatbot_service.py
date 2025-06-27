@@ -171,17 +171,37 @@ Please provide helpful recommendations or answer their question based on the pro
         except Exception as e:
             logging.error(f"Error handling general query: {e}")
             
-            # Temporary fallback for quota issues - test language switching
+            # Temporary fallback for quota issues - provide basic recommendations
             if "429" in str(e) or "quota" in str(e).lower():
+                # Get some sample products for recommendations
+                try:
+                    top_products = Product.query.filter(Product.markup_percentage > 100).order_by(Product.markup_percentage.desc()).limit(3).all()
+                    if top_products:
+                        product_list = "\n".join([f"• {p.product_name} (SKU: {p.sku}) - £{p.suggested_selling_price} - {p.markup_percentage:.1f}% markup" for p in top_products])
+                        
+                        if language == 'tr':
+                            return {
+                                'success': True,
+                                'response': f"Merhaba! Ben Karaca UK ürünleri için B2B satış asistanınızım. Şu anda en yüksek kar marjlı ürünlerimizi önerebilirim:\n\n{product_list}\n\nDetaylı ürün bilgisi için lütfen daha sonra tekrar deneyin."
+                            }
+                        else:
+                            return {
+                                'success': True,
+                                'response': f"Hello! I'm your B2B sales assistant for Karaca UK products. Here are our highest margin products I can recommend:\n\n{product_list}\n\nFor detailed product information, please try again later."
+                            }
+                except:
+                    pass
+                
+                # Fallback if database query fails
                 if language == 'tr':
                     return {
                         'success': True,
-                        'response': "Merhaba! Ben Karaca UK ürünleri için B2B satış asistanınızım. Şu anda yoğunluk nedeniyle gecikme yaşıyorum, ancak kısa süre sonra size tam olarak yardımcı olabileceğim. Lütfen daha sonra tekrar deneyin."
+                        'response': "Merhaba! Ben Karaca UK ürünleri için B2B satış asistanınızım. Şu anda sistem yoğunluğu nedeniyle gecikme yaşıyorum. Lütfen daha sonra tekrar deneyin."
                     }
                 else:
                     return {
                         'success': True,
-                        'response': "Hello! I'm your B2B sales assistant for Karaca UK products. I'm currently experiencing high demand, but I'll be able to assist you fully shortly. Please try again in a moment."
+                        'response': "Hello! I'm your B2B sales assistant for Karaca UK products. Currently experiencing system load. Please try again later."
                     }
             
             return {
