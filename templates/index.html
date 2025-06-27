@@ -160,13 +160,22 @@
                             <input type="hidden" name="product_price" value="{{ product.suggested_selling_price }}">
                             <input type="hidden" name="sku" value="{{ product.sku }}">
                             
-                            <div class="d-flex gap-1">
-                                <input type="number" class="form-control" name="quantity" 
-                                       value="1" min="1" max="999" 
-                                       style="font-size: 0.6rem; padding: 0.15rem; height: 1.5rem; width: 35%;">
+                            <div class="d-flex align-items-center gap-1">
+                                <!-- Quantity Controls -->
+                                <div class="d-flex align-items-center border rounded" style="background: white;">
+                                    <button type="button" onclick="this.nextElementSibling.stepDown(); event.stopPropagation();" 
+                                            style="border: none; background: none; font-size: 0.65rem; padding: 0.1rem 0.3rem; color: #666;">−</button>
+                                    <input type="number" class="form-control border-0 text-center" name="quantity" 
+                                           value="1" min="1" max="999" 
+                                           style="font-size: 0.75rem; padding: 0.2rem; width: 3rem; height: 1.8rem;">
+                                    <button type="button" onclick="this.previousElementSibling.stepUp(); event.stopPropagation();" 
+                                            style="border: none; background: none; font-size: 0.65rem; padding: 0.1rem 0.3rem; color: #666;">+</button>
+                                </div>
+                                
+                                <!-- Add Button -->
                                 <button type="submit" class="btn btn-primary flex-grow-1" 
-                                        style="font-size: 0.6rem; padding: 0.15rem; height: 1.5rem;">
-                                    <i class="fas fa-plus" style="font-size: 0.55rem;"></i> Add
+                                        style="font-size: 0.65rem; padding: 0.3rem; height: 1.8rem; white-space: nowrap;">
+                                    <i class="fas fa-cart-plus" style="font-size: 0.6rem;"></i> Add Cart
                                 </button>
                             </div>
                         </form>
