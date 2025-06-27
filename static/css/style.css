@@ -16,11 +16,17 @@ body {
 
 /* Product Card Styles - Clean Responsive Design */
 .product-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 260px;
+    height: 100%;
     transition: all 0.3s ease;
     border: 1px solid #e0e0e0;
     border-radius: 12px;
     box-shadow: 0 2px 8px rgba(0,0,0,0.08);
     overflow: hidden;
+    background: white;
 }
 
 .product-card:hover {
@@ -72,6 +78,8 @@ body {
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
+    flex: 1;
+    justify-content: space-between;
 }
 
 /* Product Title */
@@ -179,6 +187,36 @@ body {
     margin-bottom: 2rem;
 }
 
+/* Desktop Layout - Ensure Proper Grid */
+@media (min-width: 992px) {
+    .product-grid .col-lg-3 {
+        flex: 0 0 25%;
+        max-width: 25%;
+    }
+    
+    .product-card {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        min-height: 260px;
+    }
+}
+
+/* Tablet Layout */
+@media (min-width: 577px) and (max-width: 991px) {
+    .product-card {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        min-height: 240px;
+    }
+    
+    .product-grid .col-md-6 {
+        flex: 0 0 50%;
+        max-width: 50%;
+    }
+}
+
 /* Mobile Responsive Adjustments - Full Width Horizontal Cards */
 @media (max-width: 576px) {
     /* Container adjustments for full width */
@@ -190,6 +228,14 @@ body {
     .col-12 {
         padding-left: 0.5rem !important;
         padding-right: 0.5rem !important;
+    }
+    
+    /* Mobile Single Column Layout */
+    .product-grid .col-lg-3,
+    .product-grid .col-md-6,
+    .product-grid .col-6 {
+        flex: 0 0 100% !important;
+        max-width: 100% !important;
     }
     
     /* Mobile Full Width Horizontal Layout */
