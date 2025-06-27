@@ -1,0 +1,168 @@
+/* 
+ * Mobile Cards CSS - Clean Start
+ * Simple horizontal mobile card layout
+ */
+
+/* Mobile only - override everything for mobile devices */
+@media (max-width: 576px) {
+    /* Force single column */
+    .col-12, .col-sm-12, .col-md-6, .col-lg-3, .col-xl-3 {
+        flex: 0 0 100% !important;
+        max-width: 100% !important;
+        padding: 0 0.5rem !important;
+        margin-bottom: 1rem !important;
+    }
+    
+    /* Horizontal card layout */
+    .product-card {
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: flex-start !important;
+        padding: 0.75rem !important;
+        border: 1px solid #ddd !important;
+        border-radius: 8px !important;
+        background: white !important;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1) !important;
+        height: auto !important;
+        min-height: 110px !important;
+    }
+    
+    /* Image section - left side, fixed width */
+    .product-image-container {
+        width: 80px !important;
+        height: 80px !important;
+        flex-shrink: 0 !important;
+        margin-right: 0.75rem !important;
+        border-radius: 6px !important;
+        overflow: hidden !important;
+        background: #f5f5f5 !important;
+        position: relative !important;
+        padding-bottom: 0 !important;
+    }
+    
+    .product-image {
+        width: 100% !important;
+        height: 100% !important;
+        object-fit: cover !important;
+        position: absolute !important;
+        top: 0 !important;
+        left: 0 !important;
+        border-radius: 6px !important;
+    }
+    
+    /* Content section - right side, flexible */
+    .card-body {
+        flex: 1 !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: space-between !important;
+        padding: 0 !important;
+        gap: 0.4rem !important;
+        height: 80px !important;
+    }
+    
+    /* Text content */
+    .product-title {
+        font-size: 0.85rem !important;
+        font-weight: 600 !important;
+        line-height: 1.2 !important;
+        margin-bottom: 0.25rem !important;
+        color: #333 !important;
+        overflow: hidden !important;
+        display: -webkit-box !important;
+        -webkit-line-clamp: 2 !important;
+        -webkit-box-orient: vertical !important;
+    }
+    
+    .product-sku {
+        font-size: 0.7rem !important;
+        color: #666 !important;
+        margin-bottom: 0.3rem !important;
+    }
+    
+    /* Pricing grid - compact 3 columns */
+    .pricing-grid {
+        display: grid !important;
+        grid-template-columns: 1fr 1fr 1fr !important;
+        gap: 0.25rem !important;
+        margin-bottom: 0.4rem !important;
+    }
+    
+    .price-item {
+        padding: 0.2rem 0.1rem !important;
+        text-align: center !important;
+        background: #f8f9fa !important;
+        border: 1px solid #e9ecef !important;
+        border-radius: 3px !important;
+    }
+    
+    .price-label {
+        font-size: 0.6rem !important;
+        font-weight: 500 !important;
+        margin-bottom: 1px !important;
+        line-height: 1 !important;
+    }
+    
+    .price-value {
+        font-size: 0.75rem !important;
+        font-weight: 600 !important;
+        line-height: 1 !important;
+    }
+    
+    /* Best seller badge */
+    .best-seller-badge {
+        position: absolute !important;
+        top: 4px !important;
+        right: 4px !important;
+        font-size: 0.6rem !important;
+        padding: 2px 4px !important;
+        background: #ffc107 !important;
+        color: #000 !important;
+        border-radius: 3px !important;
+    }
+    
+    /* Add to cart form - always visible at bottom */
+    .add-to-cart-section {
+        margin-top: auto !important;
+        flex-shrink: 0 !important;
+    }
+    
+    .add-to-cart-section form {
+        display: flex !important;
+        flex-direction: row !important;
+        gap: 0.5rem !important;
+        align-items: center !important;
+    }
+    
+    .quantity-input {
+        flex: 0 0 50px !important;
+    }
+    
+    .quantity-input .form-control {
+        width: 50px !important;
+        height: 32px !important;
+        font-size: 0.75rem !important;
+        padding: 0.25rem !important;
+        text-align: center !important;
+        border: 1px solid #ced4da !important;
+        border-radius: 4px !important;
+    }
+    
+    .add-btn {
+        flex: 1 !important;
+        height: 32px !important;
+        font-size: 0.75rem !important;
+        font-weight: 600 !important;
+        padding: 0.25rem 0.5rem !important;
+        border: none !important;
+        border-radius: 4px !important;
+        background-color: #007bff !important;
+        color: white !important;
+        white-space: nowrap !important;
+        min-width: 60px !important;
+    }
+    
+    .add-btn:hover {
+        background-color: #0056b3 !important;
+    }
+}
