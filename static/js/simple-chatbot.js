@@ -137,7 +137,7 @@ class SimpleChatbot {
         .then(data => {
             this.hideTyping();
             if (data.success) {
-                this.addMessage(data.response, 'assistant');
+                this.addMessage(data.response, 'assistant', data.products);
             } else {
                 const errorMsg = this.currentLanguage === 'tr' ? 
                     'Üzgünüm, şu anda yanıt veremiyorum. Lütfen daha sonra tekrar deneyin.' :
@@ -155,18 +155,63 @@ class SimpleChatbot {
         });
     }
 
-    addMessage(text, sender) {
+    addMessage(text, sender, products = null) {
         const messagesContainer = document.getElementById('simpleChatMessages');
-        const messageHTML = `
+        
+        let content = `
             <div class="simple-message ${sender}">
                 <div class="simple-message-bubble">
                     ${text}
                 </div>
+        `;
+        
+        // Add product cards if provided
+        if (products && products.length > 0) {
+            content += this.createProductCards(products);
+        }
+        
+        content += `
                 <div class="simple-message-time">${this.getCurrentTime()}</div>
             </div>
         `;
-        messagesContainer.insertAdjacentHTML('beforeend', messageHTML);
+        
+        messagesContainer.insertAdjacentHTML('beforeend', content);
         messagesContainer.scrollTop = messagesContainer.scrollHeight;
+    }
+
+    // Create product cards HTML
+    createProductCards(products) {
+        const cardsHtml = products.map(product => {
+            const markupClass = product.markup_percentage >= 100 ? 'markup-high' : 
+                               product.markup_percentage >= 50 ? 'markup-medium' : 'markup-low';
+            
+            return `
+                <div class="product-card">
+                    <div class="product-card-image">
+                        ${product.image_url ? 
+                            `<img src="${product.image_url}" alt="${product.product_name}" onerror="this.parentElement.innerHTML='<div class=\\'placeholder\\'>No Image</div>'">` :
+                            '<div class="placeholder">No Image</div>'
+                        }
+                        ${product.is_best_seller ? '<div class="best-seller-badge">⭐ BEST</div>' : ''}
+                    </div>
+                    <div class="product-card-content">
+                        <div class="product-card-title">${product.product_name}</div>
+                        <div class="product-card-sku">SKU: ${product.sku}</div>
+                        <div class="product-card-price">£${product.suggested_selling_price}</div>
+                        <div class="product-card-markup ${markupClass}">${product.markup_percentage.toFixed(1)}% margin</div>
+                        <div class="product-card-category">${product.category}</div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+        
+        return `
+            <div class="product-cards-container">
+                <div class="product-cards-scroll">
+                    ${cardsHtml}
+                </div>
+            </div>
+        `;
     }
 
     showTyping() {

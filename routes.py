@@ -727,6 +727,32 @@ def chat():
         # Process the chat request with language support
         result = process_chat_request(message, sku, language)
         
+        # Check if we should show product cards
+        if result.get('success') and any(word in message.lower() for word in ['best seller', 'bestseller', 'product', 'recommend', 'öner', 'ürün']):
+            try:
+                # Determine which products to show
+                if any(word in message.lower() for word in ['best seller', 'bestseller', 'en çok satan', 'popüler']):
+                    products = Product.query.filter(Product.is_best_seller == True).order_by(Product.markup_percentage.desc()).limit(5).all()
+                else:
+                    products = Product.query.filter(Product.markup_percentage > 100).order_by(Product.markup_percentage.desc()).limit(5).all()
+                
+                # Convert to dict format for frontend
+                products_data = []
+                for product in products:
+                    products_data.append({
+                        'sku': product.sku,
+                        'product_name': product.product_name,
+                        'suggested_selling_price': float(product.suggested_selling_price),
+                        'markup_percentage': float(product.markup_percentage) if product.markup_percentage else 0,
+                        'category': product.category,
+                        'image_url': product.image_url,
+                        'is_best_seller': product.is_best_seller
+                    })
+                
+                result['products'] = products_data
+            except Exception as e:
+                logging.error(f"Error getting products for cards: {e}")
+        
         return jsonify(result)
         
     except Exception as e:
