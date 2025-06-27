@@ -216,15 +216,16 @@ This is a Flask-based B2B product catalog and ordering application for Homend. T
 - ✓ Added "🔗 Karaca UK sayfasına git" hint for clickable cards
 - ✓ Fixed mobile catalog grid layout from single column to proper 2-column responsive design
 
-### Mobile-First Compact Card Redesign (June 27, 2025)
-- ✓ Completely redesigned product cards for mobile-first experience
-- ✓ Reduced image size from 200px to 80px for mobile optimization
-- ✓ Implemented ultra-compact design with 0.5-0.8rem font sizes
-- ✓ Simplified pricing display: Sell/Buy/Mark format with minimal padding
-- ✓ Clean quantity input and "Add" button without complex +/- controls
-- ✓ Enhanced CSS with professional hover effects and smooth transitions
-- ✓ Mobile grid: 2-column layout (col-6) for optimal phone viewing
-- ✓ Eliminated JavaScript errors and improved overall user experience
+### Complete Responsive Design Overhaul (June 27, 2025)
+- ✓ Web layout: 4 cards side by side with proper spacing (col-lg-3)
+- ✓ Mobile layout: Horizontal cards with image left, content right
+- ✓ 5:3 aspect ratio images for professional appearance
+- ✓ "Selling Price" instead of "Sell" for clarity
+- ✓ Gray color for buy prices (#6c757d) for better readability
+- ✓ Compact padding and responsive font sizes
+- ✓ !important CSS declarations to override Bootstrap on mobile
+- ✓ Professional hover effects and smooth transitions
+- ✓ Mobile-optimized horizontal layout maximizes screen real estate
 
 ### Database Schema
 - **Products**: SKU, name, pricing, category, stock with sheet classification
