@@ -188,6 +188,16 @@ This is a Flask-based B2B product catalog and ordering application for Homend. T
 - ✓ Fixed JSON response format and database transaction management
 - ✓ Admin dashboard "Scrape All Images" button works smoothly with progress tracking
 
+### Chatbot Layout Complete Rebuild (June 27, 2025)
+- ✓ Completely rebuilt chatbot UI/UX system due to persistent layout issues
+- ✓ Created simple-chatbot.css and simple-chatbot.js with clean architecture
+- ✓ Fixed critical layout problem: input bar remains at bottom after multiple messages
+- ✓ Simple 500px modal with proper flex structure: header + messages (flex: 1) + input (fixed)
+- ✓ Removed all height constraints and positioning hacks that caused layout shifting
+- ✓ Enhanced English language enforcement in system prompts for better language switching
+- ✓ Maintained Turkish/English dual language support and mobile responsiveness
+- ✓ Replaced complex gradient styling with stable, production-ready layout
+
 ### Database Schema
 - **Products**: SKU, name, pricing, category, stock with sheet classification
 - **Customers**: Company details, contact information with order history

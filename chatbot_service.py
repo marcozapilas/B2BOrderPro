@@ -141,7 +141,9 @@ When customers ask for recommendations, consider:
 - Price ranges and business value
 - Quality and features that matter for resale
 
-Be helpful, professional, and focus on business value. Always mention specific products with their SKUs when making recommendations. Respond in English."""
+Be helpful, professional, and focus on business value. Always mention specific products with their SKUs when making recommendations. 
+
+IMPORTANT: You must respond ONLY in English. Do not use Turkish or any other language. All responses must be in English only."""
 
             user_prompt = f"""Customer Question: {message}
 
