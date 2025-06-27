@@ -3,26 +3,6 @@
 {% block title %}Shopping Cart - Homend B2B{% endblock %}
 
 {% block content %}
-<style>
-.quantity-number {
-    font-size: 28px !important;
-    font-weight: 900 !important;
-    background-color: #212529 !important;
-    color: white !important;
-    border: 3px solid #007bff !important;
-    text-align: center !important;
-    display: inline-block !important;
-    min-width: 80px !important;
-    letter-spacing: 1px !important;
-}
-
-.quantity-control {
-    background-color: #f8f9fa;
-    padding: 10px;
-    border-radius: 8px;
-    border: 2px solid #dee2e6;
-}
-</style>
 
 <div class="container mt-4">
     <div class="row">
@@ -42,8 +22,8 @@
                     </div>
                     <div class="card-body p-0">
                         <div class="table-responsive">
-                            <table class="table table-hover mb-0">
-                                <thead class="table-light">
+                            <table class="cart-table">
+                                <thead>
                                     <tr>
                                         <th>Product</th>
                                         <th>Category</th>
@@ -69,24 +49,24 @@
                                                 <strong>${{ "%.2f"|format(item.price) }}</strong>
                                             </td>
                                             <td class="text-center">
-                                                <div class="quantity-control d-flex align-items-center justify-content-center gap-2">
+                                                <div class="quantity-controls">
                                                     <form action="{{ url_for('update_cart') }}" method="post" class="d-inline">
                                                         <input type="hidden" name="sku" value="{{ item.sku }}">
                                                         <input type="hidden" name="action" value="decrease">
-                                                        <button type="submit" class="btn btn-outline-danger" style="padding: 4px 8px; font-size: 12px;">
-                                                            <i class="fas fa-minus" style="font-size: 10px;"></i>
+                                                        <button type="submit" class="quantity-btn decrease">
+                                                            <i class="fas fa-minus"></i>
                                                         </button>
                                                     </form>
                                                     
-                                                    <div class="quantity-number bg-dark text-white px-4 py-2 rounded fw-bold fs-4" style="min-width: 80px; font-size: 28px !important;">
+                                                    <div class="quantity-display">
                                                         {{ item.quantity }}
                                                     </div>
                                                     
                                                     <form action="{{ url_for('update_cart') }}" method="post" class="d-inline">
                                                         <input type="hidden" name="sku" value="{{ item.sku }}">
                                                         <input type="hidden" name="action" value="increase">
-                                                        <button type="submit" class="btn btn-outline-success" style="padding: 4px 8px; font-size: 12px;">
-                                                            <i class="fas fa-plus" style="font-size: 10px;"></i>
+                                                        <button type="submit" class="quantity-btn increase">
+                                                            <i class="fas fa-plus"></i>
                                                         </button>
                                                     </form>
                                                 </div>
