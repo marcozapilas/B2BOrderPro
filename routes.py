@@ -727,22 +727,49 @@ def chat():
         # Process the chat request with language support
         result = process_chat_request(message, sku, language)
         
-        # Check if we should show product cards
-        if result.get('success') and any(word in message.lower() for word in ['best seller', 'bestseller', 'product', 'recommend', 'öner', 'ürün']):
+        # Enhanced product card detection - show cards for any product query
+        if result.get('success'):
             try:
-                # Determine which products to show
+                products = []
+                
+                # Check for Best Seller requests
                 if any(word in message.lower() for word in ['best seller', 'bestseller', 'en çok satan', 'popüler']):
                     products = Product.query.filter(Product.is_best_seller == True).order_by(Product.markup_percentage.desc()).limit(5).all()
                     
-                    # Override ChatGPT response for Best Seller requests with correct information
+                    # Override ChatGPT response for Best Seller requests
                     if products:
                         best_seller_text = "Here are our ⭐ BEST SELLER products with the highest profit margins:" if language == 'en' else "İşte en yüksek kar marjlı ⭐ BEST SELLER ürünlerimiz:"
                         result['response'] = best_seller_text
                     else:
                         no_best_seller_text = "Currently no Best Seller products are available." if language == 'en' else "Şu anda Best Seller ürün bulunmamaktadır."
                         result['response'] = no_best_seller_text
-                else:
+                
+                # Check for specific category requests
+                elif any(word in message.lower() for word in ['tencere', 'pot', 'cooking', 'pişirme']):
+                    products = Product.query.filter(Product.category.like('%TENCERE%')).order_by(Product.markup_percentage.desc()).limit(5).all()
+                    category_text = "Here are our cooking pot recommendations:" if language == 'en' else "Tencere önerilerimiz:"
+                    result['response'] = category_text
+                
+                elif any(word in message.lower() for word in ['mug', 'fincan', 'kupa', 'kahve']):
+                    products = Product.query.filter(Product.category.like('%MUG%')).order_by(Product.markup_percentage.desc()).limit(5).all()
+                    category_text = "Here are our mug recommendations:" if language == 'en' else "Fincan önerilerimiz:"
+                    result['response'] = category_text
+                
+                elif any(word in message.lower() for word in ['pasta', 'yemek', 'tabak', 'dining']):
+                    products = Product.query.filter(Product.category.like('%PASTA%')).order_by(Product.markup_percentage.desc()).limit(5).all()
+                    category_text = "Here are our dining set recommendations:" if language == 'en' else "Pasta takımı önerilerimiz:"
+                    result['response'] = category_text
+                
+                elif any(word in message.lower() for word in ['bardak', 'glass', 'cup', 'içecek']):
+                    products = Product.query.filter(Product.category.like('%BARDAK%')).order_by(Product.markup_percentage.desc()).limit(5).all()
+                    category_text = "Here are our glass recommendations:" if language == 'en' else "Bardak önerilerimiz:"
+                    result['response'] = category_text
+                
+                # General product recommendations
+                elif any(word in message.lower() for word in ['product', 'recommend', 'öner', 'ürün', 'suggestion', 'öneri']):
                     products = Product.query.filter(Product.markup_percentage > 100).order_by(Product.markup_percentage.desc()).limit(5).all()
+                    general_text = "Here are our high-margin product recommendations:" if language == 'en' else "Yüksek kar marjlı ürün önerilerimiz:"
+                    result['response'] = general_text
                 
                 # Convert to dict format for frontend
                 products_data = []
