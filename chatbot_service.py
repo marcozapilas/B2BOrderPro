@@ -176,12 +176,12 @@ Please provide helpful recommendations or answer their question based on the pro
                 if language == 'tr':
                     return {
                         'success': True,
-                        'response': f"Merhaba! Mesajınız '{message}' alındı. Şu anda API limitinde sorun var, ancak Türkçe dil desteği çalışıyor."
+                        'response': "Merhaba! Ben Karaca UK ürünleri için B2B satış asistanınızım. Şu anda yoğunluk nedeniyle gecikme yaşıyorum, ancak kısa süre sonra size tam olarak yardımcı olabileceğim. Lütfen daha sonra tekrar deneyin."
                     }
                 else:
                     return {
                         'success': True,
-                        'response': f"Hello! Your message '{message}' was received. Currently experiencing API quota issues, but English language support is working."
+                        'response': "Hello! I'm your B2B sales assistant for Karaca UK products. I'm currently experiencing high demand, but I'll be able to assist you fully shortly. Please try again in a moment."
                     }
             
             return {
