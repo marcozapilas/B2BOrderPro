@@ -254,6 +254,15 @@
     transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
+.product-card.clickable {
+    cursor: pointer;
+}
+
+.product-card.clickable:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+}
+
 .product-card:hover {
     transform: translateY(-2px);
     box-shadow: 0 4px 12px rgba(0,0,0,0.15);
@@ -342,6 +351,14 @@
     margin-top: 6px;
     text-transform: uppercase;
     letter-spacing: 0.5px;
+}
+
+.product-card-link-hint {
+    font-size: 10px;
+    color: #2196F3;
+    margin-top: 6px;
+    text-align: center;
+    font-style: italic;
 }
 
 /* Hide old chatbot */

@@ -781,6 +781,7 @@ def chat():
                         'markup_percentage': float(product.markup_percentage) if product.markup_percentage else 0,
                         'category': product.category,
                         'image_url': product.image_url,
+                        'product_link': product.product_link,
                         'is_best_seller': product.is_best_seller
                     })
                 

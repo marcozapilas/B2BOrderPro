@@ -185,8 +185,12 @@ class SimpleChatbot {
             const markupClass = product.markup_percentage >= 100 ? 'markup-high' : 
                                product.markup_percentage >= 50 ? 'markup-medium' : 'markup-low';
             
+            // Check if product has a valid link
+            const clickableClass = product.product_link ? 'clickable' : '';
+            const clickHandler = product.product_link ? `onclick="window.open('${product.product_link}', '_blank')"` : '';
+            
             return `
-                <div class="product-card">
+                <div class="product-card ${clickableClass}" ${clickHandler}>
                     <div class="product-card-image">
                         ${product.image_url ? 
                             `<img src="${product.image_url}" alt="${product.product_name}" onerror="this.parentElement.innerHTML='<div class=\\'placeholder\\'>No Image</div>'">` :
@@ -200,6 +204,7 @@ class SimpleChatbot {
                         <div class="product-card-price">£${product.suggested_selling_price}</div>
                         <div class="product-card-markup ${markupClass}">${product.markup_percentage.toFixed(1)}% margin</div>
                         <div class="product-card-category">${product.category}</div>
+                        ${product.product_link ? '<div class="product-card-link-hint">🔗 Karaca UK sayfasına git</div>' : ''}
                     </div>
                 </div>
             `;
