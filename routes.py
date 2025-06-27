@@ -714,6 +714,9 @@ def chat():
         sku = data.get('sku', None)
         language = data.get('language', 'tr')  # Default to Turkish
         
+        # Debug logging for language parameter
+        logging.info(f"Chat request: message='{message}', language='{language}'")
+        
         if not message:
             error_msg = 'Lütfen bir mesaj girin' if language == 'tr' else 'Please provide a message'
             return jsonify({'success': False, 'response': error_msg})

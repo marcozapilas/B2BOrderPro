@@ -139,13 +139,19 @@ class SimpleChatbot {
             if (data.success) {
                 this.addMessage(data.response, 'assistant');
             } else {
-                this.addMessage('Üzgünüm, şu anda yanıt veremiyorum. Lütfen daha sonra tekrar deneyin.', 'assistant');
+                const errorMsg = this.currentLanguage === 'tr' ? 
+                    'Üzgünüm, şu anda yanıt veremiyorum. Lütfen daha sonra tekrar deneyin.' :
+                    'Sorry, I cannot respond right now. Please try again later.';
+                this.addMessage(errorMsg, 'assistant');
             }
         })
         .catch(error => {
             this.hideTyping();
             console.error('Chat error:', error);
-            this.addMessage('Bağlantı hatası. Lütfen daha sonra tekrar deneyin.', 'assistant');
+            const errorMsg = this.currentLanguage === 'tr' ? 
+                'Bağlantı hatası. Lütfen daha sonra tekrar deneyin.' :
+                'Connection error. Please try again later.';
+            this.addMessage(errorMsg, 'assistant');
         });
     }
 
