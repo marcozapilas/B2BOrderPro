@@ -733,6 +733,14 @@ def chat():
                 # Determine which products to show
                 if any(word in message.lower() for word in ['best seller', 'bestseller', 'en çok satan', 'popüler']):
                     products = Product.query.filter(Product.is_best_seller == True).order_by(Product.markup_percentage.desc()).limit(5).all()
+                    
+                    # Override ChatGPT response for Best Seller requests with correct information
+                    if products:
+                        best_seller_text = "Here are our ⭐ BEST SELLER products with the highest profit margins:" if language == 'en' else "İşte en yüksek kar marjlı ⭐ BEST SELLER ürünlerimiz:"
+                        result['response'] = best_seller_text
+                    else:
+                        no_best_seller_text = "Currently no Best Seller products are available." if language == 'en' else "Şu anda Best Seller ürün bulunmamaktadır."
+                        result['response'] = no_best_seller_text
                 else:
                     products = Product.query.filter(Product.markup_percentage > 100).order_by(Product.markup_percentage.desc()).limit(5).all()
                 
