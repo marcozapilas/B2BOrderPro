@@ -232,7 +232,48 @@ body {
     
     .product-card .card-title {
         min-height: auto;
-        font-size: 1rem;
+        font-size: 0.85rem !important;
+        line-height: 1.2 !important;
+    }
+    
+    .product-card .product-image-container {
+        height: 120px !important;
+    }
+    
+    .product-card .product-image-container img {
+        height: 120px !important;
+    }
+    
+    .product-card .card-body {
+        padding: 0.5rem !important;
+    }
+    
+    .product-card .badge {
+        font-size: 0.6rem !important;
+        padding: 0.2rem 0.4rem !important;
+    }
+    
+    .product-card .text-muted {
+        font-size: 0.7rem !important;
+    }
+    
+    .product-card .fw-bold {
+        font-size: 0.7rem !important;
+    }
+    
+    .product-card small {
+        font-size: 0.6rem !important;
+    }
+    
+    .product-card .form-control-sm,
+    .product-card .btn-sm {
+        font-size: 0.65rem !important;
+        padding: 0.15rem 0.3rem !important;
+    }
+    
+    .product-card .fa-cart-plus,
+    .product-card .fa-star {
+        font-size: 0.6rem !important;
     }
     
     .btn-lg {
@@ -246,6 +287,45 @@ body {
     
     .display-1 {
         font-size: 3rem;
+    }
+}
+
+/* Extra small devices (phones, 576px and down) */
+@media (max-width: 576px) {
+    .product-card .product-image-container {
+        height: 100px !important;
+    }
+    
+    .product-card .product-image-container img {
+        height: 100px !important;
+    }
+    
+    .product-card .card-body {
+        padding: 0.4rem !important;
+    }
+    
+    .product-card .card-title {
+        font-size: 0.8rem !important;
+        min-height: 1.6rem !important;
+    }
+    
+    .product-card .badge {
+        font-size: 0.55rem !important;
+        padding: 0.15rem 0.3rem !important;
+    }
+    
+    .product-card .fw-bold {
+        font-size: 0.65rem !important;
+    }
+    
+    .product-card small {
+        font-size: 0.55rem !important;
+    }
+    
+    .product-card .form-control-sm,
+    .product-card .btn-sm {
+        font-size: 0.6rem !important;
+        padding: 0.1rem 0.25rem !important;
     }
 }
 
