@@ -236,6 +236,16 @@ This is a Flask-based B2B product catalog and ordering application for Homend. T
 - ✓ Removed unnecessary margins and spacing for compact design
 - ✓ Cards now use 30/70 image/content ratio effectively
 
+### Mobile Layout Comprehensive Fix (June 27, 2025)
+- ✓ Fixed mobile card layout with proper full-width design
+- ✓ Image fixed at 90px width for consistent proportions
+- ✓ Improved button visibility and accessibility 
+- ✓ Enhanced text sizing: title 0.9rem, price 0.8rem for readability
+- ✓ Fixed add-to-cart buttons with proper height (34px) and spacing
+- ✓ Ensured proper vertical spacing between cards (0.75rem margin)
+- ✓ Separated desktop and mobile styles to prevent conflicts
+- ✓ All buttons now fully visible and functional on mobile devices
+
 ### Database Schema
 - **Products**: SKU, name, pricing, category, stock with sheet classification
 - **Customers**: Company details, contact information with order history
