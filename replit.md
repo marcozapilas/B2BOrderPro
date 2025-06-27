@@ -218,14 +218,23 @@ This is a Flask-based B2B product catalog and ordering application for Homend. T
 
 ### Complete Responsive Design Overhaul (June 27, 2025)
 - ✓ Web layout: 4 cards side by side with proper spacing (col-lg-3)
-- ✓ Mobile layout: Horizontal cards with image left, content right
-- ✓ 5:3 aspect ratio images for professional appearance
+- ✓ Mobile layout: Full-width horizontal cards with image left, content right
+- ✓ Mobile cards use edge-to-edge layout with 35/65 image/content ratio
 - ✓ "Selling Price" instead of "Sell" for clarity
 - ✓ Gray color for buy prices (#6c757d) for better readability
 - ✓ Compact padding and responsive font sizes
-- ✓ !important CSS declarations to override Bootstrap on mobile
+- ✓ Bootstrap row/col padding optimized for full-width mobile cards
 - ✓ Professional hover effects and smooth transitions
 - ✓ Mobile-optimized horizontal layout maximizes screen real estate
+
+### Chatbot Product Cards Optimization (June 27, 2025)
+- ✓ Converted chatbot cards to compact horizontal layout
+- ✓ Fixed card height at max 100px to prevent excessive vertical space
+- ✓ Reduced image size to 70px for better proportions
+- ✓ Optimized text sizing: title 11px, SKU 9px, price 13px
+- ✓ Enhanced content centering with flexbox justify-content
+- ✓ Removed unnecessary margins and spacing for compact design
+- ✓ Cards now use 30/70 image/content ratio effectively
 
 ### Database Schema
 - **Products**: SKU, name, pricing, category, stock with sheet classification

@@ -242,20 +242,21 @@
     min-width: min-content;
 }
 
-/* Individual Product Card - Horizontal Layout */
+/* Individual Product Card - Compact Horizontal Layout */
 .product-card {
     display: flex;
     flex-direction: row;
     align-items: center;
     flex-shrink: 0;
     width: 280px;
+    max-height: 100px;
     background: white;
     border: 1px solid #e0e0e0;
     border-radius: 8px;
     overflow: hidden;
     box-shadow: 0 2px 8px rgba(0,0,0,0.1);
     transition: transform 0.2s ease, box-shadow 0.2s ease;
-    padding: 0.5rem;
+    padding: 0.6rem;
 }
 
 .product-card.clickable {
@@ -273,8 +274,8 @@
 }
 
 .product-card-image {
-    width: 80px;
-    height: 80px;
+    width: 70px;
+    height: 70px;
     background: #f8f8f8;
     display: flex;
     align-items: center;
@@ -312,18 +313,23 @@
 
 .product-card-content {
     flex: 1;
-    padding-left: 0.75rem;
+    padding-left: 0.6rem;
     font-size: 0.75rem;
-    line-height: 1.2;
+    line-height: 1.1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    height: 100%;
+    overflow: hidden;
 }
 
 .product-card-title {
-    font-size: 12px;
+    font-size: 11px;
     font-weight: 600;
     color: #333;
-    margin-bottom: 4px;
-    line-height: 1.2;
-    height: 28px;
+    margin-bottom: 2px;
+    line-height: 1.1;
+    height: 22px;
     overflow: hidden;
     display: -webkit-box;
     -webkit-line-clamp: 2;
@@ -331,25 +337,25 @@
 }
 
 .product-card-sku {
-    font-size: 10px;
+    font-size: 9px;
     color: #666;
-    margin-bottom: 4px;
+    margin-bottom: 2px;
 }
 
 .product-card-price {
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 700;
     color: #0066cc;
-    margin-bottom: 3px;
+    margin-bottom: 2px;
 }
 
 .product-card-markup {
-    font-size: 10px;
-    padding: 1px 4px;
-    border-radius: 3px;
+    font-size: 9px;
+    padding: 1px 3px;
+    border-radius: 2px;
     display: inline-block;
     font-weight: 600;
-    margin-bottom: 3px;
+    margin-bottom: 1px;
 }
 
 .markup-high { background: #e8f5e8; color: #2e7d2e; }
@@ -357,17 +363,17 @@
 .markup-low { background: #f8d7da; color: #721c24; }
 
 .product-card-category {
-    font-size: 9px;
+    font-size: 8px;
     color: #888;
-    margin-bottom: 2px;
+    margin-bottom: 1px;
     text-transform: uppercase;
-    letter-spacing: 0.3px;
+    letter-spacing: 0.2px;
 }
 
 .product-card-link-hint {
-    font-size: 9px;
+    font-size: 8px;
     color: #2196F3;
-    margin-top: 2px;
+    margin-top: 1px;
     font-style: italic;
 }
 
