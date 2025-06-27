@@ -98,81 +98,68 @@
     </div>
 
     <!-- Products Grid -->
-    <div class="row">
+    <div class="row g-3">
         {% if products %}
             {% for product in products %}
-            <div class="col-6 mb-2">
-                <div class="card compact-card" onclick="window.open('{{ product.product_link }}', '_blank')" style="cursor: pointer;">
-                    <!-- Compact Image -->
-                    <div style="height: 80px; overflow: hidden; background: #f8f9fa;">
+            <!-- Responsive Grid: xl=3 (4 cards), lg=4 (3 cards), md=6 (2 cards), sm=12 (1 card) -->
+            <div class="col-12 col-sm-12 col-md-6 col-lg-4 col-xl-3">
+                <div class="card product-card h-100" onclick="window.open('{{ product.product_link }}', '_blank')" style="cursor: pointer;">
+                    <!-- Product Image with 5:3 Aspect Ratio -->
+                    <div class="product-image-container">
                         <img src="{{ product.image_url or '/static/no-image.svg' }}" 
                              alt="{{ product.product_name }}" 
-                             style="height: 80px; width: 100%; object-fit: cover;" 
+                             class="product-image"
                              loading="lazy" 
                              onerror="this.src='/static/no-image.svg';">
+                        
+                        <!-- Best Seller Badge -->
+                        {% if product.is_best_seller %}
+                        <div class="best-seller-badge">
+                            <i class="fas fa-star"></i> Best Seller
+                        </div>
+                        {% endif %}
                     </div>
                     
-                    <!-- Compact Body -->
-                    <div style="padding: 0.3rem;">
-                        <!-- Badges Row -->
-                        <div class="d-flex justify-content-between align-items-center mb-1">
-                            <span class="badge bg-secondary" style="font-size: 0.55rem; padding: 0.1rem 0.25rem;">{{ product.sheet_name }}</span>
-                            {% if product.is_best_seller %}
-                            <span class="badge bg-warning" style="font-size: 0.5rem; padding: 0.1rem 0.2rem;">
-                                <i class="fas fa-star" style="font-size: 0.45rem;"></i>
-                            </span>
-                            {% endif %}
-                        </div>
+                    <!-- Card Body -->
+                    <div class="card-body">
+                        <!-- Product Name -->
+                        <h6 class="product-title">{{ product.product_name }}</h6>
                         
-                        <!-- Title -->
-                        <h6 style="font-size: 0.7rem; line-height: 1.1; margin-bottom: 0.2rem; height: 1.4rem; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;">
-                            {{ product.product_name }}
-                        </h6>
+                        <!-- SKU -->
+                        <p class="product-sku">SKU: {{ product.sku }}</p>
                         
-                        <!-- Category -->
-                        <p style="font-size: 0.6rem; color: #6c757d; margin-bottom: 0.3rem;">{{ product.category }}</p>
-                        
-                        <!-- Prices Row -->
-                        <div class="row g-1 mb-2">
-                            <div class="col-4">
-                                <div class="text-center" style="background: #e9ecef; border-radius: 3px; padding: 0.1rem;">
-                                    <div style="font-size: 0.6rem; font-weight: bold; color: #0d6efd;">£{{ "%.0f"|format(product.suggested_selling_price) }}</div>
-                                    <div style="font-size: 0.5rem; color: #6c757d;">Sell</div>
-                                </div>
+                        <!-- Pricing Grid -->
+                        <div class="pricing-grid">
+                            <div class="price-item sell-price">
+                                <span class="price-label">Sell</span>
+                                <span class="price-value">£{{ "%.0f"|format(product.suggested_selling_price) }}</span>
                             </div>
-                            <div class="col-4">
-                                <div class="text-center" style="background: #e9ecef; border-radius: 3px; padding: 0.1rem;">
-                                    <div style="font-size: 0.6rem; font-weight: bold; color: #6c757d;">£{{ "%.0f"|format(product.purchase_price) if product.purchase_price else "0" }}</div>
-                                    <div style="font-size: 0.5rem; color: #6c757d;">Buy</div>
-                                </div>
+                            <div class="price-item buy-price">
+                                <span class="price-label">Buy</span>
+                                <span class="price-value">£{{ "%.0f"|format(product.purchase_price or 0) }}</span>
                             </div>
-                            <div class="col-4">
-                                <div class="text-center" style="background: #e9ecef; border-radius: 3px; padding: 0.1rem;">
-                                    <div style="font-size: 0.6rem; font-weight: bold; color: #198754;">{{ "%.0f"|format(product.markup_percentage) }}%</div>
-                                    <div style="font-size: 0.5rem; color: #6c757d;">Mark</div>
-                                </div>
+                            <div class="price-item markup-price">
+                                <span class="price-label">Markup</span>
+                                <span class="price-value">{{ "%.0f"|format(product.markup_percentage or 0) }}%</span>
                             </div>
                         </div>
                         
-                        <!-- Compact Add Button -->
-                        <form action="{{ url_for('add_to_cart') }}" method="post" onclick="event.stopPropagation();">
-                            <input type="hidden" name="product_name" value="{{ product.product_name }}">
-                            <input type="hidden" name="product_price" value="{{ product.suggested_selling_price }}">
-                            <input type="hidden" name="sku" value="{{ product.sku }}">
-                            
-                            <div class="d-flex gap-1 align-items-center">
-                                <!-- Simple Quantity Input -->
-                                <input type="number" class="form-control text-center" name="quantity" 
-                                       value="1" min="1" max="999" 
-                                       style="font-size: 0.8rem; padding: 0.3rem; width: 2.5rem; height: 2rem; border-radius: 4px;">
+                        <!-- Add to Cart Section -->
+                        <div class="add-to-cart-section" onclick="event.stopPropagation();">
+                            <form action="{{ url_for('add_to_cart') }}" method="post" class="d-flex gap-2">
+                                <input type="hidden" name="product_name" value="{{ product.product_name }}">
+                                <input type="hidden" name="product_price" value="{{ product.suggested_selling_price }}">
+                                <input type="hidden" name="sku" value="{{ product.sku }}">
                                 
-                                <!-- Add Button -->
-                                <button type="submit" class="btn btn-primary flex-grow-1" 
-                                        style="font-size: 0.7rem; padding: 0.4rem; height: 2rem; border-radius: 4px;">
-                                    <i class="fas fa-cart-plus me-1" style="font-size: 0.65rem;"></i>Add
+                                <div class="quantity-input">
+                                    <input type="number" class="form-control" name="quantity" 
+                                           value="1" min="1" max="999">
+                                </div>
+                                <button type="submit" class="btn btn-primary add-btn">
+                                    <i class="fas fa-plus"></i> Add
                                 </button>
-                            </div>
-                        </form>
+                            </form>
+                        </div>
                     </div>
                 </div>
             </div>
