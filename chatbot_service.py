@@ -175,19 +175,41 @@ Please provide helpful recommendations or answer their question based on the pro
             if "429" in str(e) or "quota" in str(e).lower():
                 # Get some sample products for recommendations
                 try:
-                    top_products = Product.query.filter(Product.markup_percentage > 100).order_by(Product.markup_percentage.desc()).limit(3).all()
-                    if top_products:
-                        product_list = "\n".join([f"• {p.product_name} (SKU: {p.sku}) - £{p.suggested_selling_price} - {p.markup_percentage:.1f}% markup" for p in top_products])
+                    # Check if user is asking about specific categories
+                    query_lower = message.lower()
+                    category_filter = None
+                    
+                    if any(word in query_lower for word in ['mug', 'fincan', 'kupa']):
+                        category_filter = 'MUG'
+                    elif any(word in query_lower for word in ['pasta', 'yemek', 'tabak']):
+                        category_filter = 'PASTA TAKIMI'
+                    elif any(word in query_lower for word in ['tencere', 'pot', 'cooking']):
+                        category_filter = 'TENCERE SETİ'
+                    elif any(word in query_lower for word in ['bardak', 'glass', 'cup']):
+                        category_filter = 'BARDAK GRUBU'
+                    
+                    if category_filter:
+                        products = Product.query.filter(
+                            Product.category == category_filter,
+                            Product.markup_percentage > 50
+                        ).order_by(Product.markup_percentage.desc()).limit(3).all()
+                    else:
+                        products = Product.query.filter(Product.markup_percentage > 100).order_by(Product.markup_percentage.desc()).limit(3).all()
+                    
+                    if products:
+                        product_list = "\n".join([f"• {p.product_name} (SKU: {p.sku}) - £{p.suggested_selling_price} - {p.markup_percentage:.1f}% markup" for p in products])
                         
                         if language == 'tr':
+                            category_text = f" {category_filter} kategorisinden" if category_filter else ""
                             return {
                                 'success': True,
-                                'response': f"Merhaba! Ben Karaca UK ürünleri için B2B satış asistanınızım. Şu anda en yüksek kar marjlı ürünlerimizi önerebilirim:\n\n{product_list}\n\nDetaylı ürün bilgisi için lütfen daha sonra tekrar deneyin."
+                                'response': f"Merhaba! Ben Karaca UK ürünleri için B2B satış asistanınızım. Size{category_text} en yüksek kar marjlı ürünlerimizi önerebilirim:\n\n{product_list}\n\nDetaylı ürün bilgisi için lütfen daha sonra tekrar deneyin."
                             }
                         else:
+                            category_text = f" from {category_filter} category" if category_filter else ""
                             return {
                                 'success': True,
-                                'response': f"Hello! I'm your B2B sales assistant for Karaca UK products. Here are our highest margin products I can recommend:\n\n{product_list}\n\nFor detailed product information, please try again later."
+                                'response': f"Hello! I'm your B2B sales assistant for Karaca UK products. Here are our highest margin products{category_text}:\n\n{product_list}\n\nFor detailed product information, please try again later."
                             }
                 except:
                     pass
