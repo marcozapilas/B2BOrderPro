@@ -246,6 +246,16 @@ This is a Flask-based B2B product catalog and ordering application for Homend. T
 - ✓ Separated desktop and mobile styles to prevent conflicts
 - ✓ All buttons now fully visible and functional on mobile devices
 
+### Mobile Card Template Rebuild (June 27, 2025)
+- ✓ Created separate mobile-cards.css file for clean CSS isolation
+- ✓ Rebuilt template with dual desktop/mobile card structures
+- ✓ Desktop cards use d-none d-md-block visibility
+- ✓ Mobile cards use d-block d-md-none with inline styles
+- ✓ Inline styles bypass all CSS conflicts completely
+- ✓ Mobile horizontal layout: 80px image + flexible content
+- ✓ Grid pricing system with compact mobile display
+- ✓ Fixed add-to-cart form with guaranteed button visibility
+
 ### Database Schema
 - **Products**: SKU, name, pricing, category, stock with sheet classification
 - **Customers**: Company details, contact information with order history
