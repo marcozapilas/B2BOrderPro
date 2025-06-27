@@ -208,6 +208,14 @@ This is a Flask-based B2B product catalog and ordering application for Homend. T
 - ✓ Removed problematic fallback systems that provided incorrect product information
 - ✓ Cards display: product image, name, SKU, price, markup percentage, category, Best Seller status
 
+### Smart Category-Based Product Cards (June 27, 2025)
+- ✓ Enhanced chatbot to show product cards for any category query
+- ✓ Automatic category detection: tencere, fincan, pasta, bardak keywords
+- ✓ Intelligent response override to replace long ChatGPT text with concise category introductions
+- ✓ Product cards now clickable with direct links to Karaca UK product pages
+- ✓ Added "🔗 Karaca UK sayfasına git" hint for clickable cards
+- ✓ Fixed mobile catalog grid layout from single column to proper 2-column responsive design
+
 ### Database Schema
 - **Products**: SKU, name, pricing, category, stock with sheet classification
 - **Customers**: Company details, contact information with order history
