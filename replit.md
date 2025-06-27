@@ -198,6 +198,16 @@ This is a Flask-based B2B product catalog and ordering application for Homend. T
 - ✓ Maintained Turkish/English dual language support and mobile responsiveness
 - ✓ Replaced complex gradient styling with stable, production-ready layout
 
+### Advanced Chatbot Product Cards System (June 27, 2025)
+- ✓ Implemented swipeable product cards instead of long text responses
+- ✓ Added CSS styling for horizontal scroll product cards with hover effects
+- ✓ Created Best Seller badges and color-coded markup percentage indicators
+- ✓ JavaScript product card generation with real product data (SKU, price, margin, category)
+- ✓ Backend integration to provide product card data alongside AI responses
+- ✓ Enhanced system prompts to properly identify Best Seller products
+- ✓ Removed problematic fallback systems that provided incorrect product information
+- ✓ Cards display: product image, name, SKU, price, markup percentage, category, Best Seller status
+
 ### Database Schema
 - **Products**: SKU, name, pricing, category, stock with sheet classification
 - **Customers**: Company details, contact information with order history
