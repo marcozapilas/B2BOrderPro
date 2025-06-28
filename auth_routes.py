@@ -32,7 +32,7 @@ def register_auth_routes(app):
                 return render_template('auth/login.html')
             
             # Check for admin credentials (backward compatibility)
-            if email == 'admin@homend.com' and password == 'admin123':
+            if email == 'admin@homend.uk' and password == 'admin123':
                 # Find or create admin user
                 admin_user = Customer.query.filter_by(email=email).first()
                 if not admin_user:

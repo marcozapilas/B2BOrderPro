@@ -153,7 +153,7 @@ This is a Flask-based B2B product catalog and ordering application for Homend. T
 - ✓ Added downloadable Excel template for admins
 - ✓ Separated customer and admin interfaces
 - ✓ Removed upload functionality from customer view completely
-- ✓ Secured all admin features behind authentication (username: admin, password: admin123)
+- ✓ Secured all admin features behind authentication (email: admin@homend.uk, password: admin123)
 - ✓ Integrated custom Homend B2B logo throughout the application
 
 ### Manual Product Management (June 26, 2025)
@@ -277,7 +277,7 @@ This is a Flask-based B2B product catalog and ordering application for Homend. T
 - ✓ Implemented customer profile page with account information
 - ✓ Created customer orders page with pagination and order history
 - ✓ Updated database schema with password_hash, is_admin, is_active fields
-- ✓ Integrated admin/customer dual login system (admin@homend.com / admin123)
+- ✓ Integrated admin/customer dual login system (admin@homend.uk / admin123)
 - ✓ Added modern navigation with user dropdown and logout functionality
 - ✓ Protected all customer routes with @login_required decorator
 - ✓ Maintained existing admin system while adding customer authentication
