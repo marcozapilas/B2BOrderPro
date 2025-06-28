@@ -606,17 +606,35 @@ def admin_customer_orders(customer_id):
         
         html = f"""
         <div class="customer-orders">
-            <h6>{customer.company_name} - Order History</h6>
-            <p class="text-muted">{customer.contact_person} ({customer.email})</p>
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h6 class="mb-1">{customer.company_name} - Order History</h6>
+                    <p class="text-muted mb-0">{customer.contact_person} ({customer.email})</p>
+                </div>
+                <div class="d-flex gap-2">
+                    <input type="text" id="customerOrderSearch" class="form-control form-control-sm" placeholder="Search Order ID..." style="width: 200px;">
+                    <button class="btn btn-outline-secondary btn-sm" onclick="clearCustomerOrderSearch()">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            </div>
             
             <div class="table-responsive">
-                <table class="table table-hover">
+                <table class="table table-hover" id="customerOrdersTable">
                     <thead class="table-light">
                         <tr>
-                            <th>Order ID</th>
-                            <th>Date</th>
-                            <th>Items</th>
-                            <th>Total</th>
+                            <th class="sortable-customer-order" data-column="order_id" style="cursor: pointer;">
+                                Order ID <i class="fas fa-sort text-muted"></i>
+                            </th>
+                            <th class="sortable-customer-order" data-column="date" style="cursor: pointer;">
+                                Date <i class="fas fa-sort text-muted"></i>
+                            </th>
+                            <th class="sortable-customer-order" data-column="items" style="cursor: pointer;">
+                                Items <i class="fas fa-sort text-muted"></i>
+                            </th>
+                            <th class="sortable-customer-order" data-column="total" style="cursor: pointer;">
+                                Total <i class="fas fa-sort text-muted"></i>
+                            </th>
                             <th>Status</th>
                         </tr>
                     </thead>

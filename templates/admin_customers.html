@@ -282,6 +282,11 @@
                     if (data.success) {
                         document.getElementById('customerOrdersContent').innerHTML = data.html;
                         new bootstrap.Modal(document.getElementById('customerOrdersModal')).show();
+                        
+                        // Initialize customer order search and sorting after modal opens
+                        setTimeout(() => {
+                            initializeCustomerOrdersFeatures();
+                        }, 100);
                     } else {
                         alert('Error loading customer orders');
                     }
@@ -290,6 +295,112 @@
                     console.error('Error:', error);
                     alert('Error loading customer orders');
                 });
+        }
+
+        let customerOrdersData = [];
+        let customerOrderSortOrder = {};
+
+        function initializeCustomerOrdersFeatures() {
+            const table = document.getElementById('customerOrdersTable');
+            if (table) {
+                const tbody = table.querySelector('tbody');
+                customerOrdersData = Array.from(tbody.querySelectorAll('tr')).map(row => ({
+                    element: row.cloneNode(true),
+                    orderId: row.querySelector('td:first-child strong').textContent.trim(),
+                    date: new Date(row.querySelector('td:nth-child(2)').textContent.trim()),
+                    items: parseInt(row.querySelector('td:nth-child(3)').textContent.replace(' items', '')),
+                    total: parseFloat(row.querySelector('td:nth-child(4)').textContent.replace('£', '').replace(',', ''))
+                }));
+                
+                // Add search functionality
+                const searchInput = document.getElementById('customerOrderSearch');
+                if (searchInput) {
+                    searchInput.addEventListener('input', filterCustomerOrders);
+                }
+                
+                // Add sorting functionality
+                document.querySelectorAll('.sortable-customer-order').forEach(header => {
+                    header.addEventListener('click', () => sortCustomerOrdersTable(header.dataset.column));
+                });
+            }
+        }
+
+        function filterCustomerOrders() {
+            const searchTerm = document.getElementById('customerOrderSearch').value.toLowerCase();
+            const tbody = document.getElementById('customerOrdersTable').querySelector('tbody');
+            
+            // Clear current rows
+            tbody.innerHTML = '';
+            
+            // Filter and display matching orders
+            const filteredOrders = customerOrdersData.filter(order => 
+                order.orderId.toLowerCase().includes(searchTerm)
+            );
+            
+            filteredOrders.forEach(order => {
+                tbody.appendChild(order.element.cloneNode(true));
+            });
+        }
+
+        function clearCustomerOrderSearch() {
+            document.getElementById('customerOrderSearch').value = '';
+            filterCustomerOrders();
+        }
+
+        function sortCustomerOrdersTable(column) {
+            const isAsc = customerOrderSortOrder[column] !== 'asc';
+            customerOrderSortOrder[column] = isAsc ? 'asc' : 'desc';
+            
+            // Update sort icons
+            document.querySelectorAll('.sortable-customer-order i').forEach(icon => {
+                icon.className = 'fas fa-sort text-muted';
+            });
+            
+            const currentHeader = document.querySelector(`[data-column="${column}"] i`);
+            currentHeader.className = `fas fa-sort-${isAsc ? 'up' : 'down'} text-primary`;
+            
+            // Sort the data
+            let sortedOrders = [...customerOrdersData];
+            
+            sortedOrders.sort((a, b) => {
+                let aVal, bVal;
+                
+                switch(column) {
+                    case 'order_id':
+                        aVal = a.orderId;
+                        bVal = b.orderId;
+                        break;
+                    case 'date':
+                        aVal = a.date;
+                        bVal = b.date;
+                        break;
+                    case 'items':
+                        aVal = a.items;
+                        bVal = b.items;
+                        break;
+                    case 'total':
+                        aVal = a.total;
+                        bVal = b.total;
+                        break;
+                    default:
+                        return 0;
+                }
+                
+                if (aVal < bVal) return isAsc ? -1 : 1;
+                if (aVal > bVal) return isAsc ? 1 : -1;
+                return 0;
+            });
+            
+            // Update table
+            const tbody = document.getElementById('customerOrdersTable').querySelector('tbody');
+            tbody.innerHTML = '';
+            
+            sortedOrders.forEach(order => {
+                tbody.appendChild(order.element.cloneNode(true));
+            });
+            
+            // Update original data order
+            customerOrdersData = sortedOrders;
         }
 
         function viewOrderDetailsFromCustomer(orderId) {

@@ -47,19 +47,36 @@
 
         {% if orders %}
             <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Orders List</h5>
+                    <div class="d-flex gap-2">
+                        <input type="text" id="orderSearch" class="form-control" placeholder="Search by Order ID..." style="width: 250px;">
+                        <button class="btn btn-outline-secondary btn-sm" onclick="clearSearch()">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                </div>
                 <div class="card-body">
                     <div class="table-responsive">
-                        <table class="table table-striped">
+                        <table class="table table-striped" id="ordersTable">
                             <thead>
                                 <tr>
-                                    <th>Order ID</th>
+                                    <th class="sortable" data-column="order_id" style="cursor: pointer;">
+                                        Order ID <i class="fas fa-sort text-muted"></i>
+                                    </th>
                                     <th>Customer</th>
                                     <th>Email</th>
                                     <th>Phone</th>
-                                    <th>Total</th>
+                                    <th class="sortable" data-column="total" style="cursor: pointer;">
+                                        Total <i class="fas fa-sort text-muted"></i>
+                                    </th>
                                     <th>Status</th>
-                                    <th>Date</th>
-                                    <th>Items</th>
+                                    <th class="sortable" data-column="date" style="cursor: pointer;">
+                                        Date <i class="fas fa-sort text-muted"></i>
+                                    </th>
+                                    <th class="sortable" data-column="items" style="cursor: pointer;">
+                                        Items <i class="fas fa-sort text-muted"></i>
+                                    </th>
                                     <th>Actions</th>
                                 </tr>
                             </thead>
@@ -132,6 +149,125 @@
     
     <script>
         let currentOrderId = null;
+        let sortOrder = {};
+        let originalOrdersData = [];
+
+        // Store original table data on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            const table = document.getElementById('ordersTable');
+            if (table) {
+                const tbody = table.querySelector('tbody');
+                originalOrdersData = Array.from(tbody.querySelectorAll('tr')).map(row => ({
+                    element: row.cloneNode(true),
+                    orderId: row.querySelector('td:first-child strong').textContent.trim(),
+                    total: parseFloat(row.querySelector('td:nth-child(5)').textContent.replace('£', '').replace(',', '')),
+                    date: new Date(row.querySelector('td:nth-child(7)').textContent.trim()),
+                    items: parseInt(row.querySelector('td:nth-child(8)').textContent.replace(' items', ''))
+                }));
+                
+                // Add search functionality
+                document.getElementById('orderSearch').addEventListener('input', filterOrders);
+                
+                // Add sorting functionality
+                document.querySelectorAll('.sortable').forEach(header => {
+                    header.addEventListener('click', () => sortTable(header.dataset.column));
+                });
+            }
+        });
+
+        function filterOrders() {
+            const searchTerm = document.getElementById('orderSearch').value.toLowerCase();
+            const tbody = document.getElementById('ordersTable').querySelector('tbody');
+            
+            // Clear current rows
+            tbody.innerHTML = '';
+            
+            // Filter and display matching orders
+            const filteredOrders = originalOrdersData.filter(order => 
+                order.orderId.toLowerCase().includes(searchTerm)
+            );
+            
+            filteredOrders.forEach(order => {
+                tbody.appendChild(order.element.cloneNode(true));
+            });
+            
+            // Re-attach click events for new rows
+            attachOrderEvents();
+        }
+
+        function clearSearch() {
+            document.getElementById('orderSearch').value = '';
+            filterOrders();
+        }
+
+        function sortTable(column) {
+            const isAsc = sortOrder[column] !== 'asc';
+            sortOrder[column] = isAsc ? 'asc' : 'desc';
+            
+            // Update sort icons
+            document.querySelectorAll('.sortable i').forEach(icon => {
+                icon.className = 'fas fa-sort text-muted';
+            });
+            
+            const currentHeader = document.querySelector(`[data-column="${column}"] i`);
+            currentHeader.className = `fas fa-sort-${isAsc ? 'up' : 'down'} text-primary`;
+            
+            // Sort the data
+            let sortedOrders = [...originalOrdersData];
+            
+            sortedOrders.sort((a, b) => {
+                let aVal, bVal;
+                
+                switch(column) {
+                    case 'order_id':
+                        aVal = a.orderId;
+                        bVal = b.orderId;
+                        break;
+                    case 'total':
+                        aVal = a.total;
+                        bVal = b.total;
+                        break;
+                    case 'date':
+                        aVal = a.date;
+                        bVal = b.date;
+                        break;
+                    case 'items':
+                        aVal = a.items;
+                        bVal = b.items;
+                        break;
+                    default:
+                        return 0;
+                }
+                
+                if (aVal < bVal) return isAsc ? -1 : 1;
+                if (aVal > bVal) return isAsc ? 1 : -1;
+                return 0;
+            });
+            
+            // Update table
+            const tbody = document.getElementById('ordersTable').querySelector('tbody');
+            tbody.innerHTML = '';
+            
+            sortedOrders.forEach(order => {
+                tbody.appendChild(order.element.cloneNode(true));
+            });
+            
+            // Re-attach click events
+            attachOrderEvents();
+            
+            // Update original data order
+            originalOrdersData = sortedOrders;
+        }
+
+        function attachOrderEvents() {
+            document.querySelectorAll('.order-id-link').forEach(link => {
+                link.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    const orderId = this.querySelector('strong').textContent.trim();
+                    viewOrderDetails(orderId);
+                });
+            });
+        }
 
         function viewOrderDetails(orderId) {
             currentOrderId = orderId;
