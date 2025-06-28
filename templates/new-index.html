@@ -29,6 +29,15 @@
                     <i class="fas fa-shopping-cart me-1"></i>
                     Cart (<span id="cart-count">{{ session.get('cart', {})|length }}</span>)
                 </a>
+                {% if admin_logged_in %}
+                <a class="nav-link" href="{{ url_for('admin_dashboard') }}">
+                    <i class="fas fa-cog me-1"></i>Admin
+                </a>
+                {% else %}
+                <a class="nav-link" href="{{ url_for('admin_login') }}">
+                    <i class="fas fa-key me-1"></i>Admin Login
+                </a>
+                {% endif %}
             </div>
         </div>
     </div>
