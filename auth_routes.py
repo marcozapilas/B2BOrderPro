@@ -4,7 +4,7 @@ Authentication routes for customer login/register system
 from flask import render_template, request, flash, redirect, url_for, session
 from flask_login import login_user, logout_user, login_required, current_user
 from urllib.parse import urlparse
-from models import db, Customer
+from models import db, Customer, Order
 import re
 
 def validate_email(email):
@@ -34,13 +34,6 @@ def register_auth_routes(app):
             # Customer login (including admin)
             customer = Customer.query.filter_by(email=email).first()
             
-            print(f"DEBUG: Login attempt for {email}")
-            print(f"DEBUG: Customer found: {customer is not None}")
-            if customer:
-                print(f"DEBUG: Customer email: {customer.email}")
-                print(f"DEBUG: Is admin: {customer.is_admin}")
-                print(f"DEBUG: Password check result: {customer.check_password(password)}")
-            
             if customer and customer.check_password(password):
                 login_user(customer)
                 next_page = request.args.get('next')
@@ -51,8 +44,7 @@ def register_auth_routes(app):
                         next_page = url_for('customer_dashboard')
                 return redirect(next_page)
             else:
-                print(f"DEBUG: Login failed for {email}")
-                flash('Invalid admin credentials', 'error')
+                flash('Invalid email or password', 'error')
         
         return render_template('auth/login.html')
     
@@ -138,7 +130,7 @@ def register_auth_routes(app):
             return redirect(url_for('admin_dashboard'))
         
         # Get customer's orders
-        orders = current_user.orders.order_by(db.desc('created_at')).all()
+        orders = Order.query.filter_by(customer_id=current_user.id).order_by(Order.created_at.desc()).all()
         
         # Calculate statistics
         total_orders = len(orders)
@@ -169,7 +161,7 @@ def register_auth_routes(app):
             return redirect(url_for('admin_dashboard'))
         
         page = request.args.get('page', 1, type=int)
-        orders = current_user.orders.order_by(db.desc('created_at')).paginate(
+        orders = Order.query.filter_by(customer_id=current_user.id).order_by(Order.created_at.desc()).paginate(
             page=page, per_page=10, error_out=False
         )
         
