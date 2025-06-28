@@ -34,6 +34,13 @@ def register_auth_routes(app):
             # Customer login (including admin)
             customer = Customer.query.filter_by(email=email).first()
             
+            print(f"DEBUG: Login attempt for {email}")
+            print(f"DEBUG: Customer found: {customer is not None}")
+            if customer:
+                print(f"DEBUG: Customer email: {customer.email}")
+                print(f"DEBUG: Is admin: {customer.is_admin}")
+                print(f"DEBUG: Password check result: {customer.check_password(password)}")
+            
             if customer and customer.check_password(password):
                 login_user(customer)
                 next_page = request.args.get('next')
@@ -44,7 +51,8 @@ def register_auth_routes(app):
                         next_page = url_for('customer_dashboard')
                 return redirect(next_page)
             else:
-                flash('Invalid email or password', 'error')
+                print(f"DEBUG: Login failed for {email}")
+                flash('Invalid admin credentials', 'error')
         
         return render_template('auth/login.html')
     
