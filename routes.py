@@ -421,6 +421,234 @@ def admin_orders():
         flash('Error loading orders', 'error')
         return redirect(url_for('admin_dashboard'))
 
+@app.route('/admin/customers')
+@admin_required
+def admin_customers():
+    """View all customers"""
+    try:
+        customers = Customer.query.order_by(Customer.created_at.desc()).all()
+        
+        # Calculate statistics
+        total_customers = len(customers)
+        active_customers = len([c for c in customers if c.is_active])
+        customers_with_orders = len([c for c in customers if c.orders])
+        admin_customers = len([c for c in customers if c.is_admin])
+        
+        return render_template('admin_customers.html', 
+                             customers=customers,
+                             total_customers=total_customers,
+                             active_customers=active_customers,
+                             customers_with_orders=customers_with_orders,
+                             admin_customers=admin_customers)
+    except Exception as e:
+        logging.error(f"Error loading admin customers: {e}")
+        flash('Error loading customers', 'error')
+        return redirect(url_for('admin_dashboard'))
+
+@app.route('/admin/order/<order_id>/details')
+@admin_required
+def admin_order_details(order_id):
+    """Get order details for modal"""
+    try:
+        order = Order.query.filter_by(order_id=order_id).first()
+        if not order:
+            return jsonify({'success': False, 'message': 'Order not found'})
+        
+        html = f"""
+        <div class="order-details">
+            <div class="row mb-3">
+                <div class="col-md-6">
+                    <h6>Order Information</h6>
+                    <p><strong>Order ID:</strong> {order.order_id}</p>
+                    <p><strong>Date:</strong> {order.created_at.strftime('%Y-%m-%d %H:%M')}</p>
+                    <p><strong>Status:</strong> 
+                        <span class="badge bg-{'success' if order.status == 'confirmed' else 'warning'}">{order.status.title()}</span>
+                    </p>
+                    <p><strong>Total:</strong> £{order.total_value:.2f}</p>
+                </div>
+                <div class="col-md-6">
+                    <h6>Customer Information</h6>
+                    <p><strong>Company:</strong> {order.customer.company_name}</p>
+                    <p><strong>Contact:</strong> {order.customer.contact_person}</p>
+                    <p><strong>Email:</strong> {order.customer.email}</p>
+                    <p><strong>Phone:</strong> {order.customer.phone or 'N/A'}</p>
+                </div>
+            </div>
+            
+            {'<div class="mb-3"><h6>Notes</h6><p>' + order.notes + '</p></div>' if order.notes else ''}
+            
+            <h6>Order Items</h6>
+            <div class="table-responsive">
+                <table class="table table-sm">
+                    <thead>
+                        <tr>
+                            <th>Product</th>
+                            <th>SKU</th>
+                            <th>Quantity</th>
+                            <th>Unit Price</th>
+                            <th>Subtotal</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+        """
+        
+        for item in order.order_items:
+            html += f"""
+                        <tr>
+                            <td>{item.product.product_name}</td>
+                            <td>{item.product.sku}</td>
+                            <td>{item.quantity}</td>
+                            <td>£{item.unit_price:.2f}</td>
+                            <td>£{item.subtotal:.2f}</td>
+                        </tr>
+            """
+        
+        html += """
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        """
+        
+        return jsonify({'success': True, 'html': html})
+    except Exception as e:
+        logging.error(f"Error loading order details: {e}")
+        return jsonify({'success': False, 'message': 'Error loading order details'})
+
+@app.route('/admin/customer/<int:customer_id>/details')
+@admin_required
+def admin_customer_details(customer_id):
+    """Get customer details for modal"""
+    try:
+        customer = Customer.query.get(customer_id)
+        if not customer:
+            return jsonify({'success': False, 'message': 'Customer not found'})
+        
+        total_orders = len(customer.orders)
+        total_spent = sum(order.total_value for order in customer.orders)
+        
+        html = f"""
+        <div class="customer-details">
+            <div class="row">
+                <div class="col-md-6">
+                    <h6>Personal Information</h6>
+                    <p><strong>Full Name:</strong> {customer.contact_person}</p>
+                    <p><strong>Email:</strong> {customer.email}</p>
+                    <p><strong>Phone:</strong> {customer.phone or 'Not provided'}</p>
+                    <p><strong>Status:</strong> 
+                        <span class="badge bg-{'success' if customer.is_active else 'danger'}">
+                            {'Active' if customer.is_active else 'Inactive'}
+                        </span>
+                    </p>
+                </div>
+                <div class="col-md-6">
+                    <h6>Company Information</h6>
+                    <p><strong>Company:</strong> {customer.company_name}</p>
+                    <p><strong>Account Type:</strong> 
+                        <span class="badge bg-{'warning' if customer.is_admin else 'primary'}">
+                            {'Administrator' if customer.is_admin else 'B2B Customer'}
+                        </span>
+                    </p>
+                    <p><strong>Member Since:</strong> {customer.created_at.strftime('%B %Y')}</p>
+                </div>
+            </div>
+            
+            <div class="row mt-3">
+                <div class="col-md-12">
+                    <h6>Order Statistics</h6>
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="card bg-primary text-white">
+                                <div class="card-body text-center">
+                                    <h4>{total_orders}</h4>
+                                    <small>Total Orders</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card bg-success text-white">
+                                <div class="card-body text-center">
+                                    <h4>£{total_spent:.2f}</h4>
+                                    <small>Total Spent</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card bg-info text-white">
+                                <div class="card-body text-center">
+                                    <h4>£{(total_spent / total_orders) if total_orders > 0 else 0:.2f}</h4>
+                                    <small>Average Order</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        """
+        
+        return jsonify({'success': True, 'html': html})
+    except Exception as e:
+        logging.error(f"Error loading customer details: {e}")
+        return jsonify({'success': False, 'message': 'Error loading customer details'})
+
+@app.route('/admin/customer/<int:customer_id>/orders')
+@admin_required
+def admin_customer_orders(customer_id):
+    """Get customer orders for modal"""
+    try:
+        customer = Customer.query.get(customer_id)
+        if not customer:
+            return jsonify({'success': False, 'message': 'Customer not found'})
+        
+        orders = customer.orders.order_by(Order.created_at.desc()).all()
+        
+        html = f"""
+        <div class="customer-orders">
+            <h6>{customer.company_name} - Order History</h6>
+            <p class="text-muted">{customer.contact_person} ({customer.email})</p>
+            
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Order ID</th>
+                            <th>Date</th>
+                            <th>Items</th>
+                            <th>Total</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+        """
+        
+        for order in orders:
+            status_color = 'success' if order.status == 'confirmed' else 'warning' if order.status == 'pending' else 'info'
+            html += f"""
+                        <tr>
+                            <td><strong>{order.order_id}</strong></td>
+                            <td>{order.created_at.strftime('%Y-%m-%d %H:%M')}</td>
+                            <td>{len(order.order_items)} items</td>
+                            <td><strong>£{order.total_value:.2f}</strong></td>
+                            <td><span class="badge bg-{status_color}">{order.status.title()}</span></td>
+                        </tr>
+            """
+        
+        if not orders:
+            html += '<tr><td colspan="5" class="text-center text-muted">No orders found</td></tr>'
+        
+        html += """
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        """
+        
+        return jsonify({'success': True, 'html': html})
+    except Exception as e:
+        logging.error(f"Error loading customer orders: {e}")
+        return jsonify({'success': False, 'message': 'Error loading customer orders'})
+
 @app.route('/admin/delete-upload/<int:upload_id>', methods=['DELETE'])
 @admin_required
 def delete_upload(upload_id):
