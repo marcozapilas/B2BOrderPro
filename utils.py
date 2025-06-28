@@ -387,3 +387,56 @@ def save_order(customer_info, cart_data):
         db.session.rollback()
         logging.error(f"Error saving order: {e}")
         raise
+
+def save_order_for_user(user, notes, cart_data):
+    """Save order to database using authenticated user"""
+    try:
+        # Generate order ID
+        order_id = datetime.now().strftime('%Y%m%d_%H%M%S')
+        
+        # Calculate total and create order items
+        total_value = 0
+        order_items_data = []
+        
+        for sku, quantity in cart_data.items():
+            product = Product.query.filter_by(sku=sku).first()
+            if product:
+                subtotal = product.suggested_selling_price * quantity
+                order_items_data.append({
+                    'product': product,
+                    'quantity': quantity,
+                    'unit_price': product.suggested_selling_price,
+                    'subtotal': subtotal
+                })
+                total_value += subtotal
+        
+        # Create order
+        order = Order(
+            order_id=order_id,
+            customer_id=user.id,
+            total_value=total_value,
+            notes=notes,
+            status='pending'
+        )
+        db.session.add(order)
+        db.session.flush()  # Get order ID
+        
+        # Create order items
+        for item_data in order_items_data:
+            order_item = OrderItem(
+                order_id=order.id,
+                product_id=item_data['product'].id,
+                quantity=item_data['quantity'],
+                unit_price=item_data['unit_price'],
+                subtotal=item_data['subtotal']
+            )
+            db.session.add(order_item)
+        
+        db.session.commit()
+        logging.info(f"Order {order_id} saved successfully for user {user.email}")
+        return order_id
+        
+    except Exception as e:
+        db.session.rollback()
+        logging.error(f"Error saving order for user: {e}")
+        raise

@@ -7,7 +7,7 @@ from flask import render_template, request, session, redirect, url_for, flash, j
 from flask_login import login_required, current_user
 from werkzeug.utils import secure_filename
 from app import app
-from utils import load_products, process_excel_file, calculate_cart_total, save_order
+from utils import load_products, process_excel_file, calculate_cart_total, save_order, save_order_for_user
 from karaca_image_scraper import scrape_images_for_all_products, get_image_scraping_status
 from admin_auth import admin_required, is_admin_logged_in, admin_login_route, admin_logout_route
 import tempfile
@@ -232,6 +232,7 @@ def checkout():
         return redirect(url_for('cart'))
 
 @app.route('/submit_order', methods=['POST'])
+@login_required
 def submit_order():
     """Process order submission"""
     try:
@@ -239,24 +240,11 @@ def submit_order():
             flash('Your cart is empty', 'warning')
             return redirect(url_for('index'))
         
-        # Get customer information
-        customer_info = {
-            'company_name': request.form.get('company_name'),
-            'contact_person': request.form.get('contact_person'),
-            'email': request.form.get('email'),
-            'phone': request.form.get('phone', ''),
-            'notes': request.form.get('notes', '')
-        }
+        # Get order notes
+        notes = request.form.get('notes', '')
         
-        # Validate required fields
-        required_fields = ['company_name', 'contact_person', 'email']
-        for field in required_fields:
-            if not customer_info[field]:
-                flash(f'{field.replace("_", " ").title()} is required', 'error')
-                return redirect(url_for('checkout'))
-        
-        # Generate order
-        order_id = save_order(customer_info, session['cart'])
+        # Generate order with current user info
+        order_id = save_order_for_user(current_user, notes, session['cart'])
         
         # Clear cart
         session['cart'] = {}
