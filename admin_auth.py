@@ -7,7 +7,7 @@ from functools import wraps
 from flask import session, request, redirect, url_for, flash, render_template
 
 # Simple admin credentials (in production, use proper authentication)
-ADMIN_USERNAME = "admin"
+ADMIN_USERNAME = "admin@homend.uk"
 ADMIN_PASSWORD_HASH = hashlib.sha256("admin123".encode()).hexdigest()
 
 def check_admin_credentials(username, password):
