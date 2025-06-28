@@ -86,7 +86,7 @@ def index():
         # Get cart count
         cart_count = sum(session.get('cart', {}).values())
         
-        return render_template('index.html', 
+        return render_template('new-index.html', 
                              products=products, 
                              pagination=pagination,
                              categories=categories,
@@ -104,7 +104,7 @@ def index():
         # Fallback to simple product display
         products = Product.query.limit(30).all()
         cart_count = sum(session.get('cart', {}).values())
-        return render_template('index.html', 
+        return render_template('new-index.html', 
                              products=products, 
                              pagination=None,
                              categories=[], 
@@ -126,8 +126,7 @@ def add_to_cart():
         quantity = int(request.form.get('quantity', 1))
         
         if not sku or quantity <= 0:
-            flash('Invalid product or quantity', 'error')
-            return redirect(url_for('index'))
+            return jsonify({'success': False, 'message': 'Invalid product or quantity'})
         
         # Initialize cart if not exists
         if 'cart' not in session:
@@ -140,13 +139,17 @@ def add_to_cart():
             session['cart'][sku] = quantity
         
         session.modified = True
-        flash(f'Added {quantity} item(s) to cart', 'success')
+        cart_count = sum(session['cart'].values())
+        
+        return jsonify({
+            'success': True, 
+            'message': f'Added {quantity} item(s) to cart',
+            'cart_count': cart_count
+        })
         
     except Exception as e:
         logging.error(f"Error adding to cart: {e}")
-        flash('Error adding product to cart', 'error')
-    
-    return redirect(url_for('index'))
+        return jsonify({'success': False, 'message': 'Error adding product to cart'})
 
 @app.route('/cart')
 def cart():

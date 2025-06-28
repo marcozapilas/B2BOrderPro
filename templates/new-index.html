@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Homend B2B Catalog</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/new-style.css') }}">
+</head>
+<body>
+
+<!-- Navigation -->
+<nav class="navbar navbar-expand-lg">
+    <div class="main-container">
+        <div class="d-flex justify-content-between align-items-center w-100">
+            <a class="navbar-brand" href="{{ url_for('index') }}">
+                <i class="fas fa-home me-2"></i>Homend B2B
+            </a>
+            
+            <div class="navbar-nav">
+                <a class="nav-link" href="{{ url_for('cart') }}">
+                    <i class="fas fa-shopping-cart me-1"></i>
+                    Cart (<span id="cart-count">{{ session.get('cart', {})|length }}</span>)
+                </a>
+            </div>
+        </div>
+    </div>
+</nav>
+
+<!-- Hero Section -->
+<section class="hero-section">
+    <div class="main-container">
+        <div class="hero-content text-center">
+            <h1 class="text-gradient">Professional Product Catalog</h1>
+            <p>Discover our premium Karaca UK collection with competitive wholesale pricing</p>
+        </div>
+    </div>
+</section>
+
+<!-- Filters -->
+<div class="main-container">
+    <div class="filter-section">
+        <form method="GET" action="{{ url_for('index') }}">
+            <div class="row g-3 align-items-end">
+                <!-- Search -->
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold">Search Products</label>
+                    <input type="text" class="form-control" name="search" value="{{ current_search }}" placeholder="Enter product name or SKU">
+                </div>
+                
+                <!-- Category -->
+                <div class="col-md-2">
+                    <label class="form-label fw-semibold">Category</label>
+                    <select class="form-select" name="category">
+                        <option value="">All Categories</option>
+                        {% for category in categories %}
+                        <option value="{{ category }}" {% if current_category == category %}selected{% endif %}>
+                            {{ category }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <!-- Sheet -->
+                <div class="col-md-2">
+                    <label class="form-label fw-semibold">Type</label>
+                    <select class="form-select" name="sheet">
+                        <option value="">All Types</option>
+                        <option value="General Products" {% if current_sheet == 'General Products' %}selected{% endif %}>General</option>
+                        <option value="Textiles" {% if current_sheet == 'Textiles' %}selected{% endif %}>Textiles</option>
+                    </select>
+                </div>
+                
+                <!-- Sort -->
+                <div class="col-md-2">
+                    <label class="form-label fw-semibold">Sort By</label>
+                    <select class="form-select" name="sort">
+                        <option value="name_asc" {% if current_sort == 'name_asc' %}selected{% endif %}>Name A-Z</option>
+                        <option value="name_desc" {% if current_sort == 'name_desc' %}selected{% endif %}>Name Z-A</option>
+                        <option value="price_asc" {% if current_sort == 'price_asc' %}selected{% endif %}>Price Low-High</option>
+                        <option value="price_desc" {% if current_sort == 'price_desc' %}selected{% endif %}>Price High-Low</option>
+                        <option value="markup_asc" {% if current_sort == 'markup_asc' %}selected{% endif %}>Markup Low-High</option>
+                        <option value="markup_desc" {% if current_sort == 'markup_desc' %}selected{% endif %}>Markup High-Low</option>
+                    </select>
+                </div>
+                
+                <!-- Per Page -->
+                <div class="col-md-2">
+                    <label class="form-label fw-semibold">Per Page</label>
+                    <select class="form-select" name="per_page" onchange="this.form.submit()">
+                        <option value="20" {% if current_per_page == 20 %}selected{% endif %}>20</option>
+                        <option value="30" {% if current_per_page == 30 %}selected{% endif %}>30</option>
+                        <option value="40" {% if current_per_page == 40 %}selected{% endif %}>40</option>
+                        <option value="50" {% if current_per_page == 50 %}selected{% endif %}>50</option>
+                    </select>
+                </div>
+                
+                <!-- Submit -->
+                <div class="col-md-1">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="fas fa-search"></i>
+                    </button>
+                </div>
+            </div>
+            <input type="hidden" name="page" value="1">
+        </form>
+    </div>
+</div>
+
+<!-- Products -->
+<div class="main-container">
+    {% if products %}
+    <div class="products-grid">
+        {% for product in products %}
+        <div class="product-card" onclick="window.open('{{ product.product_link }}', '_blank')">
+            <!-- Product Image -->
+            <div class="product-image-wrapper">
+                <img src="{{ product.image_url or '/static/no-image.svg' }}" 
+                     class="product-image" 
+                     alt="{{ product.product_name }}"
+                     loading="lazy"
+                     onerror="this.src='/static/no-image.svg';">
+                
+                {% if product.is_best_seller %}
+                <div class="best-seller-badge">
+                    <i class="fas fa-star me-1"></i>Best Seller
+                </div>
+                {% endif %}
+            </div>
+            
+            <!-- Product Info -->
+            <div class="product-info">
+                <h3 class="product-title">{{ product.product_name }}</h3>
+                <div class="product-sku">SKU: {{ product.sku }}</div>
+                
+                <!-- Price Grid -->
+                <div class="price-grid">
+                    <div class="price-item selling">
+                        <span class="price-label">Selling</span>
+                        <span class="price-value">£{{ "%.0f"|format(product.suggested_selling_price) }}</span>
+                    </div>
+                    <div class="price-item buying">
+                        <span class="price-label">Buy</span>
+                        <span class="price-value">£{{ "%.0f"|format(product.purchase_price or 0) }}</span>
+                    </div>
+                    <div class="price-item markup">
+                        <span class="price-label">Markup</span>
+                        <span class="price-value">{{ "%.0f"|format(product.markup_percentage or 0) }}%</span>
+                    </div>
+                </div>
+                
+                <!-- Add to Cart -->
+                <form action="{{ url_for('add_to_cart') }}" method="post" class="add-to-cart-form" onclick="event.stopPropagation();">
+                    <input type="hidden" name="product_name" value="{{ product.product_name }}">
+                    <input type="hidden" name="sku" value="{{ product.sku }}">
+                    <input type="hidden" name="price" value="{{ product.suggested_selling_price }}">
+                    
+                    <input type="number" name="quantity" value="1" min="1" max="100" class="quantity-input">
+                    <button type="submit" class="add-cart-btn">
+                        <i class="fas fa-plus me-1"></i>Add to Cart
+                    </button>
+                </form>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    
+    <!-- Pagination -->
+    {% if pagination.pages > 1 %}
+    <nav aria-label="Product pagination">
+        <ul class="pagination">
+            {% if pagination.has_prev %}
+            <li class="page-item">
+                <a class="page-link" href="{{ url_for('index', page=pagination.prev_num, search=current_search, category=current_category, sheet=current_sheet, sort=current_sort, per_page=current_per_page) }}">
+                    <i class="fas fa-chevron-left"></i>
+                </a>
+            </li>
+            {% endif %}
+            
+            {% for page_num in pagination.iter_pages() %}
+                {% if page_num %}
+                    {% if page_num != pagination.page %}
+                    <li class="page-item">
+                        <a class="page-link" href="{{ url_for('index', page=page_num, search=current_search, category=current_category, sheet=current_sheet, sort=current_sort, per_page=current_per_page) }}">
+                            {{ page_num }}
+                        </a>
+                    </li>
+                    {% else %}
+                    <li class="page-item active">
+                        <span class="page-link">{{ page_num }}</span>
+                    </li>
+                    {% endif %}
+                {% else %}
+                <li class="page-item disabled">
+                    <span class="page-link">…</span>
+                </li>
+                {% endif %}
+            {% endfor %}
+            
+            {% if pagination.has_next %}
+            <li class="page-item">
+                <a class="page-link" href="{{ url_for('index', page=pagination.next_num, search=current_search, category=current_category, sheet=current_sheet, sort=current_sort, per_page=current_per_page) }}">
+                    <i class="fas fa-chevron-right"></i>
+                </a>
+            </li>
+            {% endif %}
+        </ul>
+    </nav>
+    {% endif %}
+    
+    {% else %}
+    <div class="text-center py-5">
+        <i class="fas fa-search fa-3x text-muted mb-3"></i>
+        <h3 class="text-muted">No products found</h3>
+        <p class="text-muted">Try adjusting your search criteria</p>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+<!-- Cart Update Script -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Update cart count after form submission
+    const forms = document.querySelectorAll('.add-to-cart-form');
+    forms.forEach(form => {
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const button = form.querySelector('.add-cart-btn');
+            const originalText = button.innerHTML;
+            button.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Adding...';
+            button.disabled = true;
+            
+            fetch(form.action, {
+                method: 'POST',
+                body: new FormData(form)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    document.getElementById('cart-count').textContent = data.cart_count;
+                    button.innerHTML = '<i class="fas fa-check me-1"></i>Added!';
+                    button.classList.add('btn-success');
+                    
+                    setTimeout(() => {
+                        button.innerHTML = originalText;
+                        button.classList.remove('btn-success');
+                        button.disabled = false;
+                    }, 1500);
+                } else {
+                    button.innerHTML = '<i class="fas fa-times me-1"></i>Error';
+                    button.classList.add('btn-danger');
+                    
+                    setTimeout(() => {
+                        button.innerHTML = originalText;
+                        button.classList.remove('btn-danger');
+                        button.disabled = false;
+                    }, 2000);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                button.innerHTML = originalText;
+                button.disabled = false;
+            });
+        });
+    });
+});
+</script>
+
+</body>
+</html>
