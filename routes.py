@@ -431,7 +431,7 @@ def admin_customers():
         # Calculate statistics
         total_customers = len(customers)
         active_customers = len([c for c in customers if c.is_active])
-        customers_with_orders = len([c for c in customers if c.orders])
+        customers_with_orders = len([c for c in customers if Order.query.filter_by(customer_id=c.id).count() > 0])
         admin_customers = len([c for c in customers if c.is_admin])
         
         return render_template('admin_customers.html', 
@@ -524,8 +524,9 @@ def admin_customer_details(customer_id):
         if not customer:
             return jsonify({'success': False, 'message': 'Customer not found'})
         
-        total_orders = len(customer.orders)
-        total_spent = sum(order.total_value for order in customer.orders)
+        customer_orders = Order.query.filter_by(customer_id=customer.id).all()
+        total_orders = len(customer_orders)
+        total_spent = sum(order.total_value for order in customer_orders)
         
         html = f"""
         <div class="customer-details">
@@ -601,7 +602,7 @@ def admin_customer_orders(customer_id):
         if not customer:
             return jsonify({'success': False, 'message': 'Customer not found'})
         
-        orders = customer.orders.order_by(Order.created_at.desc()).all()
+        orders = Order.query.filter_by(customer_id=customer.id).order_by(Order.created_at.desc()).all()
         
         html = f"""
         <div class="customer-orders">
