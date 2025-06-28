@@ -153,11 +153,11 @@
                 <div class="price-grid">
                     <div class="price-item selling">
                         <span class="price-label">Selling</span>
-                        <span class="price-value">£{{ "%.0f"|format(product.suggested_selling_price) }}</span>
+                        <span class="price-value">£{{ "%.2f"|format(product.suggested_selling_price) }}</span>
                     </div>
                     <div class="price-item buying">
                         <span class="price-label">Buy</span>
-                        <span class="price-value">£{{ "%.0f"|format(product.purchase_price or 0) }}</span>
+                        <span class="price-value">£{{ "%.2f"|format(product.purchase_price or 0) }}</span>
                     </div>
                     <div class="price-item markup">
                         <span class="price-label">Markup</span>
