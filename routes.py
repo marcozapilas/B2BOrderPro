@@ -627,7 +627,11 @@ def admin_customer_orders(customer_id):
             status_color = 'success' if order.status == 'confirmed' else 'warning' if order.status == 'pending' else 'info'
             html += f"""
                         <tr>
-                            <td><strong>{order.order_id}</strong></td>
+                            <td>
+                                <a href="javascript:void(0)" onclick="viewOrderDetailsFromCustomer('{order.order_id}')" class="order-id-link">
+                                    <strong>{order.order_id}</strong>
+                                </a>
+                            </td>
                             <td>{order.created_at.strftime('%Y-%m-%d %H:%M')}</td>
                             <td>{len(order.order_items)} items</td>
                             <td><strong>£{order.total_value:.2f}</strong></td>
