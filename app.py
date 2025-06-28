@@ -2,6 +2,7 @@ import os
 import logging
 from flask import Flask, session
 from werkzeug.middleware.proxy_fix import ProxyFix
+from flask_login import LoginManager
 from models import db
 
 # Configure logging
@@ -27,12 +28,28 @@ app.config['UPLOAD_FOLDER'] = 'data'
 # Initialize database
 db.init_app(app)
 
+# Initialize Flask-Login
+login_manager = LoginManager()
+login_manager.init_app(app)
+login_manager.login_view = 'login'
+login_manager.login_message = 'Please log in to access this page.'
+login_manager.login_message_category = 'warning'
+
+@login_manager.user_loader
+def load_user(user_id):
+    from models import Customer
+    return Customer.query.get(int(user_id))
+
 # Create tables
 with app.app_context():
     db.create_all()
 
 # Import routes after app creation to avoid circular imports
 from routes import *
+from auth_routes import register_auth_routes
+
+# Register authentication routes
+register_auth_routes(app)
 
 # Initialize session cart if not exists
 @app.before_request

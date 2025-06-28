@@ -1,6 +1,8 @@
 from flask_sqlalchemy import SQLAlchemy
 from datetime import datetime
 import json
+from flask_login import UserMixin
+from werkzeug.security import generate_password_hash, check_password_hash
 
 db = SQLAlchemy()
 
@@ -43,20 +45,35 @@ class Product(db.Model):
             'updated_at': self.updated_at.isoformat() if self.updated_at else None
         }
 
-class Customer(db.Model):
-    """Customer model for storing B2B customer information"""
+class Customer(UserMixin, db.Model):
+    """Customer model for storing B2B customer information with authentication"""
     __tablename__ = 'customers'
     
     id = db.Column(db.Integer, primary_key=True)
     company_name = db.Column(db.String(255), nullable=False)
     contact_person = db.Column(db.String(255), nullable=False)
-    email = db.Column(db.String(255), nullable=False, index=True)
+    email = db.Column(db.String(255), nullable=False, unique=True, index=True)
     phone = db.Column(db.String(50))
+    password_hash = db.Column(db.String(256), nullable=False)
+    is_admin = db.Column(db.Boolean, default=False, nullable=False)
+    is_active = db.Column(db.Boolean, default=True, nullable=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     
     # Relationship
     orders = db.relationship('Order', backref='customer', lazy=True)
+    
+    def set_password(self, password):
+        """Set password hash"""
+        self.password_hash = generate_password_hash(password)
+    
+    def check_password(self, password):
+        """Check password against hash"""
+        return check_password_hash(self.password_hash, password)
+    
+    def get_id(self):
+        """Return user ID as string for Flask-Login"""
+        return str(self.id)
     
     def __repr__(self):
         return f'<Customer {self.company_name}: {self.contact_person}>'

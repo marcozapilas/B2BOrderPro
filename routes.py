@@ -4,6 +4,7 @@ import json
 import logging
 from datetime import datetime
 from flask import render_template, request, session, redirect, url_for, flash, jsonify, send_file
+from flask_login import login_required, current_user
 from werkzeug.utils import secure_filename
 from app import app
 from utils import load_products, process_excel_file, calculate_cart_total, save_order
@@ -22,6 +23,7 @@ def allowed_file(filename):
     return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
 
 @app.route('/')
+@login_required
 def index():
     """Main product catalog page with pagination"""
     try:
@@ -119,6 +121,7 @@ def index():
                              admin_logged_in=is_admin_logged_in())
 
 @app.route('/add_to_cart', methods=['POST'])
+@login_required
 def add_to_cart():
     """Add product to cart"""
     try:
@@ -152,6 +155,7 @@ def add_to_cart():
         return jsonify({'success': False, 'message': 'Error adding product to cart'})
 
 @app.route('/cart')
+@login_required
 def cart():
     """Display cart contents"""
     try:
@@ -209,6 +213,7 @@ def update_cart():
     return redirect(url_for('cart'))
 
 @app.route('/checkout')
+@login_required
 def checkout():
     """Display checkout form"""
     if not session.get('cart'):

@@ -1,0 +1,187 @@
+"""
+Authentication routes for customer login/register system
+"""
+from flask import render_template, request, flash, redirect, url_for, session
+from flask_login import login_user, logout_user, login_required, current_user
+from urllib.parse import urlparse
+from models import db, Customer
+import re
+
+def validate_email(email):
+    """Simple email validation"""
+    pattern = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
+    return re.match(pattern, email) is not None
+
+def register_auth_routes(app):
+    """Register authentication routes"""
+    
+    @app.route('/login', methods=['GET', 'POST'])
+    def login():
+        """Customer login page"""
+        if current_user.is_authenticated:
+            if current_user.is_admin:
+                return redirect(url_for('admin_dashboard'))
+            return redirect(url_for('customer_dashboard'))
+        
+        if request.method == 'POST':
+            email = request.form.get('email', '').strip()
+            password = request.form.get('password', '')
+            
+            if not email or not password:
+                flash('Email and password are required', 'error')
+                return render_template('auth/login.html')
+            
+            # Check for admin credentials (backward compatibility)
+            if email == 'admin@homend.com' and password == 'admin123':
+                # Find or create admin user
+                admin_user = Customer.query.filter_by(email=email).first()
+                if not admin_user:
+                    admin_user = Customer(
+                        company_name='Homend Admin',
+                        contact_person='Admin User',
+                        email=email,
+                        phone='',
+                        is_admin=True
+                    )
+                    admin_user.set_password(password)
+                    db.session.add(admin_user)
+                    db.session.commit()
+                
+                login_user(admin_user)
+                return redirect(url_for('admin_dashboard'))
+            
+            # Regular customer login
+            customer = Customer.query.filter_by(email=email).first()
+            
+            if customer and customer.check_password(password):
+                login_user(customer)
+                next_page = request.args.get('next')
+                if not next_page or urlparse(next_page).netloc != '':
+                    if customer.is_admin:
+                        next_page = url_for('admin_dashboard')
+                    else:
+                        next_page = url_for('customer_dashboard')
+                return redirect(next_page)
+            else:
+                flash('Invalid email or password', 'error')
+        
+        return render_template('auth/login.html')
+    
+    @app.route('/register', methods=['GET', 'POST'])
+    def register():
+        """Customer registration page"""
+        if current_user.is_authenticated:
+            return redirect(url_for('customer_dashboard'))
+        
+        if request.method == 'POST':
+            # Get form data
+            company_name = request.form.get('company_name', '').strip()
+            contact_person = request.form.get('contact_person', '').strip()
+            email = request.form.get('email', '').strip().lower()
+            phone = request.form.get('phone', '').strip()
+            password = request.form.get('password', '')
+            confirm_password = request.form.get('confirm_password', '')
+            
+            # Validation
+            errors = []
+            
+            if not company_name:
+                errors.append('Company name is required')
+            if not contact_person:
+                errors.append('Contact person is required')
+            if not email:
+                errors.append('Email is required')
+            elif not validate_email(email):
+                errors.append('Invalid email format')
+            if not password:
+                errors.append('Password is required')
+            elif len(password) < 6:
+                errors.append('Password must be at least 6 characters')
+            if password != confirm_password:
+                errors.append('Passwords do not match')
+            
+            # Check if email already exists
+            if email and Customer.query.filter_by(email=email).first():
+                errors.append('Email already registered')
+            
+            if errors:
+                for error in errors:
+                    flash(error, 'error')
+                return render_template('auth/register.html')
+            
+            # Create new customer
+            try:
+                customer = Customer(
+                    company_name=company_name,
+                    contact_person=contact_person,
+                    email=email,
+                    phone=phone,
+                    is_admin=False
+                )
+                customer.set_password(password)
+                
+                db.session.add(customer)
+                db.session.commit()
+                
+                flash('Registration successful! Please log in.', 'success')
+                return redirect(url_for('login'))
+                
+            except Exception as e:
+                db.session.rollback()
+                flash('Registration failed. Please try again.', 'error')
+                return render_template('auth/register.html')
+        
+        return render_template('auth/register.html')
+    
+    @app.route('/logout')
+    @login_required
+    def logout():
+        """Logout user"""
+        logout_user()
+        flash('You have been logged out.', 'info')
+        return redirect(url_for('login'))
+    
+    @app.route('/customer/dashboard')
+    @login_required
+    def customer_dashboard():
+        """Customer personal dashboard"""
+        if current_user.is_admin:
+            return redirect(url_for('admin_dashboard'))
+        
+        # Get customer's orders
+        orders = current_user.orders.order_by(db.desc('created_at')).all()
+        
+        # Calculate statistics
+        total_orders = len(orders)
+        total_spent = sum(order.total_value for order in orders)
+        pending_orders = len([o for o in orders if o.status == 'pending'])
+        
+        return render_template('customer/dashboard.html',
+                             customer=current_user,
+                             orders=orders,
+                             total_orders=total_orders,
+                             total_spent=total_spent,
+                             pending_orders=pending_orders)
+    
+    @app.route('/customer/profile')
+    @login_required
+    def customer_profile():
+        """Customer profile page"""
+        if current_user.is_admin:
+            return redirect(url_for('admin_dashboard'))
+        
+        return render_template('customer/profile.html', customer=current_user)
+    
+    @app.route('/customer/orders')
+    @login_required
+    def customer_orders():
+        """Customer orders page"""
+        if current_user.is_admin:
+            return redirect(url_for('admin_dashboard'))
+        
+        page = request.args.get('page', 1, type=int)
+        orders = current_user.orders.order_by(db.desc('created_at')).paginate(
+            page=page, per_page=10, error_out=False
+        )
+        
+        return render_template('customer/orders.html', orders=orders)
