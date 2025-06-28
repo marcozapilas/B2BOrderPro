@@ -703,19 +703,21 @@ def export_order_to_excel(order_id):
             items_df.to_excel(writer, sheet_name='Order Items', index=False)
             
             # Format the worksheets
+            from openpyxl.styles import Font
             workbook = writer.book
+            bold_font = Font(bold=True)
             
             # Format Order Summary sheet
             summary_ws = workbook['Order Summary']
             for row in summary_ws.iter_rows():
                 for cell in row:
                     if cell.value and 'Information' in str(cell.value):
-                        cell.font = workbook.create_font(bold=True)
+                        cell.font = bold_font
             
             # Format Order Items sheet
             items_ws = workbook['Order Items']
             for cell in items_ws[1]:  # Header row
-                cell.font = workbook.create_font(bold=True)
+                cell.font = bold_font
                 
             # Auto-adjust column widths
             for ws in [summary_ws, items_ws]:
