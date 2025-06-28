@@ -426,7 +426,7 @@ def admin_orders():
 def admin_customers():
     """View all customers"""
     try:
-        customers = Customer.query.order_by(Customer.created_at.desc()).all()
+        customers = Customer.query.order_by(Customer.created_at.desc().nulls_last()).all()
         
         # Calculate statistics
         total_customers = len(customers)
@@ -549,7 +549,7 @@ def admin_customer_details(customer_id):
                             {'Administrator' if customer.is_admin else 'B2B Customer'}
                         </span>
                     </p>
-                    <p><strong>Member Since:</strong> {customer.created_at.strftime('%B %Y')}</p>
+                    <p><strong>Member Since:</strong> {customer.created_at.strftime('%B %Y') if customer.created_at else 'Unknown'}</p>
                 </div>
             </div>
             
