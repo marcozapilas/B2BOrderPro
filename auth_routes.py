@@ -31,26 +31,7 @@ def register_auth_routes(app):
                 flash('Email and password are required', 'error')
                 return render_template('auth/login.html')
             
-            # Check for admin credentials (backward compatibility)
-            if email == 'admin@homend.uk' and password == 'admin123':
-                # Find or create admin user
-                admin_user = Customer.query.filter_by(email=email).first()
-                if not admin_user:
-                    admin_user = Customer(
-                        company_name='Homend Admin',
-                        contact_person='Admin User',
-                        email=email,
-                        phone='',
-                        is_admin=True
-                    )
-                    admin_user.set_password(password)
-                    db.session.add(admin_user)
-                    db.session.commit()
-                
-                login_user(admin_user)
-                return redirect(url_for('admin_dashboard'))
-            
-            # Regular customer login
+            # Customer login (including admin)
             customer = Customer.query.filter_by(email=email).first()
             
             if customer and customer.check_password(password):
