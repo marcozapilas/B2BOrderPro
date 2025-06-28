@@ -97,112 +97,58 @@
         </div>
     </div>
 
-    <!-- Clean Product Grid -->
-    <div class="row">
+    <!-- Optimized Product Grid -->
+    <div class="products-grid">
         {% if products %}
             {% for product in products %}
-            <div class="col-12 col-md-6 col-lg-3">
-                <!-- Desktop Card -->
-                <div class="desktop-card show-desktop" onclick="window.open('{{ product.product_link }}', '_blank')">
-                    <div style="position: relative;">
-                        <img src="{{ product.image_url or '/static/no-image.svg' }}" 
-                             alt="{{ product.product_name }}" 
-                             class="desktop-image"
-                             loading="lazy" 
-                             onerror="this.src='/static/no-image.svg';">
-                        
-                        {% if product.is_best_seller %}
-                        <div class="best-seller-desktop">
-                            <i class="fas fa-star"></i> Best Seller
-                        </div>
-                        {% endif %}
-                    </div>
+            <div class="product-card" onclick="window.open('{{ product.product_link }}', '_blank')">
+                <div class="product-image-container">
+                    <img src="{{ product.image_url or '/static/no-image.svg' }}" 
+                         alt="{{ product.product_name }}" 
+                         class="product-image"
+                         loading="lazy" 
+                         onerror="this.src='/static/no-image.svg';">
                     
-                    <div class="desktop-content">
-                        <h6 class="desktop-title">{{ product.product_name }}</h6>
-                        <p class="desktop-sku">SKU: {{ product.sku }}</p>
-                        
-                        <div class="desktop-pricing">
-                            <div class="desktop-price-item">
-                                <span class="desktop-price-label">Selling Price</span>
-                                <span class="desktop-price-value">£{{ "%.0f"|format(product.suggested_selling_price) }}</span>
-                            </div>
-                            <div class="desktop-price-item">
-                                <span class="desktop-price-label">Buy</span>
-                                <span class="desktop-price-value">£{{ "%.0f"|format(product.purchase_price or 0) }}</span>
-                            </div>
-                            <div class="desktop-price-item">
-                                <span class="desktop-price-label">Markup</span>
-                                <span class="desktop-price-value">{{ "%.0f"|format(product.markup_percentage or 0) }}%</span>
-                            </div>
-                        </div>
-                        
-                        <div onclick="event.stopPropagation();">
-                            <form action="{{ url_for('add_to_cart') }}" method="post" class="desktop-cart-form">
-                                <input type="hidden" name="product_name" value="{{ product.product_name }}">
-                                <input type="hidden" name="product_price" value="{{ product.suggested_selling_price }}">
-                                <input type="hidden" name="sku" value="{{ product.sku }}">
-                                
-                                <input type="number" class="desktop-quantity" name="quantity" 
-                                       value="1" min="1" max="999">
-                                <button type="submit" class="desktop-add-btn">
-                                    <i class="fas fa-plus"></i> Add
-                                </button>
-                            </form>
-                        </div>
+                    {% if product.is_best_seller %}
+                    <div class="best-seller-badge">
+                        <i class="fas fa-star"></i> Best Seller
                     </div>
+                    {% endif %}
                 </div>
-
-                <!-- Mobile Card -->
-                <div class="mobile-card show-mobile" onclick="window.open('{{ product.product_link }}', '_blank')">
-                    <div class="mobile-image-container">
-                        <img src="{{ product.image_url or '/static/no-image.svg' }}" 
-                             alt="{{ product.product_name }}" 
-                             class="mobile-image"
-                             loading="lazy" 
-                             onerror="this.src='/static/no-image.svg';">
-                        
-                        {% if product.is_best_seller %}
-                        <div class="best-seller-mobile">
-                            <i class="fas fa-star"></i> Best
-                        </div>
-                        {% endif %}
+                
+                <div class="product-content">
+                    <div>
+                        <h6 class="product-title">{{ product.product_name }}</h6>
+                        <p class="product-sku">SKU: {{ product.sku }}</p>
                     </div>
                     
-                    <div class="mobile-content">
-                        <div>
-                            <h6 class="mobile-title">{{ product.product_name }}</h6>
-                            <p class="mobile-sku">SKU: {{ product.sku }}</p>
+                    <div class="product-pricing">
+                        <div class="price-item">
+                            <span class="price-label">Selling Price</span>
+                            <span class="price-value">£{{ "%.0f"|format(product.suggested_selling_price) }}</span>
                         </div>
-                        
-                        <div class="mobile-pricing">
-                            <div class="mobile-price-item">
-                                <div class="mobile-price-label">Sell</div>
-                                <div class="mobile-price-value">£{{ "%.0f"|format(product.suggested_selling_price) }}</div>
-                            </div>
-                            <div class="mobile-price-item">
-                                <div class="mobile-price-label">Buy</div>
-                                <div class="mobile-price-value">£{{ "%.0f"|format(product.purchase_price or 0) }}</div>
-                            </div>
-                            <div class="mobile-price-item">
-                                <div class="mobile-price-label">Markup</div>
-                                <div class="mobile-price-value">{{ "%.0f"|format(product.markup_percentage or 0) }}%</div>
-                            </div>
+                        <div class="price-item">
+                            <span class="price-label">Buy</span>
+                            <span class="price-value">£{{ "%.0f"|format(product.purchase_price or 0) }}</span>
                         </div>
-                        
-                        <div onclick="event.stopPropagation();">
-                            <form action="{{ url_for('add_to_cart') }}" method="post" class="mobile-cart-form">
-                                <input type="hidden" name="product_name" value="{{ product.product_name }}">
-                                <input type="hidden" name="product_price" value="{{ product.suggested_selling_price }}">
-                                <input type="hidden" name="sku" value="{{ product.sku }}">
-                                
-                                <input type="number" class="mobile-quantity" name="quantity" 
-                                       value="1" min="1" max="999">
-                                <button type="submit" class="mobile-add-btn">
-                                    <i class="fas fa-plus"></i> Add
-                                </button>
-                            </form>
+                        <div class="price-item">
+                            <span class="price-label">Markup</span>
+                            <span class="price-value">{{ "%.0f"|format(product.markup_percentage or 0) }}%</span>
                         </div>
+                    </div>
+                    
+                    <div class="add-to-cart" onclick="event.stopPropagation();">
+                        <form action="{{ url_for('add_to_cart') }}" method="post" style="display: flex; gap: 0.5rem; width: 100%;">
+                            <input type="hidden" name="product_name" value="{{ product.product_name }}">
+                            <input type="hidden" name="product_price" value="{{ product.suggested_selling_price }}">
+                            <input type="hidden" name="sku" value="{{ product.sku }}">
+                            
+                            <input type="number" class="quantity-input" name="quantity" 
+                                   value="1" min="1" max="999">
+                            <button type="submit" class="add-button">
+                                <i class="fas fa-plus"></i> Add
+                            </button>
+                        </form>
                     </div>
                 </div>
             </div>
