@@ -650,6 +650,100 @@ def admin_customer_orders(customer_id):
         logging.error(f"Error loading customer orders: {e}")
         return jsonify({'success': False, 'message': 'Error loading customer orders'})
 
+@app.route('/admin/order/<order_id>/export-excel')
+@admin_required
+def export_order_to_excel(order_id):
+    """Export order details to Excel file"""
+    try:
+        from io import BytesIO
+        import pandas as pd
+        from flask import send_file
+        
+        order = Order.query.filter_by(order_id=order_id).first()
+        if not order:
+            return jsonify({'success': False, 'message': 'Order not found'}), 404
+        
+        # Create order summary data
+        order_summary = {
+            'Order Information': [
+                ['Order ID', order.order_id],
+                ['Date', order.created_at.strftime('%Y-%m-%d %H:%M')],
+                ['Status', order.status.title()],
+                ['Total Value', f'£{order.total_value:.2f}'],
+                ['', ''],
+                ['Customer Information', ''],
+                ['Company', order.customer.company_name],
+                ['Contact Person', order.customer.contact_person],
+                ['Email', order.customer.email],
+                ['Phone', order.customer.phone or 'N/A'],
+            ]
+        }
+        
+        # Create order items data
+        order_items_data = []
+        for item in order.order_items:
+            order_items_data.append({
+                'Product Name': item.product.product_name,
+                'SKU': item.product.sku,
+                'Category': item.product.category,
+                'Quantity': item.quantity,
+                'Unit Price (£)': float(item.unit_price),
+                'Subtotal (£)': float(item.subtotal)
+            })
+        
+        # Create Excel file in memory
+        output = BytesIO()
+        with pd.ExcelWriter(output, engine='openpyxl') as writer:
+            # Order Summary sheet
+            summary_df = pd.DataFrame(order_summary)
+            summary_df.to_excel(writer, sheet_name='Order Summary', index=False, header=False)
+            
+            # Order Items sheet
+            items_df = pd.DataFrame(order_items_data)
+            items_df.to_excel(writer, sheet_name='Order Items', index=False)
+            
+            # Format the worksheets
+            workbook = writer.book
+            
+            # Format Order Summary sheet
+            summary_ws = workbook['Order Summary']
+            for row in summary_ws.iter_rows():
+                for cell in row:
+                    if cell.value and 'Information' in str(cell.value):
+                        cell.font = workbook.create_font(bold=True)
+            
+            # Format Order Items sheet
+            items_ws = workbook['Order Items']
+            for cell in items_ws[1]:  # Header row
+                cell.font = workbook.create_font(bold=True)
+                
+            # Auto-adjust column widths
+            for ws in [summary_ws, items_ws]:
+                for column in ws.columns:
+                    max_length = 0
+                    column_letter = column[0].column_letter
+                    for cell in column:
+                        try:
+                            if len(str(cell.value)) > max_length:
+                                max_length = len(str(cell.value))
+                        except:
+                            pass
+                    adjusted_width = min(max_length + 2, 50)
+                    ws.column_dimensions[column_letter].width = adjusted_width
+        
+        output.seek(0)
+        
+        return send_file(
+            output,
+            as_attachment=True,
+            download_name=f'order_{order_id}.xlsx',
+            mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        )
+        
+    except Exception as e:
+        logging.error(f"Error exporting order to Excel: {e}")
+        return jsonify({'success': False, 'message': 'Error exporting order'}), 500
+
 @app.route('/admin/delete-upload/<int:upload_id>', methods=['DELETE'])
 @admin_required
 def delete_upload(upload_id):
