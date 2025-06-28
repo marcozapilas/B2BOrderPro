@@ -281,6 +281,9 @@ This is a Flask-based B2B product catalog and ordering application for Homend. T
 - ✓ Added modern navigation with user dropdown and logout functionality
 - ✓ Protected all customer routes with @login_required decorator
 - ✓ Maintained existing admin system while adding customer authentication
+- ✓ Fixed authentication database query issues and relationship problems
+- ✓ Updated currency display from USD ($) to GBP (£) across all templates
+- ✓ Resolved admin login authentication conflicts between old and new systems
 
 ### Database Schema
 - **Products**: SKU, name, pricing, category, stock with sheet classification

@@ -111,16 +111,16 @@
                                     <td>
                                         <span class="badge bg-secondary">{{ item.category }}</span>
                                     </td>
-                                    <td>${{ "%.2f"|format(item.unit_price) }}</td>
+                                    <td>£{{ "%.2f"|format(item.unit_price) }}</td>
                                     <td>{{ item.quantity }}</td>
-                                    <td><strong>${{ "%.2f"|format(item.subtotal) }}</strong></td>
+                                    <td><strong>£{{ "%.2f"|format(item.subtotal) }}</strong></td>
                                 </tr>
                                 {% endfor %}
                             </tbody>
                             <tfoot class="table-light">
                                 <tr>
                                     <th colspan="4" class="text-end">Total Order Value:</th>
-                                    <th class="text-primary h5">${{ "%.2f"|format(order_data.total_value) }}</th>
+                                    <th class="text-primary h5">£{{ "%.2f"|format(order_data.total_value) }}</th>
                                 </tr>
                             </tfoot>
                         </table>
