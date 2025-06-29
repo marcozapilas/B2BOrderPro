@@ -309,6 +309,9 @@
                                                         <button class="btn btn-success btn-sm" onclick="uploadProforma('{{ order.order_id }}')">
                                                             <i class="fas fa-upload me-1"></i>Upload Proforma
                                                         </button>
+                                                        <button class="btn btn-warning btn-sm ms-1" onclick="dispatchOrder('{{ order.order_id }}')">
+                                                            <i class="fas fa-truck"></i> Dispatch
+                                                        </button>
                                                     </td>
                                                 </tr>
                                                 {% endfor %}
@@ -332,12 +335,21 @@
                                             {% for order in orders_by_status.proforma_uploaded %}
                                                 <div class="card mb-2">
                                                     <div class="card-body p-2">
-                                                        <small>
-                                                            <a href="{{ url_for('admin_review_order', order_id=order.order_id) }}" class="text-decoration-none">
-                                                                <strong>{{ order.order_id }}</strong>
-                                                            </a>
-                                                        </small><br>
-                                                        <small class="text-muted">{{ order.customer.company_name }}</small>
+                                                        <div class="d-flex justify-content-between align-items-start">
+                                                            <div>
+                                                                <small>
+                                                                    <a href="{{ url_for('admin_review_order', order_id=order.order_id) }}" class="text-decoration-none">
+                                                                        <strong>{{ order.order_id }}</strong>
+                                                                    </a>
+                                                                </small><br>
+                                                                <small class="text-muted">{{ order.customer.company_name }}</small>
+                                                            </div>
+                                                            <div>
+                                                                <button class="btn btn-warning btn-sm" onclick="dispatchOrder('{{ order.order_id }}')">
+                                                                    <i class="fas fa-truck"></i>
+                                                                </button>
+                                                            </div>
+                                                        </div>
                                                     </div>
                                                 </div>
                                             {% endfor %}

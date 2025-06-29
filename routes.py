@@ -1713,8 +1713,10 @@ def admin_dispatch_order(order_id):
         if not order:
             return jsonify({'success': False, 'error': 'Order not found'})
             
-        if order.status != 'payment_received':
-            return jsonify({'success': False, 'error': 'Order must be in payment_received status to dispatch'})
+        # Admin can dispatch from admin_approved, proforma_uploaded, or payment_received statuses
+        allowed_statuses = ['admin_approved', 'proforma_uploaded', 'payment_received']
+        if order.status not in allowed_statuses:
+            return jsonify({'success': False, 'error': f'Order must be in one of these statuses to dispatch: {", ".join(allowed_statuses)}'})
             
         # Update order with tracking information
         previous_status = order.status
