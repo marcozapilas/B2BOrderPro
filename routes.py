@@ -1585,7 +1585,7 @@ def upload_proforma(order_id):
         # Send email notification if requested
         if send_email:
             try:
-                from email_service import send_proforma_notification
+                from brevo_email_service import send_proforma_notification
                 send_proforma_notification(order, customer_notes)
                 flash(f'Proforma uploaded successfully and email sent to {order.customer.email}!', 'success')
             except Exception as e:
@@ -1724,7 +1724,7 @@ def admin_dispatch_order(order_id):
         
         # Send dispatch notification email (optional)
         try:
-            from email_service import send_dispatch_notification
+            from brevo_email_service import send_dispatch_notification
             send_dispatch_notification(order, tracking_id, dispatch_notes)
         except Exception as e:
             print(f"Email notification failed: {e}")

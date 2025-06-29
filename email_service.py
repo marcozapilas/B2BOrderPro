@@ -5,6 +5,8 @@ Handles proforma notifications and other customer communications
 import os
 from flask import url_for, current_app
 import logging
+import sib_api_v3_sdk
+from sib_api_v3_sdk.rest import ApiException
 
 # Configure logging
 logging.basicConfig(level=logging.DEBUG)
