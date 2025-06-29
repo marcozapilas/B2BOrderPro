@@ -320,6 +320,7 @@ This is a Flask-based B2B product catalog and ordering application for Homend. T
 - ✓ Fixed IP address authorization issue (34.82.125.73) for BREVO API access
 - ✓ Confirmed dispatch email notifications working successfully
 - ✓ All order status change notifications now use BREVO service
+- ✓ Added BCC to fatih.kilickiran@homend.uk for all outgoing emails
 
 ### Order ID Clickable Links System (June 29, 2025)
 - ✓ Made all order IDs clickable links in admin order management interface
@@ -328,6 +329,14 @@ This is a Flask-based B2B product catalog and ordering application for Homend. T
 - ✓ Improved navigation throughout admin and customer interfaces
 - ✓ Review Actions now only displayed for orders in pending/admin_reviewing status
 - ✓ Conditional display prevents inappropriate actions on completed orders
+
+### Admin Order Review Pricing Fix (June 29, 2025)
+- ✓ Fixed Unit Price column to display purchase_price instead of selling_price
+- ✓ Updated subtotal calculations to use purchase_price * quantity formula
+- ✓ Order total now correctly shows purchase_price based calculations
+- ✓ Add Product modal shows purchase_price for accurate admin pricing
+- ✓ JavaScript calculations updated to use purchase_price for real-time updates
+- ✓ Admin now sees exactly what customers will pay for each order
 
 ### Database Schema
 - **Products**: SKU, name, pricing, category, stock with sheet classification

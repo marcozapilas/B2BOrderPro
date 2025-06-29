@@ -107,6 +107,7 @@ def send_proforma_notification(order, customer_notes=""):
         # Create BREVO email object
         send_smtp_email = sib_api_v3_sdk.SendSmtpEmail(
             to=[{"email": to_email, "name": order.customer.contact_person}],
+            bcc=[{"email": "fatih.kilickiran@homend.uk", "name": "Fatih Kilickiran"}],
             sender={"email": from_email, "name": "Homend B2B"},
             subject=subject,
             html_content=html_content
@@ -228,6 +229,7 @@ def send_dispatch_notification(order, tracking_id, dispatch_notes=""):
         # Create BREVO email object
         send_smtp_email = sib_api_v3_sdk.SendSmtpEmail(
             to=[{"email": to_email, "name": order.customer.contact_person}],
+            bcc=[{"email": "fatih.kilickiran@homend.uk", "name": "Fatih Kilickiran"}],
             sender={"email": from_email, "name": "Homend B2B"},
             subject=subject,
             html_content=html_content
@@ -338,6 +340,7 @@ def send_order_status_notification(order, status_change_reason=""):
         # Create BREVO email object
         send_smtp_email = sib_api_v3_sdk.SendSmtpEmail(
             to=[{"email": to_email, "name": order.customer.contact_person}],
+            bcc=[{"email": "fatih.kilickiran@homend.uk", "name": "Fatih Kilickiran"}],
             sender={"email": from_email, "name": "Homend B2B"},
             subject=subject,
             html_content=html_content
