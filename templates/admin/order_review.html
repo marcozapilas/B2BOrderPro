@@ -592,6 +592,29 @@
                 alert('Error saving draft');
             });
         }
+        
+        function previewProforma() {
+            const fileInput = document.getElementById('proforma_file');
+            if (!fileInput.files || fileInput.files.length === 0) {
+                alert('Please select a PDF file first');
+                return;
+            }
+            
+            const file = fileInput.files[0];
+            if (file.type !== 'application/pdf') {
+                alert('Please select a PDF file');
+                return;
+            }
+            
+            // Create a blob URL for the file and open it in a new tab
+            const fileURL = URL.createObjectURL(file);
+            window.open(fileURL, '_blank');
+            
+            // Clean up the blob URL after a short delay
+            setTimeout(() => {
+                URL.revokeObjectURL(fileURL);
+            }, 1000);
+        }
     </script>
 </body>
 </html>
