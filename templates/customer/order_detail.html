@@ -183,7 +183,7 @@
                                         <input type="number" class="form-control quantity-edit" 
                                                value="{{ item.quantity }}" 
                                                min="1" max="999" 
-                                               data-unit-price="{{ item.unit_price }}"
+                                               data-unit-price="{{ item.product.purchase_price }}"
                                                onchange="updateSubtotal(this)"
                                                style="display: none; width: 80px;">
                                     </td>
@@ -197,7 +197,7 @@
                                             {{ "%.1f"|format(markup) }}%
                                         </span>
                                     </td>
-                                    <td class="subtotal">£{{ "%.2f"|format(item.subtotal) }}</td>
+                                    <td class="subtotal">£{{ "%.2f"|format(item.product.purchase_price * item.quantity) }}</td>
                                     <td class="item-actions" style="display: none;">
                                         <button class="btn btn-danger btn-sm" onclick="removeItem(this)">
                                             <i class="fas fa-trash"></i>
@@ -209,7 +209,11 @@
                             <tfoot>
                                 <tr class="table-light">
                                     <th colspan="5" class="text-end">Total Order Value:</th>
-                                    <th class="text-primary" id="orderTotal">£{{ "%.2f"|format(order.total_value) }}</th>
+                                    {% set total_value = 0 %}
+                                    {% for item in order.order_items %}
+                                        {% set total_value = total_value + (item.product.purchase_price * item.quantity) %}
+                                    {% endfor %}
+                                    <th class="text-primary" id="orderTotal">£{{ "%.2f"|format(total_value) }}</th>
                                     <th id="saveActionsCell" style="display: none;">
                                         <button class="btn btn-success btn-sm" onclick="saveOrderChanges()">
                                             <i class="fas fa-save me-1"></i>Save
