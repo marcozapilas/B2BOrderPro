@@ -23,6 +23,13 @@ app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
 def allowed_file(filename):
     return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
 
+def admin_required_check():
+    """Check if current user is admin, redirect if not"""
+    if not current_user.is_authenticated or not current_user.is_admin:
+        flash('Admin access required', 'error')
+        return redirect(url_for('login'))
+    return None
+
 @app.route('/')
 @login_required
 def index():
@@ -283,11 +290,8 @@ def order_confirmation(order_id):
 # Admin Routes
 @app.route('/admin/login', methods=['GET', 'POST'])
 def admin_login():
-    """Admin login page"""
-    # If already logged in as admin, redirect to dashboard
-    if is_admin_logged_in():
-        return redirect(url_for('admin_dashboard'))
-    return admin_login_route()
+    """Admin login page - redirects to main login"""
+    return redirect(url_for('login'))
 
 @app.route('/admin/logout')
 def admin_logout():
@@ -295,9 +299,12 @@ def admin_logout():
     return admin_logout_route()
 
 @app.route('/admin/dashboard')
-@admin_required
+@login_required
 def admin_dashboard():
     """Admin dashboard"""
+    admin_check = admin_required_check()
+    if admin_check:
+        return admin_check
     try:
         # Statistics
         total_products = Product.query.count()
@@ -330,9 +337,12 @@ def admin_dashboard():
         return redirect(url_for('index'))
 
 @app.route('/admin/upload_catalog', methods=['POST'])
-@admin_required
+@login_required
 def admin_upload_catalog():
     """Admin upload catalog"""
+    admin_check = admin_required_check()
+    if admin_check:
+        return admin_check
     if 'file' not in request.files:
         flash('No file selected', 'error')
         return redirect(url_for('admin_dashboard'))
@@ -371,7 +381,7 @@ def admin_upload_catalog():
     return redirect(url_for('admin_dashboard'))
 
 @app.route('/admin/download_template')
-@admin_required
+@login_required
 def admin_download_template():
     """Download Excel template"""
     try:
@@ -403,7 +413,7 @@ def admin_download_template():
         return redirect(url_for('admin_dashboard'))
 
 @app.route('/admin/orders')
-@admin_required
+@login_required
 def admin_orders():
     """View all orders"""
     try:
@@ -415,7 +425,7 @@ def admin_orders():
         return redirect(url_for('admin_dashboard'))
 
 @app.route('/admin/customers')
-@admin_required
+@login_required
 def admin_customers():
     """View all customers"""
     try:
@@ -439,7 +449,7 @@ def admin_customers():
         return redirect(url_for('admin_dashboard'))
 
 @app.route('/admin/order/<order_id>/details')
-@admin_required
+@login_required
 def admin_order_details(order_id):
     """Get order details for modal"""
     try:
@@ -509,7 +519,7 @@ def admin_order_details(order_id):
         return jsonify({'success': False, 'message': 'Error loading order details'})
 
 @app.route('/admin/customer/<int:customer_id>/details')
-@admin_required
+@login_required
 def admin_customer_details(customer_id):
     """Get customer details for modal"""
     try:
@@ -587,7 +597,7 @@ def admin_customer_details(customer_id):
         return jsonify({'success': False, 'message': 'Error loading customer details'})
 
 @app.route('/admin/customer/<int:customer_id>/orders')
-@admin_required
+@login_required
 def admin_customer_orders(customer_id):
     """Get customer orders for modal"""
     try:
@@ -666,7 +676,7 @@ def admin_customer_orders(customer_id):
         return jsonify({'success': False, 'message': 'Error loading customer orders'})
 
 @app.route('/admin/order/<order_id>/export-excel')
-@admin_required
+@login_required
 def export_order_to_excel(order_id):
     """Export order details to Excel file"""
     try:
@@ -762,7 +772,7 @@ def export_order_to_excel(order_id):
         return jsonify({'success': False, 'message': 'Error exporting order'}), 500
 
 @app.route('/admin/delete-upload/<int:upload_id>', methods=['DELETE'])
-@admin_required
+@login_required
 def delete_upload(upload_id):
     """Delete a specific upload and its associated products"""
     try:
@@ -796,7 +806,7 @@ def delete_upload(upload_id):
         return jsonify({'success': False, 'error': str(e)})
 
 @app.route('/admin/delete-all-products', methods=['DELETE'])
-@admin_required
+@login_required
 def delete_all_products():
     """Delete all products and upload records"""
     try:
@@ -820,7 +830,7 @@ def delete_all_products():
         return jsonify({'success': False, 'error': str(e)})
 
 @app.route('/admin/products')
-@admin_required
+@login_required
 def admin_products():
     """Admin product management page"""
     try:
@@ -846,7 +856,7 @@ def admin_products():
         return redirect(url_for('admin_dashboard'))
 
 @app.route('/admin/add_product', methods=['POST'])
-@admin_required
+@login_required
 def admin_add_product():
     """Add a new product manually"""
     try:
@@ -919,7 +929,7 @@ def admin_add_product():
         return redirect(url_for('admin_products'))
 
 @app.route('/admin/update-product/<int:product_id>', methods=['POST'])
-@admin_required
+@login_required
 def update_product(product_id):
     """Update a single product's prices"""
     try:
@@ -947,7 +957,7 @@ def update_product(product_id):
         return jsonify({'success': False, 'error': str(e)})
 
 @app.route('/admin/update-products-bulk', methods=['POST'])
-@admin_required
+@login_required
 def update_products_bulk():
     """Update multiple products' prices"""
     try:
@@ -985,7 +995,7 @@ def update_products_bulk():
         return jsonify({'success': False, 'error': str(e)})
 
 @app.route('/admin/scrape-images', methods=['POST'])
-@admin_required
+@login_required
 def scrape_images():
     """Scrape product images from Karaca UK website using og:image tags"""
     try:
@@ -1000,7 +1010,7 @@ def scrape_images():
         return jsonify({'success': False, 'error': str(e)})
 
 @app.route('/admin/scrape-images-status')
-@admin_required  
+@login_required  
 def scrape_images_status():
     """Get status of image scraping"""
     try:
@@ -1019,7 +1029,7 @@ def cart_count():
     return jsonify({'count': count})
 
 @app.route('/admin/products/<int:product_id>/toggle-bestseller', methods=['POST'])
-@admin_required
+@login_required
 def toggle_product_bestseller(product_id):
     """Toggle Best Seller status for a product"""
     try:
@@ -1147,7 +1157,7 @@ def chat():
         })
 
 @app.route('/admin/scrape-descriptions', methods=['POST'])
-@admin_required
+@login_required
 def admin_scrape_descriptions():
     """Admin endpoint to scrape product descriptions"""
     try:
@@ -1168,7 +1178,7 @@ def admin_scrape_descriptions():
         return jsonify({'success': False, 'error': str(e)})
 
 @app.route('/admin/scrape-descriptions-status')
-@admin_required
+@login_required
 def admin_scrape_descriptions_status():
     """Get status of description scraping"""
     try:
@@ -1186,7 +1196,7 @@ def admin_scrape_descriptions_status():
 # ================ ORDER MANAGEMENT SYSTEM ================
 
 @app.route('/admin/order_management')
-@admin_required  
+@login_required  
 def admin_order_management():
     """Advanced order management dashboard"""
     try:
@@ -1217,7 +1227,7 @@ def admin_order_management():
 
 
 @app.route('/admin/order/<order_id>/review')
-@admin_required
+@login_required
 def admin_review_order(order_id):
     """Admin order review and edit page"""
     try:
@@ -1247,7 +1257,7 @@ def admin_review_order(order_id):
 
 
 @app.route('/admin/order/<order_id>/update_status', methods=['POST'])
-@admin_required
+@login_required
 def admin_update_order_status(order_id):
     """Update order status with admin action"""
     try:
@@ -1293,7 +1303,7 @@ def admin_update_order_status(order_id):
 
 
 @app.route('/admin/order/<order_id>/edit_items', methods=['POST'])
-@admin_required
+@login_required
 def admin_edit_order_items(order_id):
     """Admin edit order items (add/remove/update quantities)"""
     try:
@@ -1524,7 +1534,7 @@ def admin_products_api():
 
 
 @app.route('/admin/order/<order_id>/upload-proforma', methods=['POST'])
-@admin_required
+@login_required
 def upload_proforma(order_id):
     """Upload proforma invoice for an order"""
     try:
@@ -1687,7 +1697,7 @@ def upload_payment_receipt(order_id):
 
 
 @app.route('/admin/order/<order_id>/dispatch', methods=['POST'])
-@admin_required
+@login_required
 def admin_dispatch_order(order_id):
     """Admin dispatch order with tracking ID"""
     try:
