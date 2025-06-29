@@ -1533,22 +1533,22 @@ def upload_proforma(order_id):
         # Check if order is in correct status
         if order.status != 'admin_approved':
             flash('Proforma can only be uploaded for admin approved orders.', 'error')
-            return redirect(url_for('admin_order_review', order_id=order_id))
+            return redirect(url_for('admin_review_order', order_id=order_id))
         
         # Check if file was uploaded
         if 'proforma_file' not in request.files:
             flash('No file uploaded.', 'error')
-            return redirect(url_for('admin_order_review', order_id=order_id))
+            return redirect(url_for('admin_review_order', order_id=order_id))
         
         file = request.files['proforma_file']
         if file.filename == '':
             flash('No file selected.', 'error')
-            return redirect(url_for('admin_order_review', order_id=order_id))
+            return redirect(url_for('admin_review_order', order_id=order_id))
         
         # Validate file type (PDF only)
         if not file.filename.lower().endswith('.pdf'):
             flash('Only PDF files are allowed for proforma invoices.', 'error')
-            return redirect(url_for('admin_order_review', order_id=order_id))
+            return redirect(url_for('admin_review_order', order_id=order_id))
         
         # Create uploads directory if it doesn't exist
         upload_dir = os.path.join(app.root_path, 'static', 'proformas')
@@ -1594,11 +1594,11 @@ def upload_proforma(order_id):
         else:
             flash('Proforma uploaded successfully!', 'success')
         
-        return redirect(url_for('admin_order_review', order_id=order_id))
+        return redirect(url_for('admin_review_order', order_id=order_id))
         
     except Exception as e:
         db.session.rollback()
         print(f"Error uploading proforma: {e}")
         flash('Error uploading proforma. Please try again.', 'error')
-        return redirect(url_for('admin_order_review', order_id=order_id))
+        return redirect(url_for('admin_review_order', order_id=order_id))
 
