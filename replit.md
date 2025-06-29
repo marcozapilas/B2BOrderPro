@@ -321,6 +321,9 @@ This is a Flask-based B2B product catalog and ordering application for Homend. T
 - ✓ Confirmed dispatch email notifications working successfully
 - ✓ All order status change notifications now use BREVO service
 - ✓ Added BCC to fatih.kilickiran@homend.uk for all outgoing emails
+- ✓ Fixed email URL issue - replaced placeholder domain with dynamic Replit URL
+- ✓ Added get_base_url() function for automatic URL detection
+- ✓ Test endpoint /admin/test-email-url confirms emails work with correct links
 
 ### Order ID Clickable Links System (June 29, 2025)
 - ✓ Made all order IDs clickable links in admin order management interface
