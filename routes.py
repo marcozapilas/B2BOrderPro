@@ -1236,6 +1236,10 @@ def admin_review_order(order_id):
             flash('Order not found', 'error')
             return redirect(url_for('admin_order_management'))
         
+        # Calculate purchase price based total for admin view
+        purchase_total = sum(item.product.purchase_price * item.quantity for item in order.order_items)
+        order.purchase_total = purchase_total
+        
         # Get all products for adding new items and convert to dict
         products = Product.query.order_by(Product.product_name).all()
         products_dict = []
@@ -1245,7 +1249,8 @@ def admin_review_order(order_id):
                 'product_name': product.product_name,
                 'sku': product.sku,
                 'category': product.category,
-                'suggested_selling_price': float(product.suggested_selling_price)
+                'suggested_selling_price': float(product.suggested_selling_price),
+                'purchase_price': float(product.purchase_price)
             })
         
         return render_template('admin/order_review.html', order=order, products=products_dict)

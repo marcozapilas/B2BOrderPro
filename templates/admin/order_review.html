@@ -102,7 +102,7 @@
                             </tr>
                             <tr>
                                 <td><strong>Current Total:</strong></td>
-                                <td><h4 class="text-primary" id="orderTotal">£{{ "%.2f"|format(order.total_value) }}</h4></td>
+                                <td><h4 class="text-primary" id="orderTotal">£{{ "%.2f"|format(order.purchase_total) }}</h4></td>
                             </tr>
                         </table>
                     </div>
@@ -163,15 +163,15 @@
                                             </div>
                                         </td>
                                         <td>{{ item.product.sku }}</td>
-                                        <td>£{{ "%.2f"|format(item.unit_price) }}</td>
+                                        <td>£{{ "%.2f"|format(item.product.purchase_price) }}</td>
                                         <td>
                                             <input type="number" class="form-control quantity-input" 
                                                    value="{{ item.quantity }}" 
                                                    min="1" max="999" 
-                                                   data-unit-price="{{ item.unit_price }}"
+                                                   data-unit-price="{{ item.product.purchase_price }}"
                                                    onchange="updateSubtotal(this)">
                                         </td>
-                                        <td class="subtotal">£{{ "%.2f"|format(item.subtotal) }}</td>
+                                        <td class="subtotal">£{{ "%.2f"|format(item.product.purchase_price * item.quantity) }}</td>
                                         <td>
                                             <button class="btn btn-danger btn-sm" onclick="removeItem(this)">
                                                 <i class="fas fa-trash"></i>
@@ -183,7 +183,7 @@
                                 <tfoot>
                                     <tr class="table-light">
                                         <th colspan="4" class="text-end">Total Order Value:</th>
-                                        <th class="text-primary h5" id="tableTotal">£{{ "%.2f"|format(order.total_value) }}</th>
+                                        <th class="text-primary h5" id="tableTotal">£{{ "%.2f"|format(order.purchase_total) }}</th>
                                         <th></th>
                                     </tr>
                                 </tfoot>
@@ -479,14 +479,14 @@
             let html = '<div class="list-group">';
             filteredProducts.forEach(product => {
                 html += `
-                    <div class="list-group-item list-group-item-action" style="cursor: pointer;" onclick="addProductToOrder(${product.id}, '${product.product_name}', '${product.sku}', ${product.suggested_selling_price})">
+                    <div class="list-group-item list-group-item-action" style="cursor: pointer;" onclick="addProductToOrder(${product.id}, '${product.product_name}', '${product.sku}', ${product.purchase_price})">
                         <div class="d-flex justify-content-between">
                             <div>
                                 <strong>${product.product_name}</strong><br>
                                 <small class="text-muted">SKU: ${product.sku} | Category: ${product.category}</small>
                             </div>
                             <div class="text-end">
-                                <strong>£${product.suggested_selling_price.toFixed(2)}</strong>
+                                <strong>£${product.purchase_price.toFixed(2)}</strong>
                             </div>
                         </div>
                     </div>
