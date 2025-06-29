@@ -284,6 +284,9 @@ def order_confirmation(order_id):
 @app.route('/admin/login', methods=['GET', 'POST'])
 def admin_login():
     """Admin login page"""
+    # If already logged in as admin, redirect to dashboard
+    if is_admin_logged_in():
+        return redirect(url_for('admin_dashboard'))
     return admin_login_route()
 
 @app.route('/admin/logout')
