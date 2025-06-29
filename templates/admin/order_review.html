@@ -232,6 +232,113 @@
                 </div>
             </div>
         </div>
+        
+        {% if order.status == 'admin_approved' %}
+        <!-- Proforma Upload Section -->
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="mb-0">
+                            <i class="fas fa-file-invoice me-2"></i>Upload Proforma Invoice
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle me-2"></i>
+                            This order has been approved and is ready for proforma invoice upload.
+                        </div>
+                        
+                        <form action="{{ url_for('upload_proforma', order_id=order.order_id) }}" method="post" enctype="multipart/form-data" id="proformaForm">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="proforma_file" class="form-label">
+                                            <i class="fas fa-file-pdf me-1"></i>Proforma Invoice (PDF only)
+                                        </label>
+                                        <input type="file" class="form-control" id="proforma_file" name="proforma_file" accept=".pdf" required>
+                                        <div class="form-text">Maximum file size: 10MB. Only PDF files are accepted.</div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="customer_notes" class="form-label">
+                                            <i class="fas fa-comment me-1"></i>Message to Customer (Optional)
+                                        </label>
+                                        <textarea class="form-control" id="customer_notes" name="customer_notes" rows="3" placeholder="Add any special instructions or notes for the customer..."></textarea>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="row">
+                                <div class="col-12">
+                                    <div class="form-check mb-3">
+                                        <input class="form-check-input" type="checkbox" id="send_email" name="send_email" checked>
+                                        <label class="form-check-label" for="send_email">
+                                            <i class="fas fa-envelope me-1"></i>Send email notification to customer
+                                        </label>
+                                        <div class="form-text">Customer will receive an email with proforma details and payment instructions.</div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="d-flex gap-2">
+                                <button type="submit" class="btn btn-success btn-lg">
+                                    <i class="fas fa-upload me-2"></i>Upload Proforma
+                                </button>
+                                <button type="button" class="btn btn-outline-secondary" onclick="previewProforma()">
+                                    <i class="fas fa-eye me-2"></i>Preview
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+        
+        {% if order.proforma_file %}
+        <!-- Proforma Display Section -->
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header bg-info text-white">
+                        <h5 class="mb-0">
+                            <i class="fas fa-file-invoice me-2"></i>Uploaded Proforma Invoice
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6>{{ order.proforma_file }}</h6>
+                                <small class="text-muted">
+                                    Uploaded: {{ order.updated_at.strftime('%Y-%m-%d %H:%M') }}
+                                </small>
+                            </div>
+                            <div class="d-flex gap-2">
+                                <a href="{{ url_for('static', filename='proformas/' + order.proforma_file) }}" 
+                                   class="btn btn-outline-primary btn-sm" target="_blank">
+                                    <i class="fas fa-download me-1"></i>Download
+                                </a>
+                                <a href="{{ url_for('static', filename='proformas/' + order.proforma_file) }}" 
+                                   class="btn btn-primary btn-sm" target="_blank">
+                                    <i class="fas fa-eye me-1"></i>View PDF
+                                </a>
+                            </div>
+                        </div>
+                        
+                        {% if order.status == 'proforma_uploaded' %}
+                        <div class="alert alert-success mt-3">
+                            <i class="fas fa-check-circle me-2"></i>
+                            Proforma has been uploaded and customer has been notified. 
+                            Waiting for customer payment confirmation.
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
     </div>
 
     <!-- Add Product Modal -->

@@ -1518,3 +1518,87 @@ def admin_products_api():
         print(f"Error in products API: {e}")
         return jsonify({"error": str(e)}), 500
 
+
+@app.route('/admin/order/<order_id>/upload-proforma', methods=['POST'])
+@admin_required
+def upload_proforma(order_id):
+    """Upload proforma invoice for an order"""
+    try:
+        order = Order.query.filter_by(order_id=order_id).first()
+        if not order:
+            flash('Order not found.', 'error')
+            return redirect(url_for('admin_orders'))
+        
+        # Check if order is in correct status
+        if order.status != 'admin_approved':
+            flash('Proforma can only be uploaded for admin approved orders.', 'error')
+            return redirect(url_for('admin_order_review', order_id=order_id))
+        
+        # Check if file was uploaded
+        if 'proforma_file' not in request.files:
+            flash('No file uploaded.', 'error')
+            return redirect(url_for('admin_order_review', order_id=order_id))
+        
+        file = request.files['proforma_file']
+        if file.filename == '':
+            flash('No file selected.', 'error')
+            return redirect(url_for('admin_order_review', order_id=order_id))
+        
+        # Validate file type (PDF only)
+        if not file.filename.lower().endswith('.pdf'):
+            flash('Only PDF files are allowed for proforma invoices.', 'error')
+            return redirect(url_for('admin_order_review', order_id=order_id))
+        
+        # Create uploads directory if it doesn't exist
+        upload_dir = os.path.join(app.root_path, 'static', 'proformas')
+        os.makedirs(upload_dir, exist_ok=True)
+        
+        # Generate secure filename
+        import time
+        filename = f"proforma_{order_id}_{int(time.time())}.pdf"
+        file_path = os.path.join(upload_dir, filename)
+        
+        # Save file
+        file.save(file_path)
+        
+        # Update order
+        order.proforma_file = filename
+        order.status = 'proforma_uploaded'
+        order.updated_at = datetime.utcnow()
+        
+        # Add status history
+        status_history = OrderStatusHistory(
+            order_id=order.id,
+            previous_status='admin_approved',
+            new_status='proforma_uploaded',
+            changed_by='admin',
+            change_reason='Proforma invoice uploaded'
+        )
+        db.session.add(status_history)
+        
+        # Get customer email notification preference
+        customer_notes = request.form.get('customer_notes', '')
+        send_email = request.form.get('send_email') == 'on'
+        
+        db.session.commit()
+        
+        # Send email notification if requested
+        if send_email:
+            try:
+                from email_service import send_proforma_notification
+                send_proforma_notification(order, customer_notes)
+                flash(f'Proforma uploaded successfully and email sent to {order.customer.email}!', 'success')
+            except Exception as e:
+                print(f"Email sending failed: {e}")
+                flash('Proforma uploaded successfully, but email notification failed.', 'warning')
+        else:
+            flash('Proforma uploaded successfully!', 'success')
+        
+        return redirect(url_for('admin_order_review', order_id=order_id))
+        
+    except Exception as e:
+        db.session.rollback()
+        print(f"Error uploading proforma: {e}")
+        flash('Error uploading proforma. Please try again.', 'error')
+        return redirect(url_for('admin_order_review', order_id=order_id))
+
