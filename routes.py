@@ -1424,3 +1424,4 @@ def customer_request_changes(order_id):
         logging.error(f"Error requesting changes: {e}")
         db.session.rollback()
         return jsonify({'error': str(e)}), 500
+

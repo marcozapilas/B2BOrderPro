@@ -179,5 +179,4 @@ def register_auth_routes(app):
             flash('Order not found', 'error')
             return redirect(url_for('customer_orders'))
         
-        order_data = order.to_dict()
-        return render_template('customer/order_detail.html', order_data=order_data, order_id=order_id)
+        return render_template('customer/order_detail.html', order=order, order_id=order_id)
