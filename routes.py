@@ -1290,6 +1290,7 @@ def admin_edit_order_items(order_id):
         
         data = request.get_json()
         items = data.get('items', [])
+        admin_notes = data.get('admin_notes', '')
         
         # Remove all existing items
         OrderItem.query.filter_by(order_id=order.id).delete()
@@ -1319,6 +1320,8 @@ def admin_edit_order_items(order_id):
         order.total_value = total_value
         order.status = 'customer_approval'  # Requires customer approval after admin edit
         order.revision_count += 1
+        if admin_notes:
+            order.admin_notes = admin_notes
         order.updated_at = datetime.utcnow()
         
         # Record status change

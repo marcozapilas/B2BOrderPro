@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Order Review - Admin Panel</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container">
+            <a class="navbar-brand" href="{{ url_for('admin_dashboard') }}">
+                <i class="fas fa-shield-alt me-2"></i>Admin Panel
+            </a>
+            <div class="collapse navbar-collapse">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('admin_dashboard') }}">Dashboard</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('admin_products') }}">Products</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link active" href="{{ url_for('admin_order_management') }}">Order Management</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('admin_orders') }}">All Orders</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('admin_customers') }}">Customers</a>
+                    </li>
+                </ul>
+                <ul class="navbar-nav">
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('admin_logout') }}">
+                            <i class="fas fa-sign-out-alt me-1"></i>Logout
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="container-fluid mt-4">
+        <!-- Header -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h2><i class="fas fa-edit me-2"></i>Review Order: {{ order.order_id }}</h2>
+                        <p class="text-muted">Edit quantities, add/remove products, and manage order approval</p>
+                    </div>
+                    <a href="{{ url_for('admin_order_management') }}" class="btn btn-outline-secondary">
+                        <i class="fas fa-arrow-left me-1"></i>Back to Management
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Order Information -->
+        <div class="row mb-4">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="mb-0">Order Information</h5>
+                    </div>
+                    <div class="card-body">
+                        <table class="table table-borderless">
+                            <tr>
+                                <td><strong>Order ID:</strong></td>
+                                <td>{{ order.order_id }}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Customer:</strong></td>
+                                <td>
+                                    {{ order.customer.company_name }}<br>
+                                    <small class="text-muted">{{ order.customer.contact_person }}</small>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><strong>Email:</strong></td>
+                                <td>{{ order.customer.email }}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Status:</strong></td>
+                                <td>
+                                    <span class="badge bg-info">{{ order.status|title }}</span>
+                                    {% if order.revision_count > 0 %}
+                                        <span class="badge bg-warning">Rev {{ order.revision_count }}</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><strong>Created:</strong></td>
+                                <td>{{ order.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Current Total:</strong></td>
+                                <td><h4 class="text-primary" id="orderTotal">£{{ "%.2f"|format(order.total_value) }}</h4></td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header bg-warning text-dark">
+                        <h5 class="mb-0">Admin Notes</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label for="adminNotes" class="form-label">Add notes about your review:</label>
+                            <textarea class="form-control" id="adminNotes" rows="4" placeholder="Document any changes or decisions...">{{ order.admin_notes or '' }}</textarea>
+                        </div>
+                        {% if order.notes %}
+                        <div>
+                            <strong>Customer Notes:</strong>
+                            <div class="bg-light p-2 rounded mt-1">{{ order.notes }}</div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Order Items Editor -->
+        <div class="row">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">Order Items Editor</h5>
+                        <button class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#addProductModal">
+                            <i class="fas fa-plus me-1"></i>Add Product
+                        </button>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-hover" id="orderItemsTable">
+                                <thead>
+                                    <tr>
+                                        <th>Product</th>
+                                        <th>SKU</th>
+                                        <th>Unit Price</th>
+                                        <th>Quantity</th>
+                                        <th>Subtotal</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="orderItemsBody">
+                                    {% for item in order.order_items %}
+                                    <tr data-product-id="{{ item.product.id }}">
+                                        <td>
+                                            <div>
+                                                <strong>{{ item.product.product_name }}</strong><br>
+                                                <small class="text-muted">{{ item.product.category }}</small>
+                                            </div>
+                                        </td>
+                                        <td>{{ item.product.sku }}</td>
+                                        <td>£{{ "%.2f"|format(item.unit_price) }}</td>
+                                        <td>
+                                            <input type="number" class="form-control quantity-input" 
+                                                   value="{{ item.quantity }}" 
+                                                   min="1" max="999" 
+                                                   data-unit-price="{{ item.unit_price }}"
+                                                   onchange="updateSubtotal(this)">
+                                        </td>
+                                        <td class="subtotal">£{{ "%.2f"|format(item.subtotal) }}</td>
+                                        <td>
+                                            <button class="btn btn-danger btn-sm" onclick="removeItem(this)">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                                <tfoot>
+                                    <tr class="table-light">
+                                        <th colspan="4" class="text-end">Total Order Value:</th>
+                                        <th class="text-primary h5" id="tableTotal">£{{ "%.2f"|format(order.total_value) }}</th>
+                                        <th></th>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="row mt-4 mb-5">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header bg-success text-white">
+                        <h5 class="mb-0">Review Actions</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-4">
+                                <div class="d-grid">
+                                    <button class="btn btn-success btn-lg" onclick="approveOrder()">
+                                        <i class="fas fa-check me-2"></i>Approve Order
+                                    </button>
+                                    <small class="text-muted mt-1">Approve without changes - order goes to proforma stage</small>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="d-grid">
+                                    <button class="btn btn-primary btn-lg" onclick="saveChangesAndSendToCustomer()">
+                                        <i class="fas fa-edit me-2"></i>Save Changes & Send to Customer
+                                    </button>
+                                    <small class="text-muted mt-1">Save modifications and request customer approval</small>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="d-grid">
+                                    <button class="btn btn-warning btn-lg" onclick="saveAsDraft()">
+                                        <i class="fas fa-save me-2"></i>Save as Draft
+                                    </button>
+                                    <small class="text-muted mt-1">Save changes but keep in admin review status</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Product Modal -->
+    <div class="modal fade" id="addProductModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Add Product to Order</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="productSearch" class="form-label">Search Products:</label>
+                        <input type="text" class="form-control" id="productSearch" placeholder="Type product name or SKU..." onkeyup="searchProducts()">
+                    </div>
+                    <div id="productSearchResults" style="max-height: 300px; overflow-y: auto;">
+                        <!-- Search results will be populated here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script>
+        // Initialize products data for search
+        const products = {{ products|tojson }};
+        
+        function updateSubtotal(input) {
+            const quantity = parseInt(input.value) || 0;
+            const unitPrice = parseFloat(input.dataset.unitPrice);
+            const subtotal = quantity * unitPrice;
+            
+            const row = input.closest('tr');
+            const subtotalCell = row.querySelector('.subtotal');
+            subtotalCell.textContent = '£' + subtotal.toFixed(2);
+            
+            updateOrderTotal();
+        }
+        
+        function updateOrderTotal() {
+            let total = 0;
+            document.querySelectorAll('.subtotal').forEach(cell => {
+                const value = parseFloat(cell.textContent.replace('£', ''));
+                total += value;
+            });
+            
+            document.getElementById('orderTotal').textContent = '£' + total.toFixed(2);
+            document.getElementById('tableTotal').textContent = '£' + total.toFixed(2);
+        }
+        
+        function removeItem(button) {
+            if (confirm('Are you sure you want to remove this item?')) {
+                button.closest('tr').remove();
+                updateOrderTotal();
+            }
+        }
+        
+        function searchProducts() {
+            const query = document.getElementById('productSearch').value.toLowerCase();
+            const resultsDiv = document.getElementById('productSearchResults');
+            
+            if (query.length < 2) {
+                resultsDiv.innerHTML = '<p class="text-muted">Type at least 2 characters to search...</p>';
+                return;
+            }
+            
+            const filteredProducts = products.filter(product => 
+                product.product_name.toLowerCase().includes(query) || 
+                product.sku.toLowerCase().includes(query)
+            ).slice(0, 10);
+            
+            if (filteredProducts.length === 0) {
+                resultsDiv.innerHTML = '<p class="text-muted">No products found.</p>';
+                return;
+            }
+            
+            let html = '<div class="list-group">';
+            filteredProducts.forEach(product => {
+                html += `
+                    <div class="list-group-item list-group-item-action" style="cursor: pointer;" onclick="addProductToOrder(${product.id}, '${product.product_name}', '${product.sku}', ${product.suggested_selling_price})">
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <strong>${product.product_name}</strong><br>
+                                <small class="text-muted">SKU: ${product.sku} | Category: ${product.category}</small>
+                            </div>
+                            <div class="text-end">
+                                <strong>£${product.suggested_selling_price.toFixed(2)}</strong>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            html += '</div>';
+            resultsDiv.innerHTML = html;
+        }
+        
+        function addProductToOrder(productId, productName, sku, unitPrice) {
+            // Check if product already exists in order
+            if (document.querySelector(`tr[data-product-id="${productId}"]`)) {
+                alert('This product is already in the order. You can modify its quantity.');
+                return;
+            }
+            
+            const tbody = document.getElementById('orderItemsBody');
+            const quantity = 1;
+            const subtotal = quantity * unitPrice;
+            
+            const row = document.createElement('tr');
+            row.setAttribute('data-product-id', productId);
+            row.innerHTML = `
+                <td>
+                    <div>
+                        <strong>${productName}</strong><br>
+                        <small class="text-muted">New Item</small>
+                    </div>
+                </td>
+                <td>${sku}</td>
+                <td>£${unitPrice.toFixed(2)}</td>
+                <td>
+                    <input type="number" class="form-control quantity-input" 
+                           value="${quantity}" 
+                           min="1" max="999" 
+                           data-unit-price="${unitPrice}"
+                           onchange="updateSubtotal(this)">
+                </td>
+                <td class="subtotal">£${subtotal.toFixed(2)}</td>
+                <td>
+                    <button class="btn btn-danger btn-sm" onclick="removeItem(this)">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </td>
+            `;
+            
+            tbody.appendChild(row);
+            updateOrderTotal();
+            
+            // Close modal
+            bootstrap.Modal.getInstance(document.getElementById('addProductModal')).hide();
+            document.getElementById('productSearch').value = '';
+            document.getElementById('productSearchResults').innerHTML = '';
+        }
+        
+        function collectOrderItems() {
+            const items = [];
+            document.querySelectorAll('#orderItemsBody tr').forEach(row => {
+                const productId = row.getAttribute('data-product-id');
+                const quantity = row.querySelector('.quantity-input').value;
+                
+                if (productId && quantity > 0) {
+                    items.push({
+                        product_id: parseInt(productId),
+                        quantity: parseInt(quantity)
+                    });
+                }
+            });
+            return items;
+        }
+        
+        function approveOrder() {
+            const adminNotes = document.getElementById('adminNotes').value.trim();
+            
+            if (confirm('Approve this order without changes? It will proceed to proforma stage.')) {
+                fetch(`/admin/order/{{ order.order_id }}/update_status`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        status: 'admin_approved',
+                        admin_notes: adminNotes || 'Order approved by admin without changes'
+                    })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert('Order approved successfully!');
+                        window.location.href = '/admin/order_management';
+                    } else {
+                        alert('Error: ' + data.error);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('Error approving order');
+                });
+            }
+        }
+        
+        function saveChangesAndSendToCustomer() {
+            const items = collectOrderItems();
+            const adminNotes = document.getElementById('adminNotes').value.trim();
+            
+            if (items.length === 0) {
+                alert('Order must have at least one item.');
+                return;
+            }
+            
+            if (confirm('Save changes and send to customer for approval?')) {
+                fetch(`/admin/order/{{ order.order_id }}/edit_items`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        items: items,
+                        admin_notes: adminNotes || 'Order modified by admin'
+                    })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert('Changes saved and sent to customer for approval!');
+                        window.location.href = '/admin/order_management';
+                    } else {
+                        alert('Error: ' + data.error);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('Error saving changes');
+                });
+            }
+        }
+        
+        function saveAsDraft() {
+            const adminNotes = document.getElementById('adminNotes').value.trim();
+            
+            fetch(`/admin/order/{{ order.order_id }}/update_status`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    status: 'admin_reviewing',
+                    admin_notes: adminNotes || 'Saved as draft - review in progress'
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('Order saved as draft!');
+                } else {
+                    alert('Error: ' + data.error);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Error saving draft');
+            });
+        }
+    </script>
+</body>
+</html>
