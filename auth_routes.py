@@ -166,3 +166,18 @@ def register_auth_routes(app):
         )
         
         return render_template('customer/orders.html', orders=orders)
+    
+    @app.route('/customer/order/<order_id>')
+    @login_required
+    def customer_order_detail(order_id):
+        """Customer order detail page"""
+        if current_user.is_admin:
+            return redirect(url_for('admin_dashboard'))
+        
+        order = Order.query.filter_by(order_id=order_id, customer_id=current_user.id).first()
+        if not order:
+            flash('Order not found', 'error')
+            return redirect(url_for('customer_orders'))
+        
+        order_data = order.to_dict()
+        return render_template('customer/order_detail.html', order_data=order_data, order_id=order_id)

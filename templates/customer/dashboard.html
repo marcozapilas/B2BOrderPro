@@ -237,7 +237,9 @@
                             {% for order in orders[:5] %}
                             <tr>
                                 <td>
-                                    <strong class="text-primary">{{ order.order_id }}</strong>
+                                    <a href="{{ url_for('customer_order_detail', order_id=order.order_id) }}" class="text-decoration-none">
+                                        <strong class="text-primary">{{ order.order_id }}</strong>
+                                    </a>
                                 </td>
                                 <td>{{ order.created_at.strftime('%Y-%m-%d') }}</td>
                                 <td>{{ order.order_items|length }} items</td>

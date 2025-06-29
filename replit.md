@@ -285,6 +285,17 @@ This is a Flask-based B2B product catalog and ordering application for Homend. T
 - ✓ Updated currency display from USD ($) to GBP (£) across all templates
 - ✓ Resolved admin login authentication conflicts between old and new systems
 
+### Simplified Checkout Process (June 29, 2025)
+- ✓ Removed customer information form from checkout page
+- ✓ Simplified checkout to only include order notes field
+- ✓ Customer information now automatically pulled from authenticated user
+- ✓ Updated backend to use save_order_for_user function with current_user data
+- ✓ Fixed JavaScript validation for simplified checkout form
+- ✓ Created clickable order ID links throughout customer interface
+- ✓ Added customer order detail page (/customer/order/<order_id>)
+- ✓ Order confirmation page updated for new database model structure
+- ✓ Fixed database relationships between Customer, Order, and OrderItem models
+
 ### Database Schema
 - **Products**: SKU, name, pricing, category, stock with sheet classification
 - **Customers**: Company details, contact information with order history

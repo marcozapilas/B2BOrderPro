@@ -29,7 +29,7 @@
                             <table class="table table-borderless table-sm">
                                 <tr>
                                     <td><strong>Order ID:</strong></td>
-                                    <td>{{ order_id }}</td>
+                                    <td><a href="{{ url_for('customer_order_detail', order_id=order_id) }}" class="text-primary fw-bold text-decoration-none">{{ order_id }}</a></td>
                                 </tr>
                                 <tr>
                                     <td><strong>Date:</strong></td>
