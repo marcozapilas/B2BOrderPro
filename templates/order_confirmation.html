@@ -82,7 +82,7 @@
             </div>
             
             <!-- Order Items -->
-            {% if order_data.items %}
+            {% if order_data['items'] %}
             <div class="card mt-3">
                 <div class="card-header bg-light">
                     <h5 class="mb-0">Ordered Items</h5>
@@ -100,7 +100,7 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                {% for item in order_data.items %}
+                                {% for item in order_data['items'] %}
                                 <tr>
                                     <td>
                                         <div>
