@@ -295,6 +295,9 @@ This is a Flask-based B2B product catalog and ordering application for Homend. T
 - ✓ Added customer order detail page (/customer/order/<order_id>)
 - ✓ Order confirmation page updated for new database model structure
 - ✓ Fixed database relationships between Customer, Order, and OrderItem models
+- ✓ Fixed order confirmation template issue - now uses customer navigation instead of admin
+- ✓ Added print logo functionality to order confirmation and order detail pages
+- ✓ Order confirmation now restricted to authenticated customers viewing only their own orders
 
 ### Database Schema
 - **Products**: SKU, name, pricing, category, stock with sheet classification

@@ -259,22 +259,23 @@ def submit_order():
         return redirect(url_for('checkout'))
 
 @app.route('/order_confirmation/<order_id>')
+@login_required
 def order_confirmation(order_id):
     """Display order confirmation"""
     try:
-        # Load order details from database
-        order = Order.query.filter_by(order_id=order_id).first()
+        # Load order details from database - ensure user can only see their own orders
+        order = Order.query.filter_by(order_id=order_id, customer_id=current_user.id).first()
         if order:
             order_data = order.to_dict()
-            return render_template('order_confirmation.html', order_data=order_data, order_id=order_id)
+            return render_template('customer/order_confirmation.html', order_data=order_data, order_id=order_id)
         else:
             flash('Order not found', 'error')
-            return redirect(url_for('index'))
+            return redirect(url_for('customer_dashboard'))
     
     except Exception as e:
         logging.error(f"Error loading order confirmation: {e}")
         flash('Error loading order confirmation', 'error')
-        return redirect(url_for('index'))
+        return redirect(url_for('customer_dashboard'))
 
 
 
