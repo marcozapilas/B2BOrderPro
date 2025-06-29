@@ -11,7 +11,7 @@ from utils import load_products, process_excel_file, calculate_cart_total, save_
 from karaca_image_scraper import scrape_images_for_all_products, get_image_scraping_status
 from admin_auth import admin_required, is_admin_logged_in, admin_login_route, admin_logout_route
 import tempfile
-from models import db, Product, Order, Customer, CatalogUpload
+from models import db, Product, Order, Customer, CatalogUpload, OrderStatusHistory, OrderItem
 from sqlalchemy import func
 
 # Configure upload folder
@@ -1177,3 +1177,238 @@ def admin_scrape_descriptions_status():
     except Exception as e:
         logging.error(f"Error getting description status: {e}")
         return jsonify({'error': str(e)})
+
+
+# ================ ORDER MANAGEMENT SYSTEM ================
+
+@app.route('/admin/order_management')
+@admin_required  
+def admin_order_management():
+    """Advanced order management dashboard"""
+    try:
+        # Get orders by status
+        orders = Order.query.order_by(Order.created_at.desc()).all()
+        
+        # Group orders by status for easier management
+        orders_by_status = {
+            'pending': [],
+            'admin_reviewing': [],
+            'customer_approval': [],
+            'admin_approved': [],
+            'proforma_uploaded': [],
+            'payment_received': [],
+            'dispatched': []
+        }
+        
+        for order in orders:
+            if order.status in orders_by_status:
+                orders_by_status[order.status].append(order)
+        
+        return render_template('admin/order_management.html', orders_by_status=orders_by_status)
+        
+    except Exception as e:
+        logging.error(f"Error in admin order management: {e}")
+        flash('Error loading orders', 'error')
+        return redirect(url_for('admin_dashboard'))
+
+
+@app.route('/admin/order/<order_id>/review')
+@admin_required
+def admin_review_order(order_id):
+    """Admin order review and edit page"""
+    try:
+        order = Order.query.filter_by(order_id=order_id).first()
+        if not order:
+            flash('Order not found', 'error')
+            return redirect(url_for('admin_order_management'))
+        
+        # Get all products for adding new items
+        products = Product.query.order_by(Product.product_name).all()
+        
+        return render_template('admin/order_review.html', order=order, products=products)
+        
+    except Exception as e:
+        logging.error(f"Error in admin order review: {e}")
+        flash('Error loading order', 'error')
+        return redirect(url_for('admin_order_management'))
+
+
+@app.route('/admin/order/<order_id>/update_status', methods=['POST'])
+@admin_required
+def admin_update_order_status(order_id):
+    """Update order status with admin action"""
+    try:
+        order = Order.query.filter_by(order_id=order_id).first()
+        if not order:
+            return jsonify({'error': 'Order not found'}), 404
+        
+        data = request.get_json()
+        new_status = data.get('status')
+        admin_notes = data.get('admin_notes', '')
+        
+        # Valid status transitions
+        valid_statuses = ['pending', 'admin_reviewing', 'customer_approval', 'admin_approved', 
+                         'proforma_uploaded', 'payment_received', 'dispatched']
+        
+        if new_status not in valid_statuses:
+            return jsonify({'error': 'Invalid status'}), 400
+        
+        # Record status change in history
+        status_history = OrderStatusHistory(
+            order_id=order.id,
+            previous_status=order.status,
+            new_status=new_status,
+            changed_by='admin',
+            change_reason=admin_notes
+        )
+        
+        # Update order
+        order.status = new_status
+        if admin_notes:
+            order.admin_notes = admin_notes
+        order.updated_at = datetime.utcnow()
+        
+        db.session.add(status_history)
+        db.session.commit()
+        
+        return jsonify({'success': True, 'message': 'Order status updated successfully'})
+        
+    except Exception as e:
+        logging.error(f"Error updating order status: {e}")
+        db.session.rollback()
+        return jsonify({'error': str(e)}), 500
+
+
+@app.route('/admin/order/<order_id>/edit_items', methods=['POST'])
+@admin_required
+def admin_edit_order_items(order_id):
+    """Admin edit order items (add/remove/update quantities)"""
+    try:
+        order = Order.query.filter_by(order_id=order_id).first()
+        if not order:
+            return jsonify({'error': 'Order not found'}), 404
+        
+        data = request.get_json()
+        items = data.get('items', [])
+        
+        # Remove all existing items
+        OrderItem.query.filter_by(order_id=order.id).delete()
+        
+        # Add new items
+        total_value = 0
+        for item_data in items:
+            product = Product.query.get(item_data['product_id'])
+            if not product:
+                continue
+                
+            quantity = int(item_data['quantity'])
+            unit_price = float(product.suggested_selling_price)
+            subtotal = quantity * unit_price
+            
+            order_item = OrderItem(
+                order_id=order.id,
+                product_id=product.id,
+                quantity=quantity,
+                unit_price=unit_price,
+                subtotal=subtotal
+            )
+            db.session.add(order_item)
+            total_value += subtotal
+        
+        # Update order total and status
+        order.total_value = total_value
+        order.status = 'customer_approval'  # Requires customer approval after admin edit
+        order.revision_count += 1
+        order.updated_at = datetime.utcnow()
+        
+        # Record status change
+        status_history = OrderStatusHistory(
+            order_id=order.id,
+            previous_status='admin_reviewing',
+            new_status='customer_approval',
+            changed_by='admin',
+            change_reason='Order items modified by admin'
+        )
+        db.session.add(status_history)
+        
+        db.session.commit()
+        
+        return jsonify({'success': True, 'message': 'Order items updated successfully'})
+        
+    except Exception as e:
+        logging.error(f"Error editing order items: {e}")
+        db.session.rollback()
+        return jsonify({'error': str(e)}), 500
+
+
+@app.route('/customer/order/<order_id>/approve', methods=['POST'])
+@login_required
+def customer_approve_order(order_id):
+    """Customer approve revised order"""
+    try:
+        order = Order.query.filter_by(order_id=order_id, customer_id=current_user.id).first()
+        if not order:
+            return jsonify({'error': 'Order not found'}), 404
+        
+        if order.status != 'customer_approval':
+            return jsonify({'error': 'Order is not pending customer approval'}), 400
+        
+        # Record status change
+        status_history = OrderStatusHistory(
+            order_id=order.id,
+            previous_status=order.status,
+            new_status='admin_approved',
+            changed_by=current_user.email,
+            change_reason='Customer approved revised order'
+        )
+        
+        # Update order status
+        order.status = 'admin_approved'
+        order.updated_at = datetime.utcnow()
+        
+        db.session.add(status_history)
+        db.session.commit()
+        
+        return jsonify({'success': True, 'message': 'Order approved successfully'})
+        
+    except Exception as e:
+        logging.error(f"Error approving order: {e}")
+        db.session.rollback()
+        return jsonify({'error': str(e)}), 500
+
+
+@app.route('/customer/order/<order_id>/request_changes', methods=['POST'])
+@login_required
+def customer_request_changes(order_id):
+    """Customer request changes to order"""
+    try:
+        order = Order.query.filter_by(order_id=order_id, customer_id=current_user.id).first()
+        if not order:
+            return jsonify({'error': 'Order not found'}), 404
+        
+        data = request.get_json()
+        change_notes = data.get('notes', '')
+        
+        # Record status change
+        status_history = OrderStatusHistory(
+            order_id=order.id,
+            previous_status=order.status,
+            new_status='admin_reviewing',
+            changed_by=current_user.email,
+            change_reason=f'Customer requested changes: {change_notes}'
+        )
+        
+        # Update order status
+        order.status = 'admin_reviewing'
+        order.notes = change_notes
+        order.updated_at = datetime.utcnow()
+        
+        db.session.add(status_history)
+        db.session.commit()
+        
+        return jsonify({'success': True, 'message': 'Change request submitted successfully'})
+        
+    except Exception as e:
+        logging.error(f"Error requesting changes: {e}")
+        db.session.rollback()
+        return jsonify({'error': str(e)}), 500

@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Order Management - Admin Panel</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container">
+            <a class="navbar-brand" href="{{ url_for('admin_dashboard') }}">
+                <i class="fas fa-shield-alt me-2"></i>Admin Panel
+            </a>
+            <div class="collapse navbar-collapse">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('admin_dashboard') }}">Dashboard</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('admin_products') }}">Products</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link active" href="{{ url_for('admin_order_management') }}">Order Management</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('admin_orders') }}">All Orders</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('admin_customers') }}">Customers</a>
+                    </li>
+                </ul>
+                <ul class="navbar-nav">
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('admin_logout') }}">
+                            <i class="fas fa-sign-out-alt me-1"></i>Logout
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="container-fluid mt-4">
+        <!-- Header -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <h2><i class="fas fa-cogs me-2"></i>Advanced Order Management</h2>
+                <p class="text-muted">Complete order workflow management with status tracking and customer approval system.</p>
+            </div>
+        </div>
+
+        <!-- Status Overview Cards -->
+        <div class="row mb-4">
+            <div class="col-md-3">
+                <div class="card bg-warning text-white">
+                    <div class="card-body">
+                        <h4>{{ orders_by_status.pending|length }}</h4>
+                        <p class="mb-0">Pending Review</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card bg-info text-white">
+                    <div class="card-body">
+                        <h4>{{ orders_by_status.admin_reviewing|length }}</h4>
+                        <p class="mb-0">Admin Reviewing</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card bg-primary text-white">
+                    <div class="card-body">
+                        <h4>{{ orders_by_status.customer_approval|length }}</h4>
+                        <p class="mb-0">Customer Approval</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card bg-success text-white">
+                    <div class="card-body">
+                        <h4>{{ (orders_by_status.admin_approved|length + orders_by_status.proforma_uploaded|length + orders_by_status.payment_received|length + orders_by_status.dispatched|length) }}</h4>
+                        <p class="mb-0">In Progress/Complete</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Order Management Tabs -->
+        <div class="row">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <ul class="nav nav-tabs card-header-tabs" role="tablist">
+                            <li class="nav-item">
+                                <a class="nav-link active" data-bs-toggle="tab" href="#pending" role="tab">
+                                    <span class="badge bg-warning me-2">{{ orders_by_status.pending|length }}</span>
+                                    Pending Review
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" data-bs-toggle="tab" href="#reviewing" role="tab">
+                                    <span class="badge bg-info me-2">{{ orders_by_status.admin_reviewing|length }}</span>
+                                    Admin Reviewing
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" data-bs-toggle="tab" href="#customer-approval" role="tab">
+                                    <span class="badge bg-primary me-2">{{ orders_by_status.customer_approval|length }}</span>
+                                    Customer Approval
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" data-bs-toggle="tab" href="#approved" role="tab">
+                                    <span class="badge bg-success me-2">{{ orders_by_status.admin_approved|length }}</span>
+                                    Approved
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" data-bs-toggle="tab" href="#advanced" role="tab">
+                                    <span class="badge bg-secondary me-2">{{ (orders_by_status.proforma_uploaded|length + orders_by_status.payment_received|length + orders_by_status.dispatched|length) }}</span>
+                                    Advanced Stages
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+                    <div class="card-body">
+                        <div class="tab-content">
+                            
+                            <!-- Pending Orders Tab -->
+                            <div class="tab-pane active" id="pending" role="tabpanel">
+                                <h5 class="text-warning mb-3">Orders Pending Admin Review</h5>
+                                {% if orders_by_status.pending %}
+                                    <div class="table-responsive">
+                                        <table class="table table-hover">
+                                            <thead>
+                                                <tr>
+                                                    <th>Order ID</th>
+                                                    <th>Customer</th>
+                                                    <th>Total Value</th>
+                                                    <th>Created</th>
+                                                    <th>Actions</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {% for order in orders_by_status.pending %}
+                                                <tr>
+                                                    <td>
+                                                        <strong>{{ order.order_id }}</strong>
+                                                        {% if order.revision_count > 0 %}
+                                                            <span class="badge bg-info">Rev {{ order.revision_count }}</span>
+                                                        {% endif %}
+                                                    </td>
+                                                    <td>
+                                                        <div>{{ order.customer.company_name }}</div>
+                                                        <small class="text-muted">{{ order.customer.contact_person }}</small>
+                                                    </td>
+                                                    <td><strong>£{{ "%.2f"|format(order.total_value) }}</strong></td>
+                                                    <td>{{ order.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                                                    <td>
+                                                        <button class="btn btn-primary btn-sm" onclick="startReview('{{ order.order_id }}')">
+                                                            <i class="fas fa-eye me-1"></i>Review Order
+                                                        </button>
+                                                    </td>
+                                                </tr>
+                                                {% endfor %}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                {% else %}
+                                    <div class="alert alert-info">
+                                        <i class="fas fa-info-circle me-2"></i>No orders pending review.
+                                    </div>
+                                {% endif %}
+                            </div>
+
+                            <!-- Admin Reviewing Tab -->
+                            <div class="tab-pane" id="reviewing" role="tabpanel">
+                                <h5 class="text-info mb-3">Orders Currently Under Review</h5>
+                                {% if orders_by_status.admin_reviewing %}
+                                    <div class="table-responsive">
+                                        <table class="table table-hover">
+                                            <thead>
+                                                <tr>
+                                                    <th>Order ID</th>
+                                                    <th>Customer</th>
+                                                    <th>Total Value</th>
+                                                    <th>Last Updated</th>
+                                                    <th>Actions</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {% for order in orders_by_status.admin_reviewing %}
+                                                <tr>
+                                                    <td>
+                                                        <strong>{{ order.order_id }}</strong>
+                                                        {% if order.revision_count > 0 %}
+                                                            <span class="badge bg-info">Rev {{ order.revision_count }}</span>
+                                                        {% endif %}
+                                                    </td>
+                                                    <td>
+                                                        <div>{{ order.customer.company_name }}</div>
+                                                        <small class="text-muted">{{ order.customer.contact_person }}</small>
+                                                    </td>
+                                                    <td><strong>£{{ "%.2f"|format(order.total_value) }}</strong></td>
+                                                    <td>{{ order.updated_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                                                    <td>
+                                                        <a href="{{ url_for('admin_review_order', order_id=order.order_id) }}" class="btn btn-warning btn-sm">
+                                                            <i class="fas fa-edit me-1"></i>Continue Review
+                                                        </a>
+                                                    </td>
+                                                </tr>
+                                                {% endfor %}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                {% else %}
+                                    <div class="alert alert-info">
+                                        <i class="fas fa-info-circle me-2"></i>No orders currently under review.
+                                    </div>
+                                {% endif %}
+                            </div>
+
+                            <!-- Customer Approval Tab -->
+                            <div class="tab-pane" id="customer-approval" role="tabpanel">
+                                <h5 class="text-primary mb-3">Orders Waiting for Customer Approval</h5>
+                                {% if orders_by_status.customer_approval %}
+                                    <div class="table-responsive">
+                                        <table class="table table-hover">
+                                            <thead>
+                                                <tr>
+                                                    <th>Order ID</th>
+                                                    <th>Customer</th>
+                                                    <th>Total Value</th>
+                                                    <th>Modified</th>
+                                                    <th>Status</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {% for order in orders_by_status.customer_approval %}
+                                                <tr>
+                                                    <td>
+                                                        <strong>{{ order.order_id }}</strong>
+                                                        <span class="badge bg-warning">Modified by Admin</span>
+                                                    </td>
+                                                    <td>
+                                                        <div>{{ order.customer.company_name }}</div>
+                                                        <small class="text-muted">{{ order.customer.contact_person }}</small>
+                                                    </td>
+                                                    <td><strong>£{{ "%.2f"|format(order.total_value) }}</strong></td>
+                                                    <td>{{ order.updated_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                                                    <td>
+                                                        <span class="badge bg-primary">Waiting Customer Response</span>
+                                                    </td>
+                                                </tr>
+                                                {% endfor %}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                {% else %}
+                                    <div class="alert alert-info">
+                                        <i class="fas fa-info-circle me-2"></i>No orders waiting for customer approval.
+                                    </div>
+                                {% endif %}
+                            </div>
+
+                            <!-- Approved Orders Tab -->
+                            <div class="tab-pane" id="approved" role="tabpanel">
+                                <h5 class="text-success mb-3">Approved Orders - Ready for Proforma</h5>
+                                {% if orders_by_status.admin_approved %}
+                                    <div class="table-responsive">
+                                        <table class="table table-hover">
+                                            <thead>
+                                                <tr>
+                                                    <th>Order ID</th>
+                                                    <th>Customer</th>
+                                                    <th>Total Value</th>
+                                                    <th>Approved</th>
+                                                    <th>Actions</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {% for order in orders_by_status.admin_approved %}
+                                                <tr>
+                                                    <td><strong>{{ order.order_id }}</strong></td>
+                                                    <td>
+                                                        <div>{{ order.customer.company_name }}</div>
+                                                        <small class="text-muted">{{ order.customer.contact_person }}</small>
+                                                    </td>
+                                                    <td><strong>£{{ "%.2f"|format(order.total_value) }}</strong></td>
+                                                    <td>{{ order.updated_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                                                    <td>
+                                                        <button class="btn btn-success btn-sm" onclick="uploadProforma('{{ order.order_id }}')">
+                                                            <i class="fas fa-upload me-1"></i>Upload Proforma
+                                                        </button>
+                                                    </td>
+                                                </tr>
+                                                {% endfor %}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                {% else %}
+                                    <div class="alert alert-info">
+                                        <i class="fas fa-info-circle me-2"></i>No approved orders ready for proforma.
+                                    </div>
+                                {% endif %}
+                            </div>
+
+                            <!-- Advanced Stages Tab -->
+                            <div class="tab-pane" id="advanced" role="tabpanel">
+                                <h5 class="text-secondary mb-3">Advanced Order Stages</h5>
+                                <div class="row">
+                                    <div class="col-md-4">
+                                        <h6 class="text-info">Proforma Uploaded</h6>
+                                        {% if orders_by_status.proforma_uploaded %}
+                                            {% for order in orders_by_status.proforma_uploaded %}
+                                                <div class="card mb-2">
+                                                    <div class="card-body p-2">
+                                                        <small><strong>{{ order.order_id }}</strong></small><br>
+                                                        <small class="text-muted">{{ order.customer.company_name }}</small>
+                                                    </div>
+                                                </div>
+                                            {% endfor %}
+                                        {% else %}
+                                            <p class="text-muted">No orders at this stage.</p>
+                                        {% endif %}
+                                    </div>
+                                    <div class="col-md-4">
+                                        <h6 class="text-warning">Payment Received</h6>
+                                        {% if orders_by_status.payment_received %}
+                                            {% for order in orders_by_status.payment_received %}
+                                                <div class="card mb-2">
+                                                    <div class="card-body p-2">
+                                                        <small><strong>{{ order.order_id }}</strong></small><br>
+                                                        <small class="text-muted">{{ order.customer.company_name }}</small>
+                                                    </div>
+                                                </div>
+                                            {% endfor %}
+                                        {% else %}
+                                            <p class="text-muted">No orders at this stage.</p>
+                                        {% endif %}
+                                    </div>
+                                    <div class="col-md-4">
+                                        <h6 class="text-success">Dispatched</h6>
+                                        {% if orders_by_status.dispatched %}
+                                            {% for order in orders_by_status.dispatched %}
+                                                <div class="card mb-2">
+                                                    <div class="card-body p-2">
+                                                        <small><strong>{{ order.order_id }}</strong></small><br>
+                                                        <small class="text-muted">{{ order.customer.company_name }}</small>
+                                                    </div>
+                                                </div>
+                                            {% endfor %}
+                                        {% else %}
+                                            <p class="text-muted">No orders at this stage.</p>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script>
+        function startReview(orderId) {
+            // Update order status to admin_reviewing
+            fetch(`/admin/order/${orderId}/update_status`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    status: 'admin_reviewing',
+                    admin_notes: 'Started admin review process'
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Redirect to review page
+                    window.location.href = `/admin/order/${orderId}/review`;
+                } else {
+                    alert('Error starting review: ' + data.error);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Error starting review');
+            });
+        }
+        
+        function uploadProforma(orderId) {
+            alert('Proforma upload feature coming next - this will include file upload and email notification to customer');
+        }
+    </script>
+</body>
+</html>

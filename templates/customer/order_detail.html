@@ -54,18 +54,42 @@
                                     <td><strong>Status:</strong></td>
                                     <td>
                                         {% if order_data.status == 'pending' %}
-                                            <span class="badge bg-warning">Pending</span>
-                                        {% elif order_data.status == 'confirmed' %}
-                                            <span class="badge bg-info">Confirmed</span>
-                                        {% elif order_data.status == 'shipped' %}
-                                            <span class="badge bg-primary">Shipped</span>
-                                        {% elif order_data.status == 'delivered' %}
-                                            <span class="badge bg-success">Delivered</span>
+                                            <span class="badge bg-warning">Pending Admin Review</span>
+                                        {% elif order_data.status == 'admin_reviewing' %}
+                                            <span class="badge bg-info">Under Admin Review</span>
+                                        {% elif order_data.status == 'customer_approval' %}
+                                            <span class="badge bg-primary">Requires Your Approval</span>
+                                        {% elif order_data.status == 'admin_approved' %}
+                                            <span class="badge bg-success">Approved - Proforma Pending</span>
+                                        {% elif order_data.status == 'proforma_uploaded' %}
+                                            <span class="badge bg-info">Proforma Sent - Payment Pending</span>
+                                        {% elif order_data.status == 'payment_received' %}
+                                            <span class="badge bg-warning">Payment Received - Processing</span>
+                                        {% elif order_data.status == 'dispatched' %}
+                                            <span class="badge bg-success">Dispatched</span>
                                         {% else %}
                                             <span class="badge bg-secondary">{{ order_data.status|title }}</span>
                                         {% endif %}
                                     </td>
                                 </tr>
+                                
+                                {% if order_data.revision_count > 0 %}
+                                <tr>
+                                    <td><strong>Revisions:</strong></td>
+                                    <td>
+                                        <span class="badge bg-info">{{ order_data.revision_count }} revision(s)</span>
+                                    </td>
+                                </tr>
+                                {% endif %}
+                                
+                                {% if order_data.admin_notes %}
+                                <tr>
+                                    <td><strong>Admin Notes:</strong></td>
+                                    <td>
+                                        <div class="text-muted small">{{ order_data.admin_notes }}</div>
+                                    </td>
+                                </tr>
+                                {% endif %}
                                 <tr>
                                     <td><strong>Total Value:</strong></td>
                                     <td class="text-primary fw-bold h5">£{{ "%.2f"|format(order_data.total_value) }}</td>
@@ -135,7 +159,46 @@
             </div>
             {% endif %}
             
-            <!-- Action Buttons -->
+            <!-- Customer Approval Actions -->
+            {% if order_data.status == 'customer_approval' %}
+            <div class="card mt-4 border-warning">
+                <div class="card-header bg-warning text-dark">
+                    <h5 class="mb-0">
+                        <i class="fas fa-exclamation-triangle me-2"></i>Order Modified - Your Approval Required
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <p class="mb-3">This order has been modified by our admin team. Please review the changes above and choose one of the following options:</p>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="card border-success">
+                                <div class="card-body text-center">
+                                    <h6 class="text-success">Approve Modified Order</h6>
+                                    <p class="small text-muted mb-3">Accept the changes and proceed with this order</p>
+                                    <button class="btn btn-success" onclick="approveOrder()">
+                                        <i class="fas fa-check me-2"></i>Approve Order
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card border-warning">
+                                <div class="card-body text-center">
+                                    <h6 class="text-warning">Request Further Changes</h6>
+                                    <p class="small text-muted mb-3">Send this order back for additional modifications</p>
+                                    <button class="btn btn-warning" data-bs-toggle="modal" data-bs-target="#changeRequestModal">
+                                        <i class="fas fa-edit me-2"></i>Request Changes
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+            
+            <!-- Standard Action Buttons -->
             <div class="text-center mt-4 mb-5">
                 <a href="{{ url_for('customer_orders') }}" class="btn btn-primary me-3">
                     <i class="fas fa-list me-2"></i>All Orders
@@ -146,6 +209,32 @@
                 <button onclick="window.print()" class="btn btn-outline-secondary">
                     <i class="fas fa-print me-2"></i>Print Order
                 </button>
+            </div>
+            
+            <!-- Change Request Modal -->
+            <div class="modal fade" id="changeRequestModal" tabindex="-1">
+                <div class="modal-dialog">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title">Request Order Changes</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        </div>
+                        <div class="modal-body">
+                            <form id="changeRequestForm">
+                                <div class="mb-3">
+                                    <label for="changeNotes" class="form-label">Please describe the changes you would like:</label>
+                                    <textarea class="form-control" id="changeNotes" rows="4" placeholder="Describe what modifications you need..."></textarea>
+                                </div>
+                            </form>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                            <button type="button" class="btn btn-warning" onclick="submitChangeRequest()">
+                                <i class="fas fa-paper-plane me-2"></i>Submit Request
+                            </button>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -171,5 +260,64 @@
         </style>
     `;
     document.head.insertAdjacentHTML('beforeend', printStyles);
+
+    // Customer approval functions
+    function approveOrder() {
+        if (confirm('Are you sure you want to approve this modified order?')) {
+            fetch(`/customer/order/{{ order_id }}/approve`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({})
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('Order approved successfully! You will receive a proforma invoice shortly.');
+                    location.reload();
+                } else {
+                    alert('Error approving order: ' + data.error);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Error approving order');
+            });
+        }
+    }
+
+    function submitChangeRequest() {
+        const notes = document.getElementById('changeNotes').value.trim();
+        
+        if (!notes) {
+            alert('Please describe the changes you would like.');
+            return;
+        }
+
+        fetch(`/customer/order/{{ order_id }}/request_changes`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                notes: notes
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert('Change request submitted successfully! Our team will review your request.');
+                bootstrap.Modal.getInstance(document.getElementById('changeRequestModal')).hide();
+                location.reload();
+            } else {
+                alert('Error submitting request: ' + data.error);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Error submitting request');
+        });
+    }
 </script>
 {% endblock %}
