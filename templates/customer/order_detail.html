@@ -112,21 +112,25 @@
                     <h5 class="mb-0">Your Decision Required</h5>
                 </div>
                 <div class="card-body">
-                    <p class="card-text">Please review the order modifications and choose one of the following actions:</p>
+                    <p class="card-text">You can modify this order yourself or proceed with admin's changes:</p>
                     
                     <div class="d-grid gap-2">
-                        <button class="btn btn-success" onclick="approveOrder()">
-                            <i class="fas fa-check me-2"></i>Approve Order
+                        <button class="btn btn-primary" onclick="enableEditMode()">
+                            <i class="fas fa-edit me-2"></i>Edit Order Myself
                         </button>
-                        <button class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#requestChangesModal">
-                            <i class="fas fa-edit me-2"></i>Request Changes
+                        <button class="btn btn-success" onclick="approveOrder()">
+                            <i class="fas fa-check me-2"></i>Approve as Modified
+                        </button>
+                        <button class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#requestChangesModal">
+                            <i class="fas fa-comment me-2"></i>Send Message to Admin
                         </button>
                     </div>
                     
                     <div class="mt-3">
                         <small class="text-muted">
-                            <strong>Approve:</strong> Proceed with the order as modified<br>
-                            <strong>Request Changes:</strong> Send feedback to admin for further modifications
+                            <strong>Edit Order:</strong> Modify quantities, add/remove products yourself<br>
+                            <strong>Approve:</strong> Proceed with the order as admin modified it<br>
+                            <strong>Send Message:</strong> Request specific changes from admin
                         </small>
                     </div>
                 </div>
@@ -139,13 +143,20 @@
             <div class="card">
                 <div class="card-header d-flex justify-content-between align-items-center">
                     <h5 class="mb-0">Order Items</h5>
-                    {% if order.revision_count > 0 %}
-                        <span class="badge bg-warning">Modified by Admin</span>
-                    {% endif %}
+                    <div>
+                        {% if order.revision_count > 0 %}
+                            <span class="badge bg-warning">Modified by Admin</span>
+                        {% endif %}
+                        {% if order.status == 'customer_approval' %}
+                            <button class="btn btn-success btn-sm ms-2" id="addProductBtn" onclick="showAddProduct()" style="display: none;">
+                                <i class="fas fa-plus me-1"></i>Add Product
+                            </button>
+                        {% endif %}
+                    </div>
                 </div>
                 <div class="card-body">
                     <div class="table-responsive">
-                        <table class="table table-hover">
+                        <table class="table table-hover" id="orderItemsTable">
                             <thead>
                                 <tr>
                                     <th>Product</th>
@@ -153,11 +164,12 @@
                                     <th>Quantity</th>
                                     <th>Unit Price</th>
                                     <th>Subtotal</th>
+                                    <th id="actionsHeader" style="display: none;">Actions</th>
                                 </tr>
                             </thead>
-                            <tbody>
+                            <tbody id="orderItemsBody">
                                 {% for item in order.order_items %}
-                                <tr>
+                                <tr data-product-id="{{ item.product.id }}">
                                     <td>
                                         <div>
                                             <strong>{{ item.product.product_name }}</strong><br>
@@ -166,23 +178,61 @@
                                     </td>
                                     <td>{{ item.product.sku }}</td>
                                     <td>
-                                        <span class="badge bg-light text-dark">{{ item.quantity }}</span>
+                                        <span class="quantity-display badge bg-light text-dark">{{ item.quantity }}</span>
+                                        <input type="number" class="form-control quantity-edit" 
+                                               value="{{ item.quantity }}" 
+                                               min="1" max="999" 
+                                               data-unit-price="{{ item.unit_price }}"
+                                               onchange="updateSubtotal(this)"
+                                               style="display: none; width: 80px;">
                                     </td>
                                     <td>£{{ "%.2f"|format(item.unit_price) }}</td>
-                                    <td>£{{ "%.2f"|format(item.subtotal) }}</td>
+                                    <td class="subtotal">£{{ "%.2f"|format(item.subtotal) }}</td>
+                                    <td class="item-actions" style="display: none;">
+                                        <button class="btn btn-danger btn-sm" onclick="removeItem(this)">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </td>
                                 </tr>
                                 {% endfor %}
                             </tbody>
                             <tfoot>
                                 <tr class="table-light">
                                     <th colspan="4" class="text-end">Total Order Value:</th>
-                                    <th class="text-primary">£{{ "%.2f"|format(order.total_value) }}</th>
+                                    <th class="text-primary" id="orderTotal">£{{ "%.2f"|format(order.total_value) }}</th>
+                                    <th id="saveActionsCell" style="display: none;">
+                                        <button class="btn btn-success btn-sm" onclick="saveOrderChanges()">
+                                            <i class="fas fa-save me-1"></i>Save
+                                        </button>
+                                        <button class="btn btn-secondary btn-sm" onclick="cancelEditMode()">
+                                            <i class="fas fa-times me-1"></i>Cancel
+                                        </button>
+                                    </th>
                                 </tr>
                             </tfoot>
                         </table>
                     </div>
                 </div>
             </div>
+
+            <!-- Add Product Section (Hidden by default) -->
+            {% if order.status == 'customer_approval' %}
+            <div class="card mt-3" id="addProductCard" style="display: none;">
+                <div class="card-header bg-info text-white">
+                    <h6 class="mb-0">Add New Product</h6>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <input type="text" class="form-control" id="productSearch" 
+                               placeholder="Search products by name or SKU..." 
+                               onkeyup="searchProducts()">
+                    </div>
+                    <div id="productSearchResults" class="mb-3" style="max-height: 200px; overflow-y: auto;">
+                        <!-- Search results will appear here -->
+                    </div>
+                </div>
+            </div>
+            {% endif %}
         </div>
     </div>
 </div>
@@ -218,6 +268,222 @@
 </div>
 
 <script>
+// Product data for search functionality
+let products = [];
+
+// Load products data
+fetch('/admin/products/api')
+    .then(response => response.json())
+    .then(data => {
+        products = data.products || [];
+    })
+    .catch(error => console.error('Error loading products:', error));
+
+function enableEditMode() {
+    // Show quantity inputs and hide display spans
+    document.querySelectorAll('.quantity-display').forEach(el => el.style.display = 'none');
+    document.querySelectorAll('.quantity-edit').forEach(el => el.style.display = 'block');
+    
+    // Show action buttons and headers
+    document.getElementById('actionsHeader').style.display = 'table-cell';
+    document.querySelectorAll('.item-actions').forEach(el => el.style.display = 'table-cell');
+    document.getElementById('saveActionsCell').style.display = 'table-cell';
+    document.getElementById('addProductBtn').style.display = 'inline-block';
+    
+    // Hide approval buttons during edit
+    document.querySelector('.card-body .d-grid').style.display = 'none';
+}
+
+function cancelEditMode() {
+    // Hide quantity inputs and show display spans
+    document.querySelectorAll('.quantity-display').forEach(el => el.style.display = 'inline');
+    document.querySelectorAll('.quantity-edit').forEach(el => el.style.display = 'none');
+    
+    // Hide action buttons and headers
+    document.getElementById('actionsHeader').style.display = 'none';
+    document.querySelectorAll('.item-actions').forEach(el => el.style.display = 'none');
+    document.getElementById('saveActionsCell').style.display = 'none';
+    document.getElementById('addProductBtn').style.display = 'none';
+    document.getElementById('addProductCard').style.display = 'none';
+    
+    // Show approval buttons again
+    document.querySelector('.card-body .d-grid').style.display = 'block';
+    
+    // Reset quantities to original values
+    location.reload();
+}
+
+function updateSubtotal(input) {
+    const quantity = parseInt(input.value) || 0;
+    const unitPrice = parseFloat(input.dataset.unitPrice);
+    const subtotal = quantity * unitPrice;
+    
+    const row = input.closest('tr');
+    const subtotalCell = row.querySelector('.subtotal');
+    subtotalCell.textContent = '£' + subtotal.toFixed(2);
+    
+    updateOrderTotal();
+}
+
+function updateOrderTotal() {
+    let total = 0;
+    document.querySelectorAll('.subtotal').forEach(cell => {
+        const value = parseFloat(cell.textContent.replace('£', ''));
+        total += value;
+    });
+    
+    document.getElementById('orderTotal').textContent = '£' + total.toFixed(2);
+}
+
+function removeItem(button) {
+    if (confirm('Are you sure you want to remove this item?')) {
+        button.closest('tr').remove();
+        updateOrderTotal();
+    }
+}
+
+function showAddProduct() {
+    document.getElementById('addProductCard').style.display = 'block';
+}
+
+function searchProducts() {
+    const query = document.getElementById('productSearch').value.toLowerCase();
+    const resultsDiv = document.getElementById('productSearchResults');
+    
+    if (query.length < 2) {
+        resultsDiv.innerHTML = '<p class="text-muted">Type at least 2 characters to search...</p>';
+        return;
+    }
+    
+    const filteredProducts = products.filter(product => 
+        product.product_name.toLowerCase().includes(query) || 
+        product.sku.toLowerCase().includes(query)
+    ).slice(0, 10);
+    
+    if (filteredProducts.length === 0) {
+        resultsDiv.innerHTML = '<p class="text-muted">No products found.</p>';
+        return;
+    }
+    
+    let html = '<div class="list-group">';
+    filteredProducts.forEach(product => {
+        html += `
+            <div class="list-group-item list-group-item-action" style="cursor: pointer;" onclick="addProductToOrder(${product.id}, '${product.product_name}', '${product.sku}', ${product.suggested_selling_price})">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <strong>${product.product_name}</strong><br>
+                        <small class="text-muted">SKU: ${product.sku} | Category: ${product.category}</small>
+                    </div>
+                    <div class="text-end">
+                        <strong>£${product.suggested_selling_price.toFixed(2)}</strong>
+                    </div>
+                </div>
+            </div>
+        `;
+    });
+    html += '</div>';
+    resultsDiv.innerHTML = html;
+}
+
+function addProductToOrder(productId, productName, sku, unitPrice) {
+    // Check if product already exists in order
+    if (document.querySelector(`tr[data-product-id="${productId}"]`)) {
+        alert('This product is already in the order. You can modify its quantity.');
+        return;
+    }
+    
+    const tbody = document.getElementById('orderItemsBody');
+    const quantity = 1;
+    const subtotal = quantity * unitPrice;
+    
+    const row = document.createElement('tr');
+    row.setAttribute('data-product-id', productId);
+    row.innerHTML = `
+        <td>
+            <div>
+                <strong>${productName}</strong><br>
+                <small class="text-muted">New Item</small>
+            </div>
+        </td>
+        <td>${sku}</td>
+        <td>
+            <span class="quantity-display badge bg-light text-dark" style="display: none;">${quantity}</span>
+            <input type="number" class="form-control quantity-edit" 
+                   value="${quantity}" 
+                   min="1" max="999" 
+                   data-unit-price="${unitPrice}"
+                   onchange="updateSubtotal(this)"
+                   style="display: block; width: 80px;">
+        </td>
+        <td>£${unitPrice.toFixed(2)}</td>
+        <td class="subtotal">£${subtotal.toFixed(2)}</td>
+        <td class="item-actions" style="display: table-cell;">
+            <button class="btn btn-danger btn-sm" onclick="removeItem(this)">
+                <i class="fas fa-trash"></i>
+            </button>
+        </td>
+    `;
+    
+    tbody.appendChild(row);
+    updateOrderTotal();
+    
+    // Clear search
+    document.getElementById('productSearch').value = '';
+    document.getElementById('productSearchResults').innerHTML = '';
+    document.getElementById('addProductCard').style.display = 'none';
+}
+
+function collectOrderItems() {
+    const items = [];
+    document.querySelectorAll('#orderItemsBody tr').forEach(row => {
+        const productId = row.getAttribute('data-product-id');
+        const quantityInput = row.querySelector('.quantity-edit');
+        const quantity = quantityInput ? quantityInput.value : 0;
+        
+        if (productId && quantity > 0) {
+            items.push({
+                product_id: parseInt(productId),
+                quantity: parseInt(quantity)
+            });
+        }
+    });
+    return items;
+}
+
+function saveOrderChanges() {
+    const items = collectOrderItems();
+    
+    if (items.length === 0) {
+        alert('Order must have at least one item.');
+        return;
+    }
+    
+    if (confirm('Save your changes? The order will be sent back to admin for review.')) {
+        fetch(`/customer/order/{{ order.order_id }}/edit`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                items: items
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert('Order changes saved successfully! The order has been sent back to admin for review.');
+                location.reload();
+            } else {
+                alert('Error: ' + data.error);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Error saving changes');
+        });
+    }
+}
+
 function approveOrder() {
     if (confirm('Are you sure you want to approve this order? Once approved, it will proceed to the proforma stage.')) {
         fetch(`/customer/order/{{ order.order_id }}/approve`, {

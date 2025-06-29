@@ -1425,3 +1425,96 @@ def customer_request_changes(order_id):
         db.session.rollback()
         return jsonify({'error': str(e)}), 500
 
+
+@app.route("/customer/order/<order_id>/edit", methods=["POST"])
+@login_required
+def customer_edit_order(order_id):
+    """Customer edit order items during approval stage"""
+    try:
+        if current_user.is_admin:
+            return jsonify({"error": "Access denied"}), 403
+        
+        order = Order.query.filter_by(order_id=order_id, customer_id=current_user.id).first()
+        if not order:
+            return jsonify({"error": "Order not found"}), 404
+        
+        if order.status != "customer_approval":
+            return jsonify({"error": "Order is not in editable state"}), 400
+        
+        data = request.get_json()
+        items = data.get("items", [])
+        
+        if not items:
+            return jsonify({"error": "Order must have at least one item"}), 400
+        
+        # Remove all existing items
+        OrderItem.query.filter_by(order_id=order.id).delete()
+        
+        # Add new items
+        total_value = 0
+        for item_data in items:
+            product_id = item_data.get("product_id")
+            quantity = item_data.get("quantity", 1)
+            
+            product = Product.query.get(product_id)
+            if not product:
+                return jsonify({"error": f"Product {product_id} not found"}), 400
+            
+            subtotal = quantity * product.suggested_selling_price
+            
+            order_item = OrderItem(
+                order_id=order.id,
+                product_id=product_id,
+                quantity=quantity,
+                unit_price=product.suggested_selling_price,
+                subtotal=subtotal
+            )
+            db.session.add(order_item)
+            total_value += subtotal
+        
+        # Update order
+        order.total_value = total_value
+        order.status = "admin_reviewing"  # Send back to admin for review
+        order.revision_count += 1
+        order.updated_at = datetime.utcnow()
+        
+        # Add status history
+        status_history = OrderStatusHistory(
+            order_id=order.id,
+            previous_status="customer_approval",
+            new_status="admin_reviewing",
+            changed_by=current_user.email,
+            change_reason="Customer edited order items"
+        )
+        db.session.add(status_history)
+        db.session.commit()
+        
+        return jsonify({"success": True})
+        
+    except Exception as e:
+        db.session.rollback()
+        print(f"Error in customer edit order: {e}")
+        return jsonify({"error": str(e)}), 500
+
+@app.route("/admin/products/api")
+@login_required
+def admin_products_api():
+    """API endpoint for products data"""
+    try:
+        products = Product.query.order_by(Product.product_name).all()
+        products_data = []
+        for product in products:
+            products_data.append({
+                "id": product.id,
+                "product_name": product.product_name,
+                "sku": product.sku,
+                "category": product.category,
+                "suggested_selling_price": float(product.suggested_selling_price)
+            })
+        
+        return jsonify({"products": products_data})
+        
+    except Exception as e:
+        print(f"Error in products API: {e}")
+        return jsonify({"error": str(e)}), 500
+
