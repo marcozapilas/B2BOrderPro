@@ -2,6 +2,7 @@ import os
 import pandas as pd
 import json
 import logging
+import time
 from datetime import datetime
 from flask import render_template, request, session, redirect, url_for, flash, jsonify, send_file
 from flask_login import login_required, current_user
@@ -1554,7 +1555,6 @@ def upload_proforma(order_id):
         os.makedirs(upload_dir, exist_ok=True)
         
         # Generate secure filename
-        import time
         filename = f"proforma_{order_id}_{int(time.time())}.pdf"
         file_path = os.path.join(upload_dir, filename)
         

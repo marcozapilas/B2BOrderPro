@@ -402,7 +402,8 @@
         }
         
         function uploadProforma(orderId) {
-            alert('Proforma upload feature coming next - this will include file upload and email notification to customer');
+            // Redirect to order review page where proforma upload form is available
+            window.location.href = `/admin/order/${orderId}/review`;
         }
     </script>
 </body>
