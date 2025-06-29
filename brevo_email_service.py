@@ -4,13 +4,29 @@ Handles proforma notifications and other customer communications using BREVO API
 """
 import os
 import logging
-from flask import current_app
+from flask import current_app, request
 import sib_api_v3_sdk
 from sib_api_v3_sdk.rest import ApiException
 
 # Configure logging
 logging.basicConfig(level=logging.DEBUG)
 logger = logging.getLogger(__name__)
+
+def get_base_url():
+    """Get the base URL for the application"""
+    try:
+        # Get the current request URL root if available
+        if request:
+            return request.url_root.rstrip('/')
+    except:
+        pass
+    
+    # Use the actual Replit domain
+    repl_slug = os.environ.get('REPL_SLUG', 'workspace')
+    repl_owner = os.environ.get('REPL_OWNER', 'mehmetfatihkil1')
+    
+    # Build Replit URL
+    return f'https://{repl_slug}.{repl_owner}.replit.app'
 
 def send_proforma_notification(order, customer_notes=""):
     """
@@ -76,7 +92,7 @@ def send_proforma_notification(order, customer_notes=""):
                 <p>To view your proforma invoice and make payment:</p>
                 
                 <p style="text-align: center;">
-                    <a href="{current_app.config.get('BASE_URL', 'https://your-domain.replit.app')}/customer/order/{order.order_id}" class="btn">
+                    <a href="{get_base_url()}/customer/order/{order.order_id}" class="btn">
                         View Order & Proforma
                     </a>
                 </p>
@@ -198,7 +214,7 @@ def send_dispatch_notification(order, tracking_id, dispatch_notes=""):
                 </div>
                 
                 <p style="text-align: center;">
-                    <a href="{current_app.config.get('BASE_URL', 'https://your-domain.replit.app')}/customer/order/{order.order_id}" class="btn">
+                    <a href="{get_base_url()}/customer/order/{order.order_id}" class="btn">
                         View Order Details
                     </a>
                 </p>
@@ -321,7 +337,7 @@ def send_order_status_notification(order, status_change_reason=""):
                 </div>
                 
                 <p style="text-align: center;">
-                    <a href="{current_app.config.get('BASE_URL', 'https://your-domain.replit.app')}/customer/order/{order.order_id}" class="btn">
+                    <a href="{get_base_url()}/customer/order/{order.order_id}" class="btn">
                         View Order Details
                     </a>
                 </p>
