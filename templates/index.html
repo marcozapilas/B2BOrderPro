@@ -58,12 +58,15 @@
                             </select>
                         </div>
                         <div class="col-md-2">
-                            <label class="form-label small">Product Group</label>
-                            <select class="form-select" name="sheet" onchange="this.form.submit()">
-                                <option value="">All Groups</option>
+                            <label class="form-label small">Type</label>
+                            <select class="form-select" name="type" onchange="this.form.submit()">
+                                <option value="">All Products</option>
+                                <option value="best_seller" {% if current_type == 'best_seller' %}selected{% endif %}>
+                                    <i class="fas fa-star"></i> Best Sellers
+                                </option>
                                 {% for sheet in sheets %}
                                     <option value="{{ sheet }}" 
-                                            {% if sheet == current_sheet %}selected{% endif %}>
+                                            {% if sheet == current_type %}selected{% endif %}>
                                         {{ sheet }}
                                     </option>
                                 {% endfor %}

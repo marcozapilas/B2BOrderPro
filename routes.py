@@ -38,6 +38,7 @@ def index():
         # Get filter and pagination parameters
         category_filter = request.args.get('category', '')
         sheet_filter = request.args.get('sheet', '')
+        type_filter = request.args.get('type', '')
         search_query = request.args.get('search', '')
         sort_by = request.args.get('sort', 'name')
         page = request.args.get('page', 1, type=int)
@@ -56,6 +57,14 @@ def index():
         
         if sheet_filter:
             query = query.filter(Product.sheet_name == sheet_filter)
+            
+        # Handle type filter (Best Sellers or Product Groups)
+        if type_filter:
+            if type_filter == 'best_seller':
+                query = query.filter(Product.is_best_seller == True)
+            else:
+                # Handle product group types (General Products, Textiles)
+                query = query.filter(Product.sheet_name == type_filter)
         
         if search_query:
             search_filter = (
@@ -103,6 +112,7 @@ def index():
                              sheets=sheets,
                              current_category=category_filter,
                              current_sheet=sheet_filter,
+                             current_type=type_filter,
                              current_search=search_query,
                              current_sort=sort_by,
                              current_per_page=per_page,

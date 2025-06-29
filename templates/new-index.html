@@ -109,13 +109,14 @@
                     </select>
                 </div>
                 
-                <!-- Sheet -->
+                <!-- Type -->
                 <div class="col-md-2">
                     <label class="form-label fw-semibold">Type</label>
-                    <select class="form-select" name="sheet">
-                        <option value="">All Types</option>
-                        <option value="General Products" {% if current_sheet == 'General Products' %}selected{% endif %}>General</option>
-                        <option value="Textiles" {% if current_sheet == 'Textiles' %}selected{% endif %}>Textiles</option>
+                    <select class="form-select" name="type">
+                        <option value="">All Products</option>
+                        <option value="best_seller" {% if current_type == 'best_seller' %}selected{% endif %}>★ Best Sellers</option>
+                        <option value="General Products" {% if current_type == 'General Products' %}selected{% endif %}>General</option>
+                        <option value="Textiles" {% if current_type == 'Textiles' %}selected{% endif %}>Textiles</option>
                     </select>
                 </div>
                 
@@ -219,7 +220,7 @@
         <ul class="pagination">
             {% if pagination.has_prev %}
             <li class="page-item">
-                <a class="page-link" href="{{ url_for('index', page=pagination.prev_num, search=current_search, category=current_category, sheet=current_sheet, sort=current_sort, per_page=current_per_page) }}">
+                <a class="page-link" href="{{ url_for('index', page=pagination.prev_num, search=current_search, category=current_category, type=current_type, sort=current_sort, per_page=current_per_page) }}">
                     <i class="fas fa-chevron-left"></i>
                 </a>
             </li>
@@ -229,7 +230,7 @@
                 {% if page_num %}
                     {% if page_num != pagination.page %}
                     <li class="page-item">
-                        <a class="page-link" href="{{ url_for('index', page=page_num, search=current_search, category=current_category, sheet=current_sheet, sort=current_sort, per_page=current_per_page) }}">
+                        <a class="page-link" href="{{ url_for('index', page=page_num, search=current_search, category=current_category, type=current_type, sort=current_sort, per_page=current_per_page) }}">
                             {{ page_num }}
                         </a>
                     </li>
@@ -247,7 +248,7 @@
             
             {% if pagination.has_next %}
             <li class="page-item">
-                <a class="page-link" href="{{ url_for('index', page=pagination.next_num, search=current_search, category=current_category, sheet=current_sheet, sort=current_sort, per_page=current_per_page) }}">
+                <a class="page-link" href="{{ url_for('index', page=pagination.next_num, search=current_search, category=current_category, type=current_type, sort=current_sort, per_page=current_per_page) }}">
                     <i class="fas fa-chevron-right"></i>
                 </a>
             </li>
