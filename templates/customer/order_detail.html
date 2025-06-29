@@ -260,6 +260,102 @@
                 </div>
             </div>
             {% endif %}
+            
+            <!-- Payment Receipt Upload Section -->
+            {% if order.status == 'proforma_uploaded' %}
+            <div class="card mt-3">
+                <div class="card-header bg-warning text-dark">
+                    <h6 class="mb-0">
+                        <i class="fas fa-receipt me-2"></i>Upload Payment Receipt
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-2"></i>
+                        Please upload your bank transfer receipt or payment confirmation to proceed with order processing.
+                    </div>
+                    
+                    <form action="{{ url_for('upload_payment_receipt', order_id=order.order_id) }}" method="post" enctype="multipart/form-data" id="paymentForm">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="payment_receipt" class="form-label">
+                                        <i class="fas fa-file-upload me-1"></i>Payment Receipt (PDF, JPG, PNG)
+                                    </label>
+                                    <input type="file" class="form-control" id="payment_receipt" name="payment_receipt" 
+                                           accept=".pdf,.jpg,.jpeg,.png" required>
+                                    <div class="form-text">Maximum file size: 5MB. Accepted formats: PDF, JPG, PNG</div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="payment_notes" class="form-label">
+                                        <i class="fas fa-comment me-1"></i>Payment Notes (Optional)
+                                    </label>
+                                    <textarea class="form-control" id="payment_notes" name="payment_notes" rows="3" 
+                                              placeholder="Add any notes about your payment (transaction ID, bank reference, etc.)..."></textarea>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-success btn-lg">
+                                <i class="fas fa-upload me-2"></i>Upload Payment Receipt
+                            </button>
+                            <button type="button" class="btn btn-outline-secondary" onclick="previewPaymentFile()">
+                                <i class="fas fa-eye me-2"></i>Preview
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            {% endif %}
+            
+            <!-- Payment Receipt Display Section -->
+            {% if order.payment_receipt %}
+            <div class="card mt-3">
+                <div class="card-header bg-success text-white">
+                    <h6 class="mb-0">
+                        <i class="fas fa-check-circle me-2"></i>Payment Receipt Uploaded
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col-md-8">
+                            <div class="d-flex align-items-center">
+                                <i class="fas fa-file-alt text-success me-3" style="font-size: 2rem;"></i>
+                                <div>
+                                    <h6 class="mb-1">{{ order.payment_receipt }}</h6>
+                                    <small class="text-muted">
+                                        <i class="fas fa-clock me-1"></i>
+                                        Uploaded: {{ order.updated_at.strftime('%Y-%m-%d %H:%M') }}
+                                    </small>
+                                </div>
+                            </div>
+                            
+                            {% if order.status == 'payment_received' %}
+                            <div class="alert alert-success mt-3 mb-0">
+                                <i class="fas fa-check-circle me-2"></i>
+                                <strong>Payment Confirmed:</strong> Your payment has been received and your order is being prepared for dispatch.
+                            </div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-4 text-end">
+                            <div class="d-flex gap-2 justify-content-end">
+                                <a href="{{ url_for('static', filename='payment_receipts/' + order.payment_receipt) }}" 
+                                   class="btn btn-outline-success" target="_blank">
+                                    <i class="fas fa-eye me-1"></i>View
+                                </a>
+                                <a href="{{ url_for('static', filename='payment_receipts/' + order.payment_receipt) }}" 
+                                   class="btn btn-success" download>
+                                    <i class="fas fa-download me-1"></i>Download
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
 
             <!-- Add Product Section (Hidden by default) -->
             {% if order.status == 'customer_approval' %}
@@ -585,6 +681,31 @@ function submitChangeRequest() {
         console.error('Error:', error);
         alert('Error sending change request');
     });
+}
+
+function previewPaymentFile() {
+    const fileInput = document.getElementById('payment_receipt');
+    if (!fileInput.files || fileInput.files.length === 0) {
+        alert('Please select a file first');
+        return;
+    }
+    
+    const file = fileInput.files[0];
+    const allowedTypes = ['application/pdf', 'image/jpeg', 'image/jpg', 'image/png'];
+    
+    if (!allowedTypes.includes(file.type)) {
+        alert('Please select a PDF, JPG, or PNG file');
+        return;
+    }
+    
+    // Create a blob URL for the file and open it in a new tab
+    const fileURL = URL.createObjectURL(file);
+    window.open(fileURL, '_blank');
+    
+    // Clean up the blob URL after a short delay
+    setTimeout(() => {
+        URL.revokeObjectURL(fileURL);
+    }, 1000);
 }
 </script>
 

@@ -1602,3 +1602,83 @@ def upload_proforma(order_id):
         flash('Error uploading proforma. Please try again.', 'error')
         return redirect(url_for('admin_review_order', order_id=order_id))
 
+
+@app.route('/customer/order/<order_id>/upload-payment', methods=['POST'])
+@login_required
+def upload_payment_receipt(order_id):
+    """Customer upload payment receipt"""
+    try:
+        order = Order.query.filter_by(order_id=order_id).first()
+        if not order:
+            flash('Order not found.', 'error')
+            return redirect(url_for('customer_orders'))
+        
+        # Check if order belongs to current customer
+        if order.customer_id != current_user.id:
+            flash('Access denied.', 'error')
+            return redirect(url_for('customer_orders'))
+        
+        # Check if order is in correct status
+        if order.status != 'proforma_uploaded':
+            flash('Payment receipt can only be uploaded for orders with uploaded proforma.', 'error')
+            return redirect(url_for('customer_order_detail', order_id=order_id))
+        
+        # Check if file was uploaded
+        if 'payment_receipt' not in request.files:
+            flash('No file uploaded.', 'error')
+            return redirect(url_for('customer_order_detail', order_id=order_id))
+        
+        file = request.files['payment_receipt']
+        if file.filename == '':
+            flash('No file selected.', 'error')
+            return redirect(url_for('customer_order_detail', order_id=order_id))
+        
+        # Validate file type (PDF, JPG, PNG)
+        allowed_extensions = ['.pdf', '.jpg', '.jpeg', '.png']
+        if not any(file.filename.lower().endswith(ext) for ext in allowed_extensions):
+            flash('Only PDF, JPG, and PNG files are allowed for payment receipts.', 'error')
+            return redirect(url_for('customer_order_detail', order_id=order_id))
+        
+        # Create uploads directory if it doesn't exist
+        upload_dir = os.path.join(app.root_path, 'static', 'payment_receipts')
+        os.makedirs(upload_dir, exist_ok=True)
+        
+        # Generate secure filename
+        file_extension = os.path.splitext(file.filename)[1].lower()
+        filename = f"payment_{order_id}_{int(time.time())}{file_extension}"
+        file_path = os.path.join(upload_dir, filename)
+        
+        # Save file
+        file.save(file_path)
+        
+        # Update order
+        order.payment_receipt = filename
+        order.status = 'payment_received'
+        order.updated_at = datetime.utcnow()
+        
+        # Add status history
+        status_history = OrderStatusHistory(
+            order_id=order.id,
+            previous_status='proforma_uploaded',
+            new_status='payment_received',
+            changed_by=current_user.email,
+            change_reason='Payment receipt uploaded by customer'
+        )
+        db.session.add(status_history)
+        
+        # Get customer notes
+        customer_notes = request.form.get('payment_notes', '')
+        if customer_notes:
+            order.notes = customer_notes
+        
+        db.session.commit()
+        
+        flash('Payment receipt uploaded successfully! Your order will be processed for dispatch.', 'success')
+        return redirect(url_for('customer_order_detail', order_id=order_id))
+        
+    except Exception as e:
+        db.session.rollback()
+        print(f"Error uploading payment receipt: {e}")
+        flash('Error uploading payment receipt. Please try again.', 'error')
+        return redirect(url_for('customer_order_detail', order_id=order_id))
+
