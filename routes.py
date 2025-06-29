@@ -1222,10 +1222,19 @@ def admin_review_order(order_id):
             flash('Order not found', 'error')
             return redirect(url_for('admin_order_management'))
         
-        # Get all products for adding new items
+        # Get all products for adding new items and convert to dict
         products = Product.query.order_by(Product.product_name).all()
+        products_dict = []
+        for product in products:
+            products_dict.append({
+                'id': product.id,
+                'product_name': product.product_name,
+                'sku': product.sku,
+                'category': product.category,
+                'suggested_selling_price': float(product.suggested_selling_price)
+            })
         
-        return render_template('admin/order_review.html', order=order, products=products)
+        return render_template('admin/order_review.html', order=order, products=products_dict)
         
     except Exception as e:
         logging.error(f"Error in admin order review: {e}")
