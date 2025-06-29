@@ -335,10 +335,29 @@
                                         <h6 class="text-warning">Payment Received</h6>
                                         {% if orders_by_status.payment_received %}
                                             {% for order in orders_by_status.payment_received %}
-                                                <div class="card mb-2">
-                                                    <div class="card-body p-2">
-                                                        <small><strong>{{ order.order_id }}</strong></small><br>
-                                                        <small class="text-muted">{{ order.customer.company_name }}</small>
+                                                <div class="card mb-2 border-warning">
+                                                    <div class="card-body p-3">
+                                                        <div class="d-flex justify-content-between align-items-start">
+                                                            <div>
+                                                                <strong>{{ order.order_id }}</strong><br>
+                                                                <small class="text-muted">{{ order.customer.company_name }}</small><br>
+                                                                <small class="text-success">£{{ "%.2f"|format(order.total_value) }}</small>
+                                                                {% if order.payment_receipt %}
+                                                                <br><small class="text-info"><i class="fas fa-receipt me-1"></i>Receipt uploaded</small>
+                                                                {% endif %}
+                                                            </div>
+                                                            <div class="text-end">
+                                                                {% if order.payment_receipt %}
+                                                                <a href="{{ url_for('static', filename='payment_receipts/' + order.payment_receipt) }}" 
+                                                                   class="btn btn-outline-success btn-sm mb-1" target="_blank">
+                                                                    <i class="fas fa-eye"></i>
+                                                                </a>
+                                                                {% endif %}
+                                                                <button class="btn btn-warning btn-sm" onclick="dispatchOrder('{{ order.order_id }}')">
+                                                                    <i class="fas fa-truck"></i> Dispatch
+                                                                </button>
+                                                            </div>
+                                                        </div>
                                                     </div>
                                                 </div>
                                             {% endfor %}
@@ -365,6 +384,52 @@
                             </div>
                         </div>
                     </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dispatch Order Modal -->
+    <div class="modal fade" id="dispatchModal" tabindex="-1" aria-labelledby="dispatchModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header bg-warning text-dark">
+                    <h5 class="modal-title" id="dispatchModalLabel">
+                        <i class="fas fa-truck me-2"></i>Dispatch Order
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="dispatchForm">
+                        <input type="hidden" id="dispatch_order_id" value="">
+                        
+                        <div class="mb-3">
+                            <label for="tracking_id" class="form-label">
+                                <i class="fas fa-barcode me-1"></i>Tracking ID <span class="text-danger">*</span>
+                            </label>
+                            <input type="text" class="form-control" id="tracking_id" placeholder="Enter tracking/shipment ID" required>
+                            <div class="form-text">Enter the courier tracking number or shipment ID</div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="dispatch_notes" class="form-label">
+                                <i class="fas fa-sticky-note me-1"></i>Dispatch Notes (Optional)
+                            </label>
+                            <textarea class="form-control" id="dispatch_notes" rows="3" 
+                                placeholder="Additional notes about shipment, courier, expected delivery, etc."></textarea>
+                        </div>
+                        
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle me-2"></i>
+                            <strong>Action:</strong> This will mark the order as "Dispatched" and notify the customer with tracking information.
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-warning" onclick="submitDispatch()">
+                        <i class="fas fa-truck me-1"></i>Mark as Dispatched
+                    </button>
                 </div>
             </div>
         </div>
@@ -404,6 +469,50 @@
         function uploadProforma(orderId) {
             // Redirect to order review page where proforma upload form is available
             window.location.href = `/admin/order/${orderId}/review`;
+        }
+        
+        function dispatchOrder(orderId) {
+            // Store order ID for dispatch modal
+            document.getElementById('dispatch_order_id').value = orderId;
+            
+            // Show dispatch modal
+            const modal = new bootstrap.Modal(document.getElementById('dispatchModal'));
+            modal.show();
+        }
+        
+        function submitDispatch() {
+            const orderId = document.getElementById('dispatch_order_id').value;
+            const trackingId = document.getElementById('tracking_id').value.trim();
+            const dispatchNotes = document.getElementById('dispatch_notes').value.trim();
+            
+            if (!trackingId) {
+                alert('Please enter a tracking ID');
+                return;
+            }
+            
+            fetch(`/admin/order/${orderId}/dispatch`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    tracking_id: trackingId,
+                    dispatch_notes: dispatchNotes
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    bootstrap.Modal.getInstance(document.getElementById('dispatchModal')).hide();
+                    location.reload();
+                } else {
+                    alert('Error dispatching order: ' + data.error);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Error dispatching order');
+            });
         }
     </script>
 </body>

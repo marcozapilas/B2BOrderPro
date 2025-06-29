@@ -91,6 +91,8 @@ class Order(db.Model):
     admin_notes = db.Column(db.Text)  # Admin'in sipariş hakkındaki notları
     proforma_file = db.Column(db.String(255))  # Proforma PDF dosya yolu
     payment_receipt = db.Column(db.String(255))  # Müşteri ödeme makbuzu
+    tracking_id = db.Column(db.String(100))  # Kargo takip numarası
+    dispatch_notes = db.Column(db.Text)  # Kargo ile ilgili notlar
     revision_count = db.Column(db.Integer, default=0)  # Kaç kez revize edildi
     original_order_id = db.Column(db.String(50))  # Orijinal sipariş ID'si (revizyon için)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)

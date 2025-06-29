@@ -1682,3 +1682,57 @@ def upload_payment_receipt(order_id):
         flash('Error uploading payment receipt. Please try again.', 'error')
         return redirect(url_for('customer_order_detail', order_id=order_id))
 
+
+@app.route('/admin/order/<order_id>/dispatch', methods=['POST'])
+@admin_required
+def admin_dispatch_order(order_id):
+    """Admin dispatch order with tracking ID"""
+    try:
+        data = request.get_json()
+        tracking_id = data.get('tracking_id', '').strip()
+        dispatch_notes = data.get('dispatch_notes', '').strip()
+        
+        if not tracking_id:
+            return jsonify({'success': False, 'error': 'Tracking ID is required'})
+            
+        # Find the order
+        order = Order.query.filter_by(order_id=order_id).first()
+        if not order:
+            return jsonify({'success': False, 'error': 'Order not found'})
+            
+        if order.status != 'payment_received':
+            return jsonify({'success': False, 'error': 'Order must be in payment_received status to dispatch'})
+            
+        # Update order with tracking information
+        previous_status = order.status
+        order.status = 'dispatched'
+        order.tracking_id = tracking_id
+        order.dispatch_notes = dispatch_notes
+        order.updated_at = datetime.utcnow()
+        
+        # Add status history
+        status_history = OrderStatusHistory(
+            order_id=order.id,
+            previous_status=previous_status,
+            new_status='dispatched',
+            changed_by='admin',
+            change_reason=f'Order dispatched with tracking ID: {tracking_id}'
+        )
+        
+        db.session.add(status_history)
+        db.session.commit()
+        
+        # Send dispatch notification email (optional)
+        try:
+            from email_service import send_dispatch_notification
+            send_dispatch_notification(order, tracking_id, dispatch_notes)
+        except Exception as e:
+            print(f"Email notification failed: {e}")
+        
+        return jsonify({'success': True, 'message': 'Order dispatched successfully'})
+        
+    except Exception as e:
+        db.session.rollback()
+        print(f"Error dispatching order: {e}")
+        return jsonify({'success': False, 'error': 'Failed to dispatch order'})
+

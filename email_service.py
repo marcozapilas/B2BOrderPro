@@ -259,3 +259,158 @@ def send_order_status_notification(order, status_change_reason=""):
     except Exception as e:
         logger.error(f"Failed to send status notification: {str(e)}")
         return False
+
+
+def send_dispatch_notification(order, tracking_id, dispatch_notes=""):
+    """
+    Send dispatch notification email to customer with tracking information
+    
+    Args:
+        order: Order object with customer and order details
+        tracking_id: Tracking/shipment ID
+        dispatch_notes: Optional dispatch notes from admin
+    """
+    try:
+        sendgrid_api_key = os.environ.get('SENDGRID_API_KEY')
+        if not sendgrid_api_key:
+            logger.warning("SENDGRID_API_KEY not found. Email notification skipped.")
+            return False
+        
+        from sendgrid import SendGridAPIClient
+        from sendgrid.helpers.mail import Mail, Email, To, Content
+        
+        # Email configuration
+        from_email = "admin@homend.uk"
+        to_email = order.customer.email
+        subject = f"Order Dispatched - Tracking ID: {tracking_id} - Order {order.order_id}"
+        
+        # Create HTML email content
+        html_content = f"""
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <meta charset="UTF-8">
+            <style>
+                body {{ font-family: Arial, sans-serif; line-height: 1.6; color: #333; }}
+                .header {{ background-color: #28a745; color: white; padding: 20px; text-align: center; }}
+                .content {{ padding: 20px; }}
+                .tracking-info {{ background-color: #d4edda; padding: 15px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #28a745; }}
+                .order-details {{ background-color: #f8f9fa; padding: 15px; border-radius: 8px; margin: 20px 0; }}
+                .footer {{ background-color: #f8f9fa; padding: 15px; text-align: center; color: #666; }}
+                .btn {{ background-color: #28a745; color: white; padding: 12px 24px; text-decoration: none; border-radius: 5px; display: inline-block; margin: 10px 0; }}
+                .tracking-number {{ font-size: 18px; font-weight: bold; color: #28a745; }}
+            </style>
+        </head>
+        <body>
+            <div class="header">
+                <h1>Homend B2B</h1>
+                <h2>🚚 Order Dispatched</h2>
+            </div>
+            
+            <div class="content">
+                <p>Dear {order.customer.contact_person},</p>
+                
+                <p>Great news! Your order <strong>{order.order_id}</strong> has been dispatched and is on its way to you.</p>
+                
+                <div class="tracking-info">
+                    <h3>📦 Tracking Information</h3>
+                    <p><strong>Tracking ID:</strong> <span class="tracking-number">{tracking_id}</span></p>
+                    {f'<p><strong>Dispatch Notes:</strong> {dispatch_notes}</p>' if dispatch_notes else ''}
+                    <p><strong>Dispatch Date:</strong> {order.updated_at.strftime('%Y-%m-%d %H:%M')}</p>
+                </div>
+                
+                <div class="order-details">
+                    <h3>Order Summary:</h3>
+                    <p><strong>Order ID:</strong> {order.order_id}</p>
+                    <p><strong>Company:</strong> {order.customer.company_name}</p>
+                    <p><strong>Total Value:</strong> £{order.total_value:.2f}</p>
+                    <p><strong>Items:</strong> {len(order.order_items)} products</p>
+                </div>
+                
+                <p style="text-align: center;">
+                    <a href="{current_app.config.get('BASE_URL', 'https://your-domain.replit.app')}/customer/order/{order.order_id}" class="btn">
+                        View Order Details
+                    </a>
+                </p>
+                
+                <h3>What's Next?</h3>
+                <ul>
+                    <li>You can track your shipment using the tracking ID above</li>
+                    <li>Estimated delivery will depend on your location and courier service</li>
+                    <li>You will receive updates as your package moves through the delivery network</li>
+                    <li>Contact us if you have any questions about your shipment</li>
+                </ul>
+                
+                <p>Thank you for choosing Homend B2B. We hope you enjoy your products!</p>
+                
+                <p>Best regards,<br>
+                <strong>Homend B2B Team</strong><br>
+                Email: admin@homend.uk</p>
+            </div>
+            
+            <div class="footer">
+                <p>This is an automated notification from Homend B2B Platform.<br>
+                Keep this email for your records and tracking reference.</p>
+            </div>
+        </body>
+        </html>
+        """
+        
+        # Create plain text version
+        text_content = f"""
+        Homend B2B - Order Dispatched
+        
+        Dear {order.customer.contact_person},
+        
+        Your order {order.order_id} has been dispatched!
+        
+        Tracking Information:
+        - Tracking ID: {tracking_id}
+        {f'- Dispatch Notes: {dispatch_notes}' if dispatch_notes else ''}
+        - Dispatch Date: {order.updated_at.strftime('%Y-%m-%d %H:%M')}
+        
+        Order Summary:
+        - Order ID: {order.order_id}
+        - Company: {order.customer.company_name}
+        - Total Value: £{order.total_value:.2f}
+        - Items: {len(order.order_items)} products
+        
+        View your order: {current_app.config.get('BASE_URL', 'https://your-domain.replit.app')}/customer/order/{order.order_id}
+        
+        What's Next?
+        - Track your shipment using the tracking ID above
+        - Estimated delivery will depend on your location and courier service
+        - Contact us if you have any questions about your shipment
+        
+        Thank you for choosing Homend B2B!
+        
+        Best regards,
+        Homend B2B Team
+        admin@homend.uk
+        """
+        
+        # Create SendGrid message
+        message = Mail(
+            from_email=Email(from_email),
+            to_emails=To(to_email),
+            subject=subject
+        )
+        
+        # Add both HTML and text content
+        message.content = [
+            Content("text/plain", text_content),
+            Content("text/html", html_content)
+        ]
+        
+        # Send email
+        sg = SendGridAPIClient(sendgrid_api_key)
+        response = sg.send(message)
+        
+        logger.info(f"Dispatch notification sent to {to_email} for order {order.order_id} with tracking {tracking_id}")
+        logger.info(f"SendGrid response status: {response.status_code}")
+        
+        return True
+        
+    except Exception as e:
+        logger.error(f"Failed to send dispatch notification: {str(e)}")
+        return False

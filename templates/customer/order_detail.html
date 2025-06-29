@@ -356,6 +356,53 @@
                 </div>
             </div>
             {% endif %}
+            
+            <!-- Tracking Information Section -->
+            {% if order.tracking_id and order.status == 'dispatched' %}
+            <div class="card mt-3">
+                <div class="card-header bg-success text-white">
+                    <h6 class="mb-0">
+                        <i class="fas fa-truck me-2"></i>Order Dispatched - Tracking Information
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col-md-8">
+                            <div class="d-flex align-items-center">
+                                <i class="fas fa-shipping-fast text-success me-3" style="font-size: 2rem;"></i>
+                                <div>
+                                    <h5 class="mb-1 text-success">Tracking ID: {{ order.tracking_id }}</h5>
+                                    <p class="mb-1">
+                                        <strong>Dispatch Date:</strong> {{ order.updated_at.strftime('%Y-%m-%d %H:%M') }}
+                                    </p>
+                                    {% if order.dispatch_notes %}
+                                    <p class="mb-0 text-muted">
+                                        <strong>Notes:</strong> {{ order.dispatch_notes }}
+                                    </p>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            
+                            <div class="alert alert-success mt-3 mb-0">
+                                <i class="fas fa-check-circle me-2"></i>
+                                <strong>Order Dispatched:</strong> Your order is on its way! Use the tracking ID above to monitor shipment progress.
+                            </div>
+                        </div>
+                        <div class="col-md-4 text-end">
+                            <div class="d-flex flex-column gap-2">
+                                <button class="btn btn-success" onclick="copyTrackingId()">
+                                    <i class="fas fa-copy me-1"></i>Copy Tracking ID
+                                </button>
+                                <small class="text-muted">
+                                    <i class="fas fa-info-circle me-1"></i>
+                                    Track your shipment with our courier partner
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
 
             <!-- Add Product Section (Hidden by default) -->
             {% if order.status == 'customer_approval' %}
@@ -706,6 +753,29 @@ function previewPaymentFile() {
     setTimeout(() => {
         URL.revokeObjectURL(fileURL);
     }, 1000);
+}
+
+function copyTrackingId() {
+    const trackingId = '{{ order.tracking_id }}';
+    
+    // Copy to clipboard
+    navigator.clipboard.writeText(trackingId).then(function() {
+        // Success feedback
+        const button = event.target.closest('button');
+        const originalContent = button.innerHTML;
+        button.innerHTML = '<i class="fas fa-check me-1"></i>Copied!';
+        button.classList.add('btn-outline-success');
+        button.classList.remove('btn-success');
+        
+        setTimeout(() => {
+            button.innerHTML = originalContent;
+            button.classList.remove('btn-outline-success');
+            button.classList.add('btn-success');
+        }, 2000);
+    }).catch(function(err) {
+        // Fallback for older browsers
+        alert('Tracking ID: ' + trackingId);
+    });
 }
 </script>
 

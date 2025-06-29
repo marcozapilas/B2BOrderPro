@@ -299,6 +299,20 @@ This is a Flask-based B2B product catalog and ordering application for Homend. T
 - ✓ Added print logo functionality to order confirmation and order detail pages
 - ✓ Order confirmation now restricted to authenticated customers viewing only their own orders
 
+### Complete Payment Receipt and Dispatch System (June 29, 2025)
+- ✓ Customer payment receipt upload for proforma_uploaded orders
+- ✓ PDF, JPG, PNG file support with validation and preview functionality
+- ✓ Payment receipt upload automatically moves orders to payment_received status
+- ✓ Admin payment receipt viewing with download and preview options
+- ✓ Admin dispatch system with tracking ID modal and form validation
+- ✓ Added tracking_id and dispatch_notes fields to Order model
+- ✓ Admin can mark payment_received orders as dispatched with tracking information
+- ✓ Complete email notification system for dispatch with tracking details
+- ✓ Customer tracking information display on order detail page
+- ✓ Copy tracking ID functionality for customer convenience
+- ✓ Enhanced order management interface with payment receipt visibility
+- ✓ Complete 7-stage order workflow: pending → admin_reviewing → customer_approval → admin_approved → proforma_uploaded → payment_received → dispatched
+
 ### Database Schema
 - **Products**: SKU, name, pricing, category, stock with sheet classification
 - **Customers**: Company details, contact information with order history
