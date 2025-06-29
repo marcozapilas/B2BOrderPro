@@ -33,11 +33,11 @@
                                 </tr>
                                 <tr>
                                     <td><strong>Date:</strong></td>
-                                    <td>{{ order_data.timestamp[:10] if order_data.timestamp else 'N/A' }}</td>
+                                    <td>{{ order_data.created_at[:10] if order_data.created_at else 'N/A' }}</td>
                                 </tr>
                                 <tr>
                                     <td><strong>Time:</strong></td>
-                                    <td>{{ order_data.timestamp[11:19] if order_data.timestamp else 'N/A' }}</td>
+                                    <td>{{ order_data.created_at[11:19] if order_data.created_at else 'N/A' }}</td>
                                 </tr>
                                 <tr>
                                     <td><strong>Status:</strong></td>
@@ -50,31 +50,31 @@
                             <table class="table table-borderless table-sm">
                                 <tr>
                                     <td><strong>Company:</strong></td>
-                                    <td>{{ order_data.customer_info.company_name if order_data.customer_info else 'N/A' }}</td>
+                                    <td>{{ order_data.customer.company_name if order_data.customer else 'N/A' }}</td>
                                 </tr>
                                 <tr>
                                     <td><strong>Contact:</strong></td>
-                                    <td>{{ order_data.customer_info.contact_person if order_data.customer_info else 'N/A' }}</td>
+                                    <td>{{ order_data.customer.contact_person if order_data.customer else 'N/A' }}</td>
                                 </tr>
                                 <tr>
                                     <td><strong>Email:</strong></td>
-                                    <td>{{ order_data.customer_info.email if order_data.customer_info else 'N/A' }}</td>
+                                    <td>{{ order_data.customer.email if order_data.customer else 'N/A' }}</td>
                                 </tr>
-                                {% if order_data.customer_info and order_data.customer_info.phone %}
+                                {% if order_data.customer and order_data.customer.phone %}
                                 <tr>
                                     <td><strong>Phone:</strong></td>
-                                    <td>{{ order_data.customer_info.phone }}</td>
+                                    <td>{{ order_data.customer.phone }}</td>
                                 </tr>
                                 {% endif %}
                             </table>
                         </div>
                     </div>
                     
-                    {% if order_data.customer_info and order_data.customer_info.notes %}
+                    {% if order_data.notes %}
                     <div class="mb-4">
                         <h6 class="text-primary">Additional Notes</h6>
                         <div class="bg-light p-3 rounded">
-                            {{ order_data.customer_info.notes }}
+                            {{ order_data.notes }}
                         </div>
                     </div>
                     {% endif %}
@@ -104,12 +104,12 @@
                                 <tr>
                                     <td>
                                         <div>
-                                            <h6 class="mb-1">{{ item.product_name }}</h6>
-                                            <small class="text-muted">SKU: {{ item.sku }}</small>
+                                            <h6 class="mb-1">{{ item.product.product_name }}</h6>
+                                            <small class="text-muted">SKU: {{ item.product.sku }}</small>
                                         </div>
                                     </td>
                                     <td>
-                                        <span class="badge bg-secondary">{{ item.category }}</span>
+                                        <span class="badge bg-secondary">{{ item.product.category }}</span>
                                     </td>
                                     <td>£{{ "%.2f"|format(item.unit_price) }}</td>
                                     <td>{{ item.quantity }}</td>

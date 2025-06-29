@@ -124,43 +124,12 @@ class CartManager {
 
     validateCheckoutForm(e) {
         const form = e.target;
-        const requiredFields = form.querySelectorAll('input[required]');
-        let isValid = true;
         
-        requiredFields.forEach(field => {
-            if (!field.value.trim()) {
-                field.classList.add('is-invalid');
-                this.showValidationMessage(field, `${this.getFieldLabel(field)} is required`);
-                isValid = false;
-            } else {
-                field.classList.remove('is-invalid');
-                this.hideValidationMessage(field);
-                
-                // Additional email validation
-                if (field.type === 'email' && !this.validateEmail(field.value)) {
-                    field.classList.add('is-invalid');
-                    this.showValidationMessage(field, 'Please enter a valid email address');
-                    isValid = false;
-                }
-            }
-        });
-        
-        if (!isValid) {
-            e.preventDefault();
-            this.showAlert('Please fill in all required fields correctly.', 'danger');
-            
-            // Focus on first invalid field
-            const firstInvalid = form.querySelector('.is-invalid');
-            if (firstInvalid) {
-                firstInvalid.focus();
-            }
-        } else {
-            // Show loading state for submit button
-            const submitBtn = form.querySelector('button[type="submit"]');
-            if (submitBtn) {
-                submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Submitting Order...';
-                submitBtn.disabled = true;
-            }
+        // Show loading state for submit button - no validation needed since no required fields
+        const submitBtn = form.querySelector('button[type="submit"]');
+        if (submitBtn) {
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Submitting Order...';
+            submitBtn.disabled = true;
         }
     }
 

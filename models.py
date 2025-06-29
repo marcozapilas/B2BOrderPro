@@ -60,8 +60,8 @@ class Customer(UserMixin, db.Model):
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     
-    # Relationship
-    orders = db.relationship('Order', backref='customer', lazy=True)
+    # Relationships
+    orders = db.relationship('Order', back_populates='customer', lazy=True)
     
     def set_password(self, password):
         """Set password hash"""
@@ -91,7 +91,8 @@ class Order(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     
-    # Relationship
+    # Relationships
+    customer = db.relationship('Customer', back_populates='orders', lazy=True)
     order_items = db.relationship('OrderItem', backref='order', lazy=True, cascade='all, delete-orphan')
     
     def __repr__(self):
