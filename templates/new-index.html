@@ -20,8 +20,10 @@
 <nav class="navbar navbar-expand-lg">
     <div class="main-container">
         <div class="d-flex justify-content-between align-items-center w-100">
-            <a class="navbar-brand" href="{{ url_for('index') }}">
-                <i class="fas fa-home me-2"></i>Homend B2B
+            <a class="navbar-brand d-flex align-items-center" href="{{ url_for('index') }}">
+                <img src="{{ url_for('static', filename='images/homend-b2b-logo.png') }}" alt="Homend B2B" height="35" class="me-2"
+                     onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';">
+                <span style="display: none;"><i class="fas fa-home me-2"></i>Homend B2B</span>
             </a>
             
             <div class="navbar-nav d-flex align-items-center">

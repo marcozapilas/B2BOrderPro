@@ -6,8 +6,14 @@
 <div class="container mt-4">
     <div class="row justify-content-center">
         <div class="col-lg-8">
+            <!-- Print Logo (only visible when printing) -->
+            <div class="print-logo text-center mb-4" style="display: none;">
+                <img src="{{ url_for('static', filename='images/homend-b2b-logo.png') }}" alt="Homend B2B" height="80">
+                <hr class="my-3">
+            </div>
+            
             <!-- Success Header -->
-            <div class="text-center mb-4">
+            <div class="text-center mb-4 no-print-success">
                 <div class="display-1 text-success mb-3">
                     <i class="fas fa-check-circle"></i>
                 </div>
@@ -179,6 +185,13 @@
                 .navbar, .btn, footer { display: none !important; }
                 .container { margin: 0 !important; padding: 0 !important; }
                 .card { border: 1px solid #000 !important; box-shadow: none !important; }
+                .print-logo { display: block !important; }
+                .no-print-success .display-1 { display: none !important; }
+                .no-print-success h1 { font-size: 18px !important; margin-bottom: 20px !important; }
+                .no-print-success p { display: none !important; }
+                body { font-size: 12px !important; }
+                h1, h2, h3, h4, h5, h6 { font-size: 14px !important; }
+                .table { font-size: 11px !important; }
             }
         </style>
     `;
