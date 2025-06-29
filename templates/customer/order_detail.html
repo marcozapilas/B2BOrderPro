@@ -162,7 +162,8 @@
                                     <th>Product</th>
                                     <th>SKU</th>
                                     <th>Quantity</th>
-                                    <th>Unit Price</th>
+                                    <th>Selling Price</th>
+                                    <th>Markup %</th>
                                     <th>Subtotal</th>
                                     <th id="actionsHeader" style="display: none;">Actions</th>
                                 </tr>
@@ -186,7 +187,16 @@
                                                onchange="updateSubtotal(this)"
                                                style="display: none; width: 80px;">
                                     </td>
-                                    <td>£{{ "%.2f"|format(item.unit_price) }}</td>
+                                    <td>£{{ "%.2f"|format(item.product.suggested_selling_price) }}</td>
+                                    <td>
+                                        {% set markup = ((item.product.suggested_selling_price / item.product.purchase_price - 1) * 100) if item.product.purchase_price and item.product.purchase_price > 0 else 0 %}
+                                        <span class="badge 
+                                        {% if markup >= 50 %}bg-success
+                                        {% elif markup >= 20 %}bg-warning
+                                        {% else %}bg-danger{% endif %}">
+                                            {{ "%.1f"|format(markup) }}%
+                                        </span>
+                                    </td>
                                     <td class="subtotal">£{{ "%.2f"|format(item.subtotal) }}</td>
                                     <td class="item-actions" style="display: none;">
                                         <button class="btn btn-danger btn-sm" onclick="removeItem(this)">
@@ -198,7 +208,7 @@
                             </tbody>
                             <tfoot>
                                 <tr class="table-light">
-                                    <th colspan="4" class="text-end">Total Order Value:</th>
+                                    <th colspan="5" class="text-end">Total Order Value:</th>
                                     <th class="text-primary" id="orderTotal">£{{ "%.2f"|format(order.total_value) }}</th>
                                     <th id="saveActionsCell" style="display: none;">
                                         <button class="btn btn-success btn-sm" onclick="saveOrderChanges()">
