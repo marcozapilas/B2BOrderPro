@@ -48,7 +48,7 @@
                         </tr>
                         <tr>
                             <td><strong>Total:</strong></td>
-                            <td class="fw-bold text-primary">£{{ "%.2f"|format(order.total_value) }}</td>
+                            <td class="fw-bold text-primary">£{{ "%.2f"|format(purchase_total) }}</td>
                         </tr>
                         <tr>
                             <td><strong>Date:</strong></td>
@@ -209,11 +209,7 @@
                             <tfoot>
                                 <tr class="table-light">
                                     <th colspan="5" class="text-end">Total Order Value:</th>
-                                    {% set total_value = 0 %}
-                                    {% for item in order.order_items %}
-                                        {% set total_value = total_value + (item.product.purchase_price * item.quantity) %}
-                                    {% endfor %}
-                                    <th class="text-primary" id="orderTotal">£{{ "%.2f"|format(total_value) }}</th>
+                                    <th class="text-primary" id="orderTotal">£{{ "%.2f"|format(purchase_total) }}</th>
                                     <th id="saveActionsCell" style="display: none;">
                                         <button class="btn btn-success btn-sm" onclick="saveOrderChanges()">
                                             <i class="fas fa-save me-1"></i>Save

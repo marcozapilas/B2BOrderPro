@@ -179,4 +179,7 @@ def register_auth_routes(app):
             flash('Order not found', 'error')
             return redirect(url_for('customer_orders'))
         
-        return render_template('customer/order_detail.html', order=order, order_id=order_id)
+        # Calculate total purchase value for customer view
+        purchase_total = sum(item.product.purchase_price * item.quantity for item in order.order_items)
+        
+        return render_template('customer/order_detail.html', order=order, order_id=order_id, purchase_total=purchase_total)
