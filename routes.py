@@ -1756,3 +1756,39 @@ def admin_dispatch_order(order_id):
         print(f"Error dispatching order: {e}")
         return jsonify({'success': False, 'error': 'Failed to dispatch order'})
 
+
+@app.route('/admin/test-email-url')
+@login_required
+def test_email_url():
+    """Test email URL functionality"""
+    try:
+        from brevo_email_service import get_base_url, send_dispatch_notification
+        
+        # Get base URL
+        base_url = get_base_url()
+        
+        # Find the most recent order
+        order = Order.query.order_by(Order.created_at.desc()).first()
+        if not order:
+            return jsonify({'error': 'No orders found'}), 404
+            
+        full_url = f"{base_url}/customer/order/{order.order_id}"
+        
+        # Send test email
+        try:
+            result = send_dispatch_notification(order, "TEST123456789", "Test email - URL should work correctly")
+            if result:
+                return jsonify({
+                    'success': True, 
+                    'message': f'Test email sent to {order.customer.email}',
+                    'url': full_url,
+                    'base_url': base_url
+                })
+            else:
+                return jsonify({'error': 'Failed to send email'}), 500
+        except Exception as e:
+            return jsonify({'error': f'Email error: {str(e)}'}), 500
+            
+    except Exception as e:
+        return jsonify({'error': f'Test error: {str(e)}'}), 500
+
