@@ -1871,8 +1871,8 @@ def create_return_request(order_id):
             # Create status history
             status_history = ReturnStatusHistory(
                 return_request_id=return_request.id,
-                status='pending_admin_review',
-                changed_by=current_user.id,
+                new_status='pending_admin_review',
+                changed_by=str(current_user.id),
                 change_reason='Return request created by customer'
             )
             
