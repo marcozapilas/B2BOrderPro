@@ -1805,134 +1805,6 @@ def test_email_url():
 
 # ==================== RETURN MANAGEMENT ROUTES ====================
 
-@app.route('/customer/return/create/<order_id>')
-@login_required
-def create_return_request(order_id):
-    """Customer creates a return request for dispatched order"""
-    try:
-        # Fetch order and verify ownership
-        order = Order.query.filter_by(order_id=order_id).first()
-        if not order:
-            flash('Order not found.', 'error')
-            return redirect(url_for('customer_orders'))
-        
-        # Verify order belongs to current customer
-        if order.customer_id != current_user.id:
-            flash('Access denied.', 'error')
-            return redirect(url_for('customer_orders'))
-        
-        # Check if order is dispatched (only dispatched orders can be returned)
-        if order.status != 'dispatched':
-            flash('Only dispatched orders can be returned.', 'error')
-            return redirect(url_for('customer_order_detail', order_id=order_id))
-        
-        return render_template('customer/create_return.html', order=order)
-        
-    except Exception as e:
-        print(f"Error loading return request page: {e}")
-        flash('An error occurred while loading the return request page.', 'error')
-        return redirect(url_for('customer_orders'))
-
-
-@app.route('/customer/return/create/<order_id>', methods=['POST'])
-@login_required
-def submit_return_request(order_id):
-    """Submit return request for processing"""
-    try:
-        # Fetch order and verify ownership
-        order = Order.query.filter_by(order_id=order_id).first()
-        if not order or order.customer_id != current_user.id or order.status != 'dispatched':
-            return jsonify({'success': False, 'message': 'Invalid order for return'}), 400
-        
-        # Get form data
-        return_reason = request.form.get('return_reason', '').strip()
-        selected_items = request.form.getlist('selected_items[]')
-        
-        if not return_reason or not selected_items:
-            return jsonify({'success': False, 'message': 'Please provide return reason and select items'}), 400
-        
-        # Generate unique return ID
-        from datetime import datetime
-        return_id = f"RET{datetime.utcnow().strftime('%Y%m%d_%H%M%S')}"
-        
-        # Create return request
-        return_request = ReturnRequest(
-            return_id=return_id,
-            order_id=order.id,
-            customer_id=current_user.id,
-            reason=return_reason,
-            total_return_value=0,  # Will be calculated below
-            status='pending_admin_review'
-        )
-        
-        db.session.add(return_request)
-        db.session.flush()  # Get the ID
-        
-        # Process selected items
-        total_return_value = 0
-        for product_id in selected_items:
-            # Find original order item
-            order_item = OrderItem.query.filter_by(
-                order_id=order.id, 
-                product_id=int(product_id)
-            ).first()
-            
-            if not order_item:
-                continue
-            
-            # Get return quantity
-            quantity_key = f'quantities[{product_id}]'
-            return_quantity = int(request.form.get(quantity_key, 1))
-            return_quantity = min(return_quantity, order_item.quantity)  # Cap at original quantity
-            
-            # Get item-specific reason
-            item_reason_key = f'item_reasons[{product_id}]'
-            item_reason = request.form.get(item_reason_key, '').strip()
-            
-            # Calculate return value (use purchase price)
-            unit_price = order_item.unit_price
-            subtotal = unit_price * return_quantity
-            total_return_value += subtotal
-            
-            # Create return item
-            return_item = ReturnItem(
-                return_request_id=return_request.id,
-                product_id=int(product_id),
-                quantity=return_quantity,
-                unit_price=unit_price,
-                subtotal=subtotal,
-                return_reason=item_reason
-            )
-            
-            db.session.add(return_item)
-        
-        # Update total return value
-        return_request.total_return_value = total_return_value
-        
-        # Create status history
-        from models import ReturnStatusHistory
-        status_history = ReturnStatusHistory(
-            return_request_id=return_request.id,
-            previous_status=None,
-            new_status='pending_admin_review',
-            changed_by=current_user.email,
-            change_reason='Return request created by customer'
-        )
-        
-        db.session.add(status_history)
-        db.session.commit()
-        
-        return jsonify({
-            'success': True, 
-            'message': 'Return request submitted successfully',
-            'redirect_url': url_for('customer_order_detail', order_id=order_id)
-        })
-        
-    except Exception as e:
-        db.session.rollback()
-        print(f"Error submitting return request: {e}")
-        return jsonify({'success': False, 'message': 'Failed to submit return request'}), 500
-
 
 @app.route('/customer/returns')
 @login_required
@@ -2101,4 +1973,7 @@ def complete_return_processing(return_id):
         db.session.rollback()
         print(f"Error completing return processing: {e}")
         return jsonify({'success': False, 'error': 'Failed to complete return processing'}), 500
+
+
+
 
