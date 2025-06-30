@@ -1939,7 +1939,7 @@ def admin_returns():
         return redirect(url_for('admin_dashboard'))
 
 
-@app.route('/admin/return/<return_id>')
+@app.route('/admin/return/<path:return_id>')
 @login_required
 def admin_return_detail(return_id):
     """Admin return request detail page"""
@@ -1947,7 +1947,12 @@ def admin_return_detail(return_id):
         flash('Access denied.', 'error')
         return redirect(url_for('index'))
     
+    print(f"=== RETURN DETAIL FUNCTION CALLED ===")
     print(f"Loading return detail for return_id: {return_id}")
+    print(f"Request URL: {request.url}")
+    print(f"Request path: {request.path}")
+    print(f"User authenticated: {current_user.is_authenticated}")
+    print(f"User is admin: {current_user.is_admin if current_user.is_authenticated else 'N/A'}")
     
     return_request = ReturnRequest.query.filter_by(return_id=return_id).first()
     if not return_request:
