@@ -1990,18 +1990,12 @@ def admin_return_detail(return_id):
     except Exception as e:
         print(f"Error loading return items: {e}")
     
-    try:
-        return render_template('admin/return_detail_simple.html', 
-                             return_request=return_request,
-                             order=order,
-                             customer=customer,
-                             return_items=return_items)
-    except Exception as e:
-        import traceback
-        print(f"Error rendering template: {e}")
-        print(f"Full traceback: {traceback.format_exc()}")
-        flash(f'Error loading return details: {str(e)}', 'error')
-        return redirect(url_for('admin_returns'))
+    print("About to render template...")
+    return render_template('admin/return_detail_simple.html', 
+                         return_request=return_request,
+                         order=order,
+                         customer=customer,
+                         return_items=return_items)
 
 
 @app.route('/admin/return/<return_id>/approve', methods=['POST'])
