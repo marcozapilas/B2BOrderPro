@@ -1805,6 +1805,89 @@ def test_email_url():
 
 # ==================== RETURN MANAGEMENT ROUTES ====================
 
+@app.route('/customer/order/<order_id>/create-return', methods=['GET', 'POST'])
+@login_required
+def create_return_request(order_id):
+    """Create return request for dispatched order"""
+    # Verify order belongs to customer and is dispatched
+    order = Order.query.filter_by(order_id=order_id, customer_id=current_user.id).first()
+    if not order:
+        flash('Order not found', 'error')
+        return redirect(url_for('customer_orders'))
+    
+    if order.status != 'dispatched':
+        flash('Returns can only be created for dispatched orders', 'error')
+        return redirect(url_for('customer_order_detail', order_id=order_id))
+    
+    if request.method == 'POST':
+        try:
+            # Generate unique return ID
+            from datetime import datetime
+            return_id = f"RET{datetime.utcnow().strftime('%Y%m%d_%H%M%S')}"
+            
+            # Create return request
+            return_request = ReturnRequest(
+                return_id=return_id,
+                order_id=order.id,
+                customer_id=current_user.id,
+                reason=request.form.get('reason', ''),
+                customer_notes=request.form.get('customer_notes', ''),
+                status='pending_admin_review',
+                total_return_value=0
+            )
+            
+            db.session.add(return_request)
+            db.session.flush()  # Get the ID
+            
+            # Process return items
+            total_return_value = 0
+            selected_items = request.form.getlist('selected_items')
+            
+            for item_data in selected_items:
+                parts = item_data.split('|')
+                if len(parts) == 3:
+                    order_item_id = int(parts[0])
+                    quantity = int(parts[1])
+                    unit_price = float(parts[2])
+                    
+                    # Verify order item belongs to this order
+                    order_item = OrderItem.query.filter_by(id=order_item_id, order_id=order.id).first()
+                    if order_item and quantity <= order_item.quantity:
+                        return_item = ReturnItem(
+                            return_request_id=return_request.id,
+                            order_item_id=order_item_id,
+                            quantity=quantity,
+                            unit_price=unit_price,
+                            total_price=quantity * unit_price
+                        )
+                        
+                        db.session.add(return_item)
+                        total_return_value += quantity * unit_price
+            
+            # Update total return value
+            return_request.total_return_value = total_return_value
+            
+            # Create status history
+            status_history = ReturnStatusHistory(
+                return_request_id=return_request.id,
+                status='pending_admin_review',
+                changed_by=current_user.id,
+                change_reason='Return request created by customer'
+            )
+            
+            db.session.add(status_history)
+            db.session.commit()
+            
+            flash('Return request created successfully', 'success')
+            return redirect(url_for('customer_returns'))
+            
+        except Exception as e:
+            db.session.rollback()
+            print(f"Error creating return request: {e}")
+            flash('Error creating return request', 'error')
+    
+    return render_template('customer/create_return.html', order=order)
+
 
 @app.route('/customer/returns')
 @login_required
