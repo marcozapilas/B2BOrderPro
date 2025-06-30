@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block title %}Return Detail - Admin{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <h2>Return Request Detail - TEST</h2>
+    
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <h5>Basic Info</h5>
+                    <p><strong>Return ID:</strong> {{ return_request.return_id }}</p>
+                    <p><strong>Status:</strong> {{ return_request.status }}</p>
+                    <p><strong>Reason:</strong> {{ return_request.reason }}</p>
+                    
+                    {% if order %}
+                    <h5>Order Info</h5>
+                    <p><strong>Order ID:</strong> {{ order.order_id }}</p>
+                    {% else %}
+                    <p>Order: Not loaded</p>
+                    {% endif %}
+                    
+                    {% if customer %}
+                    <h5>Customer Info</h5>
+                    <p><strong>Company:</strong> {{ customer.company_name }}</p>
+                    {% else %}
+                    <p>Customer: Not loaded</p>
+                    {% endif %}
+                    
+                    <h5>Return Items</h5>
+                    <p>Items count: {{ return_items|length }}</p>
+                    
+                    {% for item in return_items %}
+                    <div>
+                        <p>Item {{ loop.index }}:</p>
+                        <p>- Quantity: {{ item.quantity }}</p>
+                        <p>- Unit Price: {{ item.unit_price }}</p>
+                        <p>- Subtotal: {{ item.subtotal }}</p>
+                        {% if item.product %}
+                        <p>- Product: {{ item.product.sku }}</p>
+                        {% else %}
+                        <p>- Product: Not loaded</p>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

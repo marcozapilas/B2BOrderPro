@@ -1991,7 +1991,7 @@ def admin_return_detail(return_id):
         print(f"Error loading return items: {e}")
     
     try:
-        return render_template('admin/return_detail.html', 
+        return render_template('admin/return_detail_simple.html', 
                              return_request=return_request,
                              order=order,
                              customer=customer,
