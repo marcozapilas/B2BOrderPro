@@ -1943,34 +1943,62 @@ def admin_returns():
 @login_required
 def admin_return_detail(return_id):
     """Admin return request detail page"""
+    if not current_user.is_admin:
+        flash('Access denied.', 'error')
+        return redirect(url_for('index'))
+    
+    print(f"Loading return detail for return_id: {return_id}")
+    
+    return_request = ReturnRequest.query.filter_by(return_id=return_id).first()
+    if not return_request:
+        print(f"Return request not found: {return_id}")
+        flash('Return request not found.', 'error')
+        return redirect(url_for('admin_returns'))
+    
+    print(f"Found return request: {return_request.id}")
+    
+    # Load related objects step by step with error checking
+    order = None
+    customer = None
+    return_items = []
+    
     try:
-        if not current_user.is_admin:
-            flash('Access denied.', 'error')
-            return redirect(url_for('index'))
-        
-        return_request = ReturnRequest.query.filter_by(return_id=return_id).first()
-        if not return_request:
-            flash('Return request not found.', 'error')
-            return redirect(url_for('admin_returns'))
-        
-        # Load related objects explicitly to avoid relationship loading issues
         order = Order.query.get(return_request.order_id)
-        customer = Customer.query.get(return_request.customer_id)
+        print(f"Loaded order: {order.order_id if order else 'Not found'}")
+    except Exception as e:
+        print(f"Error loading order: {e}")
+        
+    try:
+        customer = Customer.query.get(return_request.customer_id) 
+        print(f"Loaded customer: {customer.company_name if customer else 'Not found'}")
+    except Exception as e:
+        print(f"Error loading customer: {e}")
+        
+    try:
         return_items = ReturnItem.query.filter_by(return_request_id=return_request.id).all()
+        print(f"Loaded {len(return_items)} return items")
         
         # Load products for return items
         for item in return_items:
-            item.product = Product.query.get(item.product_id)
-        
+            try:
+                item.product = Product.query.get(item.product_id)
+                print(f"Loaded product for item: {item.product.sku if item.product else 'Not found'}")
+            except Exception as e:
+                print(f"Error loading product for item {item.id}: {e}")
+                item.product = None
+                
+    except Exception as e:
+        print(f"Error loading return items: {e}")
+    
+    try:
         return render_template('admin/return_detail.html', 
                              return_request=return_request,
                              order=order,
                              customer=customer,
                              return_items=return_items)
-        
     except Exception as e:
         import traceback
-        print(f"Error loading return detail: {e}")
+        print(f"Error rendering template: {e}")
         print(f"Full traceback: {traceback.format_exc()}")
         flash(f'Error loading return details: {str(e)}', 'error')
         return redirect(url_for('admin_returns'))
