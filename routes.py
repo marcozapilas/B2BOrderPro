@@ -1969,8 +1969,10 @@ def admin_return_detail(return_id):
                              return_items=return_items)
         
     except Exception as e:
+        import traceback
         print(f"Error loading return detail: {e}")
-        flash('An error occurred while loading return request details.', 'error')
+        print(f"Full traceback: {traceback.format_exc()}")
+        flash(f'Error loading return details: {str(e)}', 'error')
         return redirect(url_for('admin_returns'))
 
 
