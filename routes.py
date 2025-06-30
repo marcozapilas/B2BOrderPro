@@ -1856,9 +1856,10 @@ def create_return_request(order_id):
                         return_item = ReturnItem(
                             return_request_id=return_request.id,
                             order_item_id=order_item_id,
+                            product_id=order_item.product_id,
                             quantity=quantity,
                             unit_price=unit_price,
-                            total_price=quantity * unit_price
+                            subtotal=quantity * unit_price
                         )
                         
                         db.session.add(return_item)
