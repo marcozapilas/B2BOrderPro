@@ -89,6 +89,7 @@
                         <div class="card-body">
                             <div class="row align-items-center">
                                 <div class="col-md-1">
+                                    {% if item.available_for_return > 0 %}
                                     <div class="form-check">
                                         <input class="form-check-input" type="checkbox" 
                                                name="selected_items" 
@@ -97,6 +98,12 @@
                                                data-item-id="{{ item.id }}"
                                                data-base-price="{{ item.unit_price }}">
                                     </div>
+                                    {% else %}
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" disabled>
+                                        <small class="text-muted">Not available</small>
+                                    </div>
+                                    {% endif %}
                                 </div>
                                 <div class="col-md-2">
                                     {% if item.product.image_url %}
@@ -121,19 +128,29 @@
                                         <strong>Quantity Ordered:</strong> {{ item.quantity }}
                                     </div>
                                     <div class="mb-2">
+                                        <strong>Available for Return:</strong> 
+                                        <span class="badge bg-success">{{ item.available_for_return }}</span>
+                                    </div>
+                                    <div class="mb-2">
                                         <strong>Unit Price:</strong> £{{ "%.2f"|format(item.unit_price) }}
                                     </div>
+                                    {% if item.available_for_return > 0 %}
                                     <div class="mb-2">
                                         <label class="form-label small"><strong>Return Quantity:</strong></label>
                                         <input type="number" 
                                                class="form-control form-control-sm return-quantity" 
                                                min="1" 
-                                               max="{{ item.quantity }}"
+                                               max="{{ item.available_for_return }}"
                                                value="1"
                                                data-item-id="{{ item.id }}"
                                                data-unit-price="{{ item.unit_price }}"
                                                style="width: 80px; display: inline-block;">
                                     </div>
+                                    {% else %}
+                                    <div class="mb-2">
+                                        <small class="text-muted">Already fully returned</small>
+                                    </div>
+                                    {% endif %}
                                     <div>
                                         <strong>Total:</strong> £{{ "%.2f"|format(item.unit_price * item.quantity) }}
                                     </div>

@@ -1887,6 +1887,18 @@ def create_return_request(order_id):
             print(f"Error creating return request: {e}")
             flash('Error creating return request', 'error')
     
+    # Calculate available quantities for return (original quantity - already returned quantity)
+    for item in order.order_items:
+        # Get total quantity already requested for return for this item
+        returned_quantity = db.session.query(db.func.sum(ReturnItem.quantity))\
+            .join(ReturnRequest)\
+            .filter(ReturnItem.order_item_id == item.id)\
+            .filter(ReturnRequest.status.in_(['pending_admin_review', 'collection_scheduled', 'return_processed']))\
+            .scalar() or 0
+        
+        # Calculate available quantity for return
+        item.available_for_return = max(0, item.quantity - returned_quantity)
+    
     return render_template('customer/create_return.html', order=order)
 
 
