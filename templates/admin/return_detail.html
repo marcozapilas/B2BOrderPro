@@ -118,7 +118,7 @@
                         <div class="row mb-3">
                             <div class="col-md-6">
                                 <strong>Original Order:</strong><br>
-                                <a href="{{ url_for('admin_order_detail', order_id=order.order_id) }}" 
+                                <a href="{{ url_for('admin_order_details', order_id=order.order_id) }}" 
                                    class="text-decoration-none">
                                     {{ order.order_id }}
                                 </a>
@@ -285,7 +285,7 @@
                         </button>
                         {% endif %}
                         
-                        <a href="{{ url_for('admin_order_detail', order_id=order.order_id) }}" 
+                        <a href="{{ url_for('admin_order_details', order_id=order.order_id) }}" 
                            class="btn btn-outline-primary w-100 mb-2">
                             <i class="fas fa-eye me-2"></i>View Original Order
                         </a>
