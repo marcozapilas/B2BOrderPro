@@ -237,6 +237,7 @@ class ReturnItem(db.Model):
     
     id = db.Column(db.Integer, primary_key=True)
     return_request_id = db.Column(db.Integer, db.ForeignKey('return_requests.id'), nullable=False)
+    order_item_id = db.Column(db.Integer, db.ForeignKey('order_items.id'), nullable=False)
     product_id = db.Column(db.Integer, db.ForeignKey('products.id'), nullable=False)
     quantity = db.Column(db.Integer, nullable=False)
     unit_price = db.Column(db.Numeric(10, 2), nullable=False)  # Price at time of return
