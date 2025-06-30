@@ -414,6 +414,23 @@
             </div>
             {% endif %}
 
+            <!-- Return Request Section -->
+            {% if order.status == 'dispatched' %}
+            <div class="card mt-3">
+                <div class="card-header bg-warning text-dark">
+                    <h6 class="mb-0">
+                        <i class="fas fa-undo me-2"></i>Need to Return Items?
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <p class="mb-3">If you need to return any items from this order, you can create a return request below.</p>
+                    <button class="btn btn-warning" onclick="window.location.href='{{ url_for('create_return_request', order_id=order.order_id) }}'">
+                        <i class="fas fa-undo me-2"></i>Create Return Request
+                    </button>
+                </div>
+            </div>
+            {% endif %}
+
             <!-- Add Product Section (Hidden by default) -->
             {% if order.status == 'customer_approval' %}
             <div class="card mt-3" id="addProductCard" style="display: none;">

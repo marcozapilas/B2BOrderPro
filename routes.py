@@ -12,7 +12,7 @@ from utils import load_products, process_excel_file, calculate_cart_total, save_
 from karaca_image_scraper import scrape_images_for_all_products, get_image_scraping_status
 from admin_auth import admin_required, is_admin_logged_in, admin_login_route, admin_logout_route
 import tempfile
-from models import db, Product, Order, Customer, CatalogUpload, OrderStatusHistory, OrderItem
+from models import db, Product, Order, Customer, CatalogUpload, OrderStatusHistory, OrderItem, ReturnRequest, ReturnItem, ReturnStatusHistory
 from sqlalchemy import func
 
 # Configure upload folder
@@ -1801,4 +1801,304 @@ def test_email_url():
             
     except Exception as e:
         return jsonify({'error': f'Test error: {str(e)}'}), 500
+
+
+# ==================== RETURN MANAGEMENT ROUTES ====================
+
+@app.route('/customer/return/create/<order_id>')
+@login_required
+def create_return_request(order_id):
+    """Customer creates a return request for dispatched order"""
+    try:
+        # Fetch order and verify ownership
+        order = Order.query.filter_by(order_id=order_id).first()
+        if not order:
+            flash('Order not found.', 'error')
+            return redirect(url_for('customer_orders'))
+        
+        # Verify order belongs to current customer
+        if order.customer_id != current_user.id:
+            flash('Access denied.', 'error')
+            return redirect(url_for('customer_orders'))
+        
+        # Check if order is dispatched (only dispatched orders can be returned)
+        if order.status != 'dispatched':
+            flash('Only dispatched orders can be returned.', 'error')
+            return redirect(url_for('customer_order_detail', order_id=order_id))
+        
+        return render_template('customer/create_return.html', order=order)
+        
+    except Exception as e:
+        print(f"Error loading return request page: {e}")
+        flash('An error occurred while loading the return request page.', 'error')
+        return redirect(url_for('customer_orders'))
+
+
+@app.route('/customer/return/create/<order_id>', methods=['POST'])
+@login_required
+def submit_return_request(order_id):
+    """Submit return request for processing"""
+    try:
+        # Fetch order and verify ownership
+        order = Order.query.filter_by(order_id=order_id).first()
+        if not order or order.customer_id != current_user.id or order.status != 'dispatched':
+            return jsonify({'success': False, 'message': 'Invalid order for return'}), 400
+        
+        # Get form data
+        return_reason = request.form.get('return_reason', '').strip()
+        selected_items = request.form.getlist('selected_items[]')
+        
+        if not return_reason or not selected_items:
+            return jsonify({'success': False, 'message': 'Please provide return reason and select items'}), 400
+        
+        # Generate unique return ID
+        from datetime import datetime
+        return_id = f"RET{datetime.utcnow().strftime('%Y%m%d_%H%M%S')}"
+        
+        # Create return request
+        return_request = ReturnRequest(
+            return_id=return_id,
+            order_id=order.id,
+            customer_id=current_user.id,
+            reason=return_reason,
+            total_return_value=0,  # Will be calculated below
+            status='pending_admin_review'
+        )
+        
+        db.session.add(return_request)
+        db.session.flush()  # Get the ID
+        
+        # Process selected items
+        total_return_value = 0
+        for product_id in selected_items:
+            # Find original order item
+            order_item = OrderItem.query.filter_by(
+                order_id=order.id, 
+                product_id=int(product_id)
+            ).first()
+            
+            if not order_item:
+                continue
+            
+            # Get return quantity
+            quantity_key = f'quantities[{product_id}]'
+            return_quantity = int(request.form.get(quantity_key, 1))
+            return_quantity = min(return_quantity, order_item.quantity)  # Cap at original quantity
+            
+            # Get item-specific reason
+            item_reason_key = f'item_reasons[{product_id}]'
+            item_reason = request.form.get(item_reason_key, '').strip()
+            
+            # Calculate return value (use purchase price)
+            unit_price = order_item.unit_price
+            subtotal = unit_price * return_quantity
+            total_return_value += subtotal
+            
+            # Create return item
+            return_item = ReturnItem(
+                return_request_id=return_request.id,
+                product_id=int(product_id),
+                quantity=return_quantity,
+                unit_price=unit_price,
+                subtotal=subtotal,
+                return_reason=item_reason
+            )
+            
+            db.session.add(return_item)
+        
+        # Update total return value
+        return_request.total_return_value = total_return_value
+        
+        # Create status history
+        from models import ReturnStatusHistory
+        status_history = ReturnStatusHistory(
+            return_request_id=return_request.id,
+            previous_status=None,
+            new_status='pending_admin_review',
+            changed_by=current_user.email,
+            change_reason='Return request created by customer'
+        )
+        
+        db.session.add(status_history)
+        db.session.commit()
+        
+        return jsonify({
+            'success': True, 
+            'message': 'Return request submitted successfully',
+            'redirect_url': url_for('customer_order_detail', order_id=order_id)
+        })
+        
+    except Exception as e:
+        db.session.rollback()
+        print(f"Error submitting return request: {e}")
+        return jsonify({'success': False, 'message': 'Failed to submit return request'}), 500
+
+
+@app.route('/customer/returns')
+@login_required
+def customer_returns():
+    """Customer's return requests list"""
+    try:
+        page = request.args.get('page', 1, type=int)
+        per_page = 10
+        
+        returns = ReturnRequest.query.filter_by(customer_id=current_user.id)\
+                    .order_by(ReturnRequest.created_at.desc())\
+                    .paginate(page=page, per_page=per_page, error_out=False)
+        
+        return render_template('customer/returns.html', returns=returns)
+        
+    except Exception as e:
+        print(f"Error loading customer returns: {e}")
+        flash('An error occurred while loading your return requests.', 'error')
+        return redirect(url_for('customer_dashboard'))
+
+
+@app.route('/admin/returns')
+@login_required
+def admin_returns():
+    """Admin return requests management"""
+    try:
+        if not current_user.is_admin:
+            flash('Access denied.', 'error')
+            return redirect(url_for('index'))
+        
+        status_filter = request.args.get('status', 'all')
+        page = request.args.get('page', 1, type=int)
+        per_page = 20
+        
+        query = ReturnRequest.query
+        
+        if status_filter != 'all':
+            query = query.filter(ReturnRequest.status == status_filter)
+        
+        returns = query.order_by(ReturnRequest.created_at.desc())\
+                      .paginate(page=page, per_page=per_page, error_out=False)
+        
+        return render_template('admin/returns.html', returns=returns, current_status=status_filter)
+        
+    except Exception as e:
+        print(f"Error loading admin returns: {e}")
+        flash('An error occurred while loading return requests.', 'error')
+        return redirect(url_for('admin_dashboard'))
+
+
+@app.route('/admin/return/<return_id>')
+@login_required
+def admin_return_detail(return_id):
+    """Admin return request detail page"""
+    try:
+        if not current_user.is_admin:
+            flash('Access denied.', 'error')
+            return redirect(url_for('index'))
+        
+        return_request = ReturnRequest.query.filter_by(return_id=return_id).first()
+        if not return_request:
+            flash('Return request not found.', 'error')
+            return redirect(url_for('admin_returns'))
+        
+        return render_template('admin/return_detail.html', return_request=return_request)
+        
+    except Exception as e:
+        print(f"Error loading return detail: {e}")
+        flash('An error occurred while loading return request details.', 'error')
+        return redirect(url_for('admin_returns'))
+
+
+@app.route('/admin/return/<return_id>/approve', methods=['POST'])
+@login_required
+def approve_return_request(return_id):
+    """Admin approves return request and schedules collection"""
+    try:
+        if not current_user.is_admin:
+            return jsonify({'success': False, 'error': 'Access denied'}), 403
+        
+        return_request = ReturnRequest.query.filter_by(return_id=return_id).first()
+        if not return_request:
+            return jsonify({'success': False, 'error': 'Return request not found'}), 404
+        
+        if return_request.status != 'pending_admin_review':
+            return jsonify({'success': False, 'error': 'Return request is not in pending status'}), 400
+        
+        # Get form data
+        admin_notes = request.form.get('admin_notes', '').strip()
+        collection_tracking_id = request.form.get('collection_tracking_id', '').strip()
+        collection_notes = request.form.get('collection_notes', '').strip()
+        
+        if not collection_tracking_id:
+            return jsonify({'success': False, 'error': 'Collection tracking ID is required'}), 400
+        
+        # Update return request
+        return_request.status = 'collection_scheduled'
+        return_request.admin_notes = admin_notes
+        return_request.collection_tracking_id = collection_tracking_id
+        return_request.collection_notes = collection_notes
+        
+        # Create status history
+        from models import ReturnStatusHistory
+        status_history = ReturnStatusHistory(
+            return_request_id=return_request.id,
+            previous_status='pending_admin_review',
+            new_status='collection_scheduled',
+            changed_by='admin',
+            change_reason=f'Return approved by admin. Collection tracking: {collection_tracking_id}'
+        )
+        
+        db.session.add(status_history)
+        db.session.commit()
+        
+        # TODO: Send email notification to customer about collection
+        
+        return jsonify({'success': True, 'message': 'Return request approved and collection scheduled'})
+        
+    except Exception as e:
+        db.session.rollback()
+        print(f"Error approving return request: {e}")
+        return jsonify({'success': False, 'error': 'Failed to approve return request'}), 500
+
+
+@app.route('/admin/return/<return_id>/complete', methods=['POST'])
+@login_required
+def complete_return_processing(return_id):
+    """Admin completes return processing after collection"""
+    try:
+        if not current_user.is_admin:
+            return jsonify({'success': False, 'error': 'Access denied'}), 403
+        
+        return_request = ReturnRequest.query.filter_by(return_id=return_id).first()
+        if not return_request:
+            return jsonify({'success': False, 'error': 'Return request not found'}), 404
+        
+        if return_request.status != 'collection_scheduled':
+            return jsonify({'success': False, 'error': 'Return is not ready for completion'}), 400
+        
+        # Get completion notes
+        completion_notes = request.form.get('completion_notes', '').strip()
+        
+        # Update return request
+        return_request.status = 'return_processed'
+        if completion_notes:
+            return_request.admin_notes = (return_request.admin_notes or '') + f'\n\nCompletion: {completion_notes}'
+        
+        # Create status history
+        from models import ReturnStatusHistory
+        status_history = ReturnStatusHistory(
+            return_request_id=return_request.id,
+            previous_status='collection_scheduled',
+            new_status='return_processed',
+            changed_by='admin',
+            change_reason='Return processing completed by admin'
+        )
+        
+        db.session.add(status_history)
+        db.session.commit()
+        
+        # TODO: Send completion notification email to customer
+        
+        return jsonify({'success': True, 'message': 'Return processing completed successfully'})
+        
+    except Exception as e:
+        db.session.rollback()
+        print(f"Error completing return processing: {e}")
+        return jsonify({'success': False, 'error': 'Failed to complete return processing'}), 500
 

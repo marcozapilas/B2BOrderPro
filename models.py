@@ -185,3 +185,95 @@ class CatalogUpload(db.Model):
     
     def __repr__(self):
         return f'<CatalogUpload {self.filename}: {self.products_count} products>'
+
+
+class ReturnRequest(db.Model):
+    """Return request model for handling product returns"""
+    __tablename__ = 'return_requests'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    return_id = db.Column(db.String(50), unique=True, nullable=False, index=True)
+    order_id = db.Column(db.Integer, db.ForeignKey('orders.id'), nullable=False)
+    customer_id = db.Column(db.Integer, db.ForeignKey('customers.id'), nullable=False)
+    status = db.Column(db.String(30), default='pending_admin_review', nullable=False)  
+    # pending_admin_review, admin_approved, collection_scheduled, collection_completed, return_processed
+    
+    reason = db.Column(db.Text, nullable=False)  # Customer's return reason
+    admin_notes = db.Column(db.Text)  # Admin's internal notes
+    collection_tracking_id = db.Column(db.String(100))  # Collection tracking number
+    collection_notes = db.Column(db.Text)  # Collection related notes
+    
+    total_return_value = db.Column(db.Numeric(12, 2), nullable=False)
+    
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    
+    # Relationships
+    order = db.relationship('Order', backref='return_requests')
+    customer = db.relationship('Customer', backref='return_requests')
+    return_items = db.relationship('ReturnItem', backref='return_request', lazy=True, cascade='all, delete-orphan')
+    
+    def __repr__(self):
+        return f'<ReturnRequest {self.return_id} - {self.status}>'
+    
+    def to_dict(self):
+        """Convert return request to dictionary for JSON serialization"""
+        return {
+            'id': self.id,
+            'return_id': self.return_id,
+            'order_id': self.order_id,
+            'status': self.status,
+            'reason': self.reason,
+            'total_return_value': float(self.total_return_value) if self.total_return_value else 0,
+            'created_at': self.created_at.isoformat() if self.created_at else None,
+            'updated_at': self.updated_at.isoformat() if self.updated_at else None
+        }
+
+
+class ReturnItem(db.Model):
+    """Return item model for individual products in return requests"""
+    __tablename__ = 'return_items'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    return_request_id = db.Column(db.Integer, db.ForeignKey('return_requests.id'), nullable=False)
+    product_id = db.Column(db.Integer, db.ForeignKey('products.id'), nullable=False)
+    quantity = db.Column(db.Integer, nullable=False)
+    unit_price = db.Column(db.Numeric(10, 2), nullable=False)  # Price at time of return
+    subtotal = db.Column(db.Numeric(12, 2), nullable=False)
+    return_reason = db.Column(db.Text)  # Specific reason for this item
+    
+    # Relationships
+    product = db.relationship('Product', backref='return_items')
+    
+    def __repr__(self):
+        return f'<ReturnItem {self.product_id} x{self.quantity}>'
+    
+    def to_dict(self):
+        """Convert return item to dictionary for JSON serialization"""
+        return {
+            'id': self.id,
+            'product_id': self.product_id,
+            'quantity': self.quantity,
+            'unit_price': float(self.unit_price) if self.unit_price else 0,
+            'subtotal': float(self.subtotal) if self.subtotal else 0,
+            'return_reason': self.return_reason
+        }
+
+
+class ReturnStatusHistory(db.Model):
+    """Track return request status changes for audit trail"""
+    __tablename__ = 'return_status_history'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    return_request_id = db.Column(db.Integer, db.ForeignKey('return_requests.id'), nullable=False)
+    previous_status = db.Column(db.String(30))
+    new_status = db.Column(db.String(30), nullable=False)
+    changed_by = db.Column(db.String(100))  # 'admin' or customer email
+    change_reason = db.Column(db.Text)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    # Relationship
+    return_request = db.relationship('ReturnRequest', backref='status_history')
+    
+    def __repr__(self):
+        return f'<ReturnStatusHistory {self.return_request_id}: {self.previous_status} -> {self.new_status}>'
