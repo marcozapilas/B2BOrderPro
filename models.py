@@ -199,6 +199,7 @@ class ReturnRequest(db.Model):
     # pending_admin_review, admin_approved, collection_scheduled, collection_completed, return_processed
     
     reason = db.Column(db.Text, nullable=False)  # Customer's return reason
+    customer_notes = db.Column(db.Text)  # Customer's additional notes
     admin_notes = db.Column(db.Text)  # Admin's internal notes
     collection_tracking_id = db.Column(db.String(100))  # Collection tracking number
     collection_notes = db.Column(db.Text)  # Collection related notes
