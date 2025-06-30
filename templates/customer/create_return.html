@@ -93,7 +93,9 @@
                                         <input class="form-check-input" type="checkbox" 
                                                name="selected_items" 
                                                value="{{ item.id }}|1|{{ item.unit_price }}"
-                                               id="item_{{ item.id }}">
+                                               id="item_{{ item.id }}"
+                                               data-item-id="{{ item.id }}"
+                                               data-base-price="{{ item.unit_price }}">
                                     </div>
                                 </div>
                                 <div class="col-md-2">
@@ -120,6 +122,17 @@
                                     </div>
                                     <div class="mb-2">
                                         <strong>Unit Price:</strong> £{{ "%.2f"|format(item.unit_price) }}
+                                    </div>
+                                    <div class="mb-2">
+                                        <label class="form-label small"><strong>Return Quantity:</strong></label>
+                                        <input type="number" 
+                                               class="form-control form-control-sm return-quantity" 
+                                               min="1" 
+                                               max="{{ item.quantity }}"
+                                               value="1"
+                                               data-item-id="{{ item.id }}"
+                                               data-unit-price="{{ item.unit_price }}"
+                                               style="width: 80px; display: inline-block;">
                                     </div>
                                     <div>
                                         <strong>Total:</strong> £{{ "%.2f"|format(item.unit_price * item.quantity) }}
@@ -151,6 +164,25 @@
 </div>
 
 <script>
+// Update checkbox value when quantity changes
+document.addEventListener('DOMContentLoaded', function() {
+    const quantityInputs = document.querySelectorAll('.return-quantity');
+    
+    quantityInputs.forEach(function(input) {
+        input.addEventListener('input', function() {
+            const itemId = this.getAttribute('data-item-id');
+            const unitPrice = this.getAttribute('data-unit-price');
+            const quantity = this.value;
+            
+            // Update corresponding checkbox value
+            const checkbox = document.querySelector(`input[name="selected_items"][data-item-id="${itemId}"]`);
+            if (checkbox) {
+                checkbox.value = `${itemId}|${quantity}|${unitPrice}`;
+            }
+        });
+    });
+});
+
 document.getElementById('returnRequestForm').addEventListener('submit', function(e) {
     e.preventDefault();
     
@@ -160,6 +192,17 @@ document.getElementById('returnRequestForm').addEventListener('submit', function
         alert('Please select at least one item to return.');
         return;
     }
+    
+    // Update checkbox values with current quantities before submitting
+    checkboxes.forEach(function(checkbox) {
+        const itemId = checkbox.getAttribute('data-item-id');
+        const quantityInput = document.querySelector(`.return-quantity[data-item-id="${itemId}"]`);
+        if (quantityInput) {
+            const quantity = quantityInput.value;
+            const unitPrice = checkbox.getAttribute('data-base-price');
+            checkbox.value = `${itemId}|${quantity}|${unitPrice}`;
+        }
+    });
     
     // Check if reason is selected
     const reason = document.getElementById('reason').value;

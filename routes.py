@@ -1995,8 +1995,7 @@ def admin_return_detail(return_id):
     except Exception as e:
         print(f"Error loading return items: {e}")
     
-    print("About to render template...")
-    return render_template('admin/return_detail_simple.html', 
+    return render_template('admin/return_detail.html', 
                          return_request=return_request,
                          order=order,
                          customer=customer,
