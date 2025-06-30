@@ -1953,7 +1953,20 @@ def admin_return_detail(return_id):
             flash('Return request not found.', 'error')
             return redirect(url_for('admin_returns'))
         
-        return render_template('admin/return_detail.html', return_request=return_request)
+        # Load related objects explicitly to avoid relationship loading issues
+        order = Order.query.get(return_request.order_id)
+        customer = Customer.query.get(return_request.customer_id)
+        return_items = ReturnItem.query.filter_by(return_request_id=return_request.id).all()
+        
+        # Load products for return items
+        for item in return_items:
+            item.product = Product.query.get(item.product_id)
+        
+        return render_template('admin/return_detail.html', 
+                             return_request=return_request,
+                             order=order,
+                             customer=customer,
+                             return_items=return_items)
         
     except Exception as e:
         print(f"Error loading return detail: {e}")
