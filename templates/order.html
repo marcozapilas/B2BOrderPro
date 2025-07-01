@@ -20,9 +20,6 @@
                 </div>
                 <div class="card-body">
                     <form action="{{ url_for('submit_order') }}" method="post" id="checkout-form">
-                        <!-- Hidden fields for return credit usage -->
-                        <input type="hidden" id="returnCreditUsed" name="return_credit_used" value="0">
-                        <input type="hidden" id="returnCreditAmount" name="return_credit_amount" value="0">
                         
                         <div class="mb-3">
                             <label for="notes" class="form-label">Additional Notes</label>
@@ -56,32 +53,7 @@
                     </div>
                     <hr>
                     
-                    {% if current_user and current_user.return_credit_balance > 0 %}
-                    <!-- Return Credit Section -->
-                    <div class="mb-3 p-3 bg-light rounded">
-                        <h6 class="text-success mb-2">
-                            <i class="fas fa-credit-card me-1"></i>Available Return Credits
-                        </h6>
-                        <p class="mb-2 small">You have <strong>£{{ "%.2f"|format(current_user.return_credit_balance) }}</strong> in return credits</p>
-                        
-                        <div class="form-check">
-                            <input class="form-check-input" type="checkbox" id="useReturnCredits" 
-                                   onchange="updateOrderTotal()">
-                            <label class="form-check-label small" for="useReturnCredits">
-                                Use return credits (max: £{{ "%.2f"|format([current_user.return_credit_balance, cart_total]|min) }})
-                            </label>
-                        </div>
-                        
-                        <div id="creditAmountDiv" style="display: none;" class="mt-2">
-                            <label class="form-label small">Credit Amount to Use:</label>
-                            <input type="number" class="form-control form-control-sm" id="creditAmount" 
-                                   min="0" max="{{ [current_user.return_credit_balance, cart_total]|min }}" 
-                                   step="0.01" value="{{ [current_user.return_credit_balance, cart_total]|min }}"
-                                   onchange="updateOrderTotal()">
-                        </div>
-                    </div>
-                    <hr>
-                    {% endif %}
+
                     
                     <div class="d-flex justify-content-between mb-2">
                         <span>Subtotal:</span>
@@ -132,62 +104,10 @@
 
 {% block extra_scripts %}
 <script>
-    const originalTotal = {{ cart_total }};
-    {% if current_user and current_user.return_credit_balance > 0 %}
-    const maxCredit = {{ [current_user.return_credit_balance, cart_total]|min }};
-    {% endif %}
-    
-    function updateOrderTotal() {
-        {% if current_user and current_user.return_credit_balance > 0 %}
-        const useCredits = document.getElementById('useReturnCredits').checked;
-        const creditAmountDiv = document.getElementById('creditAmountDiv');
-        const creditDiscountLine = document.getElementById('creditDiscountLine');
-        const creditDiscountAmount = document.getElementById('creditDiscountAmount');
-        const finalTotal = document.getElementById('finalTotal');
-        
-        if (useCredits) {
-            creditAmountDiv.style.display = 'block';
-            creditDiscountLine.style.display = 'flex';
-            
-            const creditAmount = parseFloat(document.getElementById('creditAmount').value) || 0;
-            const discount = Math.min(creditAmount, maxCredit, originalTotal);
-            const newTotal = Math.max(0, originalTotal - discount);
-            
-            creditDiscountAmount.textContent = '-£' + discount.toFixed(2);
-            finalTotal.textContent = '£' + newTotal.toFixed(2);
-            
-            // Update hidden form fields
-            document.getElementById('returnCreditUsed').value = '1';
-            document.getElementById('returnCreditAmount').value = discount.toFixed(2);
-        } else {
-            creditAmountDiv.style.display = 'none';
-            creditDiscountLine.style.display = 'none';
-            finalTotal.textContent = '£' + originalTotal.toFixed(2);
-            
-            // Reset hidden form fields
-            document.getElementById('returnCreditUsed').value = '0';
-            document.getElementById('returnCreditAmount').value = '0';
-        }
-        {% endif %}
-    }
-    
-    // Form validation
+    // Simple form validation
     document.getElementById('checkout-form').addEventListener('submit', function(e) {
-        // Update hidden fields before submission
-        updateOrderTotal();
-        
-        const requiredFields = ['notes']; // Only notes field now since customer info is from logged in user
-        let isValid = true;
-        
-        // Validation can be minimal since notes is optional
-        // Just ensure form submission includes return credit data
-    });
-    
-    // Remove invalid class on input
-    document.querySelectorAll('input[required]').forEach(function(input) {
-        input.addEventListener('input', function() {
-            this.classList.remove('is-invalid');
-        });
+        // Notes field is optional, so minimal validation needed
+        console.log('Order submitted successfully');
     });
 </script>
 {% endblock %}

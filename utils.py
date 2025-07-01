@@ -388,7 +388,7 @@ def save_order(customer_info, cart_data):
         logging.error(f"Error saving order: {e}")
         raise
 
-def save_order_for_user(user, notes, cart_data, return_credit_used=False, return_credit_amount=0):
+def save_order_for_user(user, notes, cart_data):
     """Save order to database using authenticated user"""
     try:
         # Generate order ID
@@ -410,30 +410,15 @@ def save_order_for_user(user, notes, cart_data, return_credit_used=False, return
                 })
                 total_value += subtotal
         
-        # Apply return credit discount to total
+        # Final total is the cart total
         final_total = total_value
-        if return_credit_used and return_credit_amount > 0:
-            # Ensure we don't apply more credit than available or order total
-            actual_credit_used = min(return_credit_amount, user.return_credit_balance, total_value)
-            final_total = max(0, total_value - actual_credit_used)
-            
-            # Deduct used credits from customer balance
-            user.return_credit_balance -= actual_credit_used
-        else:
-            actual_credit_used = 0
-        
-        # Create order note with return credit info if used
-        order_notes = notes
-        if return_credit_used and actual_credit_used > 0:
-            credit_note = f"\n\nReturn Credits Applied: £{actual_credit_used:.2f}"
-            order_notes = (notes + credit_note) if notes else credit_note.strip()
         
         # Create order
         order = Order(
             order_id=order_id,
             customer_id=user.id,
             total_value=final_total,  # Store the final amount after credit discount
-            notes=order_notes,
+            notes=notes,
             status='pending'
         )
         db.session.add(order)
@@ -452,8 +437,7 @@ def save_order_for_user(user, notes, cart_data, return_credit_used=False, return
         
         db.session.commit()
         logging.info(f"Order {order_id} saved successfully for user {user.email}. "
-                    f"Original total: £{total_value:.2f}, Final total: £{final_total:.2f}, "
-                    f"Credits used: £{actual_credit_used:.2f}")
+                    f"Total: £{final_total:.2f}")
         return order_id
         
     except Exception as e:
