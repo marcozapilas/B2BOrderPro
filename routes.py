@@ -1922,6 +1922,32 @@ def customer_returns():
         return redirect(url_for('customer_dashboard'))
 
 
+@app.route('/customer/return/<return_id>')
+@login_required
+def customer_return_detail(return_id):
+    """Customer return request detail page"""
+    try:
+        # Get return request that belongs to current customer
+        return_request = ReturnRequest.query.filter_by(
+            return_id=return_id, 
+            customer_id=current_user.id
+        ).first_or_404()
+        
+        # Get related order and return items
+        order = return_request.order
+        return_items = return_request.return_items
+        
+        return render_template('customer/return_detail.html', 
+                             return_request=return_request,
+                             order=order,
+                             return_items=return_items)
+        
+    except Exception as e:
+        print(f"Error loading customer return detail: {e}")
+        flash('Error loading return details', 'error')
+        return redirect(url_for('customer_returns'))
+
+
 @app.route('/admin/returns')
 @login_required
 def admin_returns():

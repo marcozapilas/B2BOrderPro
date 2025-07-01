@@ -87,7 +87,10 @@
                                     {% for return_request in returns.items %}
                                     <tr>
                                         <td>
-                                            <strong>{{ return_request.return_id }}</strong>
+                                            <a href="{{ url_for('customer_return_detail', return_id=return_request.return_id) }}" 
+                                               class="text-decoration-none fw-bold">
+                                                {{ return_request.return_id }}
+                                            </a>
                                         </td>
                                         <td>
                                             <a href="{{ url_for('customer_order_detail', order_id=return_request.order.order_id) }}" 
