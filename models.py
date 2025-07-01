@@ -246,6 +246,7 @@ class ReturnItem(db.Model):
     
     # Relationships
     product = db.relationship('Product', backref='return_items')
+    order_item = db.relationship('OrderItem', backref='return_items')
     
     def __repr__(self):
         return f'<ReturnItem {self.product_id} x{self.quantity}>'
