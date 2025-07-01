@@ -1983,9 +1983,10 @@ def approve_return(return_id):
         # Add status history
         status_history = ReturnStatusHistory(
             return_request_id=return_request.id,
-            status='collection_scheduled',
-            notes='Return request approved by admin',
-            created_by=current_user.id
+            previous_status='pending_admin_review',
+            new_status='collection_scheduled',
+            changed_by='admin',
+            change_reason='Return request approved by admin'
         )
         
         db.session.add(status_history)
@@ -2029,9 +2030,10 @@ def complete_collection(return_id):
         # Add status history
         status_history = ReturnStatusHistory(
             return_request_id=return_request.id,
-            status='return_processed',
-            notes=f'Return processed. Collection tracking: {tracking_id}',
-            created_by=current_user.id
+            previous_status='collection_scheduled',
+            new_status='return_processed',
+            changed_by='admin',
+            change_reason=f'Return processed. Collection tracking: {tracking_id}'
         )
         
         # Add return credit to customer balance
