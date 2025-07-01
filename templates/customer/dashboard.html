@@ -172,7 +172,7 @@
         
         <!-- Statistics Cards -->
         <div class="row mb-4">
-            <div class="col-md-4 mb-3">
+            <div class="col-lg-3 col-md-6 mb-3">
                 <div class="stats-card p-4">
                     <div class="d-flex align-items-center">
                         <div class="stats-icon bg-primary me-3">
@@ -186,7 +186,7 @@
                 </div>
             </div>
             
-            <div class="col-md-4 mb-3">
+            <div class="col-lg-3 col-md-6 mb-3">
                 <div class="stats-card p-4">
                     <div class="d-flex align-items-center">
                         <div class="stats-icon bg-success me-3">
@@ -200,7 +200,7 @@
                 </div>
             </div>
             
-            <div class="col-md-4 mb-3">
+            <div class="col-lg-3 col-md-6 mb-3">
                 <div class="stats-card p-4">
                     <div class="d-flex align-items-center">
                         <div class="stats-icon bg-warning me-3">
@@ -209,6 +209,20 @@
                         <div>
                             <h3 class="mb-0 fw-bold">{{ pending_orders }}</h3>
                             <p class="text-muted mb-0">Pending Orders</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-lg-3 col-md-6 mb-3">
+                <div class="stats-card p-4">
+                    <div class="d-flex align-items-center">
+                        <div class="stats-icon bg-info me-3">
+                            <i class="fas fa-credit-card"></i>
+                        </div>
+                        <div>
+                            <h3 class="mb-0 fw-bold">£{{ "%.2f"|format(customer.return_credit_balance or 0) }}</h3>
+                            <p class="text-muted mb-0">Return Credits</p>
                         </div>
                     </div>
                 </div>

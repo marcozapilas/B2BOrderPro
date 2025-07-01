@@ -261,14 +261,29 @@ def submit_order():
         # Get order notes
         notes = request.form.get('notes', '')
         
-        # Generate order with current user info
-        order_id = save_order_for_user(current_user, notes, session['cart'])
+        # Get return credit usage data
+        return_credit_used = request.form.get('return_credit_used', '0') == '1'
+        return_credit_amount = float(request.form.get('return_credit_amount', '0'))
+        
+        # Validate return credit amount
+        if return_credit_used and return_credit_amount > 0:
+            if return_credit_amount > current_user.return_credit_balance:
+                flash('Insufficient return credits available', 'error')
+                return redirect(url_for('checkout'))
+        
+        # Generate order with current user info and return credit data
+        order_id = save_order_for_user(current_user, notes, session['cart'], 
+                                       return_credit_used=return_credit_used,
+                                       return_credit_amount=return_credit_amount)
         
         # Clear cart
         session['cart'] = {}
         session.modified = True
         
-        flash('Order submitted successfully!', 'success')
+        if return_credit_used and return_credit_amount > 0:
+            flash(f'Order submitted successfully! £{return_credit_amount:.2f} return credits applied.', 'success')
+        else:
+            flash('Order submitted successfully!', 'success')
         return redirect(url_for('order_confirmation', order_id=order_id))
     
     except Exception as e:
@@ -1946,6 +1961,98 @@ def customer_return_detail(return_id):
         print(f"Error loading customer return detail: {e}")
         flash('Error loading return details', 'error')
         return redirect(url_for('customer_returns'))
+
+
+@app.route('/admin/return/<return_id>/approve', methods=['POST'])
+@login_required
+def approve_return(return_id):
+    """Approve return request and set collection_scheduled status"""
+    try:
+        if not current_user.is_admin:
+            return jsonify({'success': False, 'message': 'Access denied'}), 403
+        
+        return_request = ReturnRequest.query.filter_by(return_id=return_id).first_or_404()
+        
+        if return_request.status != 'pending_admin_review':
+            return jsonify({'success': False, 'message': 'Return request is not in pending review status'}), 400
+        
+        # Update status to collection_scheduled
+        return_request.status = 'collection_scheduled'
+        return_request.updated_at = datetime.utcnow()
+        
+        # Add status history
+        status_history = ReturnStatusHistory(
+            return_request_id=return_request.id,
+            status='collection_scheduled',
+            notes='Return request approved by admin',
+            created_by=current_user.id
+        )
+        
+        db.session.add(status_history)
+        db.session.commit()
+        
+        return jsonify({'success': True, 'message': 'Return request approved successfully'})
+        
+    except Exception as e:
+        db.session.rollback()
+        print(f"Error approving return: {e}")
+        return jsonify({'success': False, 'message': 'Error approving return request'}), 500
+
+
+@app.route('/admin/return/<return_id>/complete-collection', methods=['POST'])
+@login_required  
+def complete_collection(return_id):
+    """Complete return collection with tracking ID and process return credit"""
+    try:
+        if not current_user.is_admin:
+            return jsonify({'success': False, 'message': 'Access denied'}), 403
+        
+        return_request = ReturnRequest.query.filter_by(return_id=return_id).first_or_404()
+        
+        if return_request.status != 'collection_scheduled':
+            return jsonify({'success': False, 'message': 'Return request is not in collection scheduled status'}), 400
+        
+        # Get data from request
+        data = request.get_json()
+        tracking_id = data.get('tracking_id', '').strip()
+        collection_notes = data.get('collection_notes', '').strip()
+        
+        if not tracking_id:
+            return jsonify({'success': False, 'message': 'Collection tracking ID is required'}), 400
+        
+        # Update return request
+        return_request.status = 'return_processed'
+        return_request.collection_tracking_id = tracking_id
+        return_request.collection_notes = collection_notes
+        return_request.updated_at = datetime.utcnow()
+        
+        # Add status history
+        status_history = ReturnStatusHistory(
+            return_request_id=return_request.id,
+            status='return_processed',
+            notes=f'Return processed. Collection tracking: {tracking_id}',
+            created_by=current_user.id
+        )
+        
+        # Add return credit to customer balance
+        customer = return_request.customer
+        if not hasattr(customer, 'return_credit_balance'):
+            customer.return_credit_balance = 0
+        
+        customer.return_credit_balance += float(return_request.total_return_value)
+        
+        db.session.add(status_history)
+        db.session.commit()
+        
+        return jsonify({
+            'success': True, 
+            'message': f'Return processed successfully. Customer credited £{return_request.total_return_value}'
+        })
+        
+    except Exception as e:
+        db.session.rollback()
+        print(f"Error completing collection: {e}")
+        return jsonify({'success': False, 'message': 'Error processing return collection'}), 500
 
 
 @app.route('/admin/returns')
