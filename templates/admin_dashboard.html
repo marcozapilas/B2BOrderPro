@@ -6,6 +6,8 @@
     <title>Admin Dashboard - Homend B2B</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <!-- Simple Chatbot CSS -->
+    <link href="{{ url_for('static', filename='css/simple-chatbot.css') }}" rel="stylesheet">
 
 </head>
 <body>
@@ -682,7 +684,107 @@
     loadDescriptionStatus();
     </script>
 
+    <!-- Simple B2B Chatbot System -->
+    <!-- Chat Button -->
+    <button class="general-chat-button" onclick="openGeneralChat()" title="B2B Sales Assistant">
+        <i class="fas fa-comments"></i>
+    </button>
+
+    <!-- Chat Overlay -->
+    <div class="chat-overlay" id="chatOverlay" onclick="closeChat()"></div>
+
+    <!-- Chat Modal -->
+    <div class="chat-modal" id="chatModal">
+        <!-- Header -->
+        <div class="chat-header">
+            <h3 class="chat-title" id="chatTitle">B2B Asistan</h3>
+            <button class="chat-close" onclick="closeChat()">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        
+        <!-- Messages Container -->
+        <div class="chat-messages" id="chatMessages">
+            <div class="message bot">
+                <div class="message-content">
+                    Merhaba! Karaca UK ürünleri hakkında size nasıl yardımcı olabilirim?
+                </div>
+            </div>
+        </div>
+        
+        <!-- Typing Indicator -->
+        <div class="typing-indicator" id="typingIndicator">
+            Asistan yazıyor...
+        </div>
+        
+        <!-- Input Container -->
+        <div class="chat-input-container">
+            <div class="chat-input-wrapper">
+                <textarea id="chatInput" 
+                          placeholder="Ürünler hakkında sorun..." 
+                          rows="1"
+                          onkeydown="handleEnterKey(event)"></textarea>
+                <button class="send-button" onclick="sendMessage()" id="sendButton">
+                    <i class="fas fa-paper-plane"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- Bootstrap JavaScript -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- Enhanced Chatbot JS -->
+    <script src="{{ url_for('static', filename='js/chatbot.js') }}"></script>
+    
+    <script>
+    // Global chatbot functions
+    function openGeneralChat() {
+        if (window.chatbot) {
+            chatbot.openChat();
+        } else {
+            document.getElementById('chatModal').classList.add('active');
+            document.getElementById('chatOverlay').classList.add('active');
+        }
+    }
+
+    function closeChat() {
+        if (window.chatbot) {
+            chatbot.closeChat();
+        } else {
+            document.getElementById('chatModal').classList.remove('active');
+            document.getElementById('chatOverlay').classList.remove('active');
+        }
+    }
+
+    function sendMessage() {
+        if (window.chatbot) {
+            chatbot.sendMessage();
+        }
+    }
+
+    function handleEnterKey(event) {
+        if (event.key === 'Enter' && !event.shiftKey) {
+            event.preventDefault();
+            sendMessage();
+        }
+    }
+
+    // Initialize chatbot for admin
+    document.addEventListener('DOMContentLoaded', function() {
+        window.currentUser = {
+            id: 'admin',
+            name: 'Admin User',
+            company: 'Homend Admin',
+            email: 'admin@homend.uk'
+        };
+        
+        if (window.chatbot) {
+            chatbot.loadResponseFormat();
+        }
+        
+        console.log('Admin chatbot loaded');
+    });
+    </script>
 </body>
 </html>
