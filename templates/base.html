@@ -173,6 +173,58 @@
 
 
 
+    <!-- Simple B2B Chatbot System - Only for Customer Pages -->
+    {% if not current_user.is_admin %}
+    <!-- Chatbot CSS -->
+    <link href="{{ url_for('static', filename='css/simple-chatbot.css') }}" rel="stylesheet">
+    
+    <!-- Chat Button -->
+    <button class="general-chat-button" onclick="openGeneralChat()" title="B2B Sales Assistant">
+        <i class="fas fa-comments"></i>
+    </button>
+
+    <!-- Chat Overlay -->
+    <div class="chat-overlay" id="chatOverlay" onclick="closeChat()"></div>
+
+    <!-- Chat Modal -->
+    <div class="chat-modal" id="chatModal">
+        <!-- Header -->
+        <div class="chat-header">
+            <h3 class="chat-title" id="chatTitle">B2B Asistan</h3>
+            <button class="chat-close" onclick="closeChat()">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        
+        <!-- Messages Container -->
+        <div class="chat-messages" id="chatMessages">
+            <div class="message bot">
+                <div class="message-content">
+                    Merhaba! Karaca UK ürünleri hakkında size nasıl yardımcı olabilirim?
+                </div>
+            </div>
+        </div>
+        
+        <!-- Typing Indicator -->
+        <div class="typing-indicator" id="typingIndicator">
+            Asistan yazıyor...
+        </div>
+        
+        <!-- Input Container -->
+        <div class="chat-input-container">
+            <div class="chat-input-wrapper">
+                <textarea id="chatInput" 
+                          placeholder="Ürünler hakkında sorun..." 
+                          rows="1"
+                          onkeydown="handleEnterKey(event)"></textarea>
+                <button class="send-button" onclick="sendMessage()" id="sendButton">
+                    <i class="fas fa-paper-plane"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
     <!-- Footer -->
     <footer class="bg-light border-top mt-5 py-4">
         <div class="container">
@@ -196,6 +248,62 @@
     <!-- Custom JS -->
     <script src="{{ url_for('static', filename='js/cart.js') }}"></script>
 
+    {% if not current_user.is_admin %}
+    <!-- Enhanced Chatbot JS -->
+    <script src="{{ url_for('static', filename='js/chatbot.js') }}"></script>
+    
+    <script>
+    // Global chatbot functions
+    function openGeneralChat() {
+        if (window.chatbot) {
+            chatbot.openChat();
+        } else {
+            document.getElementById('chatModal').classList.add('active');
+            document.getElementById('chatOverlay').classList.add('active');
+        }
+    }
+
+    function closeChat() {
+        if (window.chatbot) {
+            chatbot.closeChat();
+        } else {
+            document.getElementById('chatModal').classList.remove('active');
+            document.getElementById('chatOverlay').classList.remove('active');
+        }
+    }
+
+    function sendMessage() {
+        if (window.chatbot) {
+            chatbot.sendMessage();
+        }
+    }
+
+    function handleEnterKey(event) {
+        if (event.key === 'Enter' && !event.shiftKey) {
+            event.preventDefault();
+            sendMessage();
+        }
+    }
+
+    // Initialize chatbot
+    document.addEventListener('DOMContentLoaded', function() {
+        {% if current_user.is_authenticated %}
+        window.currentUser = {
+            id: {{ current_user.id }},
+            name: "{{ current_user.contact_person }}",
+            company: "{{ current_user.company_name }}",
+            email: "{{ current_user.email }}"
+        };
+        {% endif %}
+        
+        if (window.chatbot) {
+            chatbot.loadResponseFormat();
+        }
+        
+        console.log('Simple chatbot loaded');
+    });
+    </script>
+    {% endif %}
     
     {% block extra_scripts %}{% endblock %}
 </body>
