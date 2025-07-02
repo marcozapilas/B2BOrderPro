@@ -29,7 +29,7 @@ sudo apt install python3-pip python3-venv nginx postgresql postgresql-contrib su
 # PostgreSQL kurulumu
 sudo -u postgres createuser --interactive homend_user
 sudo -u postgres createdb homend_db
-sudo -u postgres psql -c "ALTER USER homend_user PASSWORD 'güçlü_şifre';"
+sudo -u postgres psql -c "ALTER USER homend_user PASSWORD '[YOUR_SECURE_PASSWORD]';"
 ```
 
 ### 2. Proje Dosyalarını Transfer Etme
@@ -61,10 +61,10 @@ pip install -r requirements.txt
 ```bash
 # .env dosyası oluşturun
 cat > .env << EOF
-DATABASE_URL=postgresql://homend_user:güçlü_şifre@localhost/homend_db
-SESSION_SECRET=çok_güçlü_rastgele_anahtar_buraya
-BREVO_API_KEY=xkeysib-xxxxx
-OPENAI_API_KEY=sk-xxxxx
+DATABASE_URL=postgresql://[DB_USER]:[DB_PASSWORD]@localhost/[DB_NAME]
+SESSION_SECRET=[YOUR_RANDOM_SECRET_KEY]
+BREVO_API_KEY=[YOUR_BREVO_API_KEY]
+OPENAI_API_KEY=[YOUR_OPENAI_API_KEY]
 FLASK_ENV=production
 EOF
 ```
