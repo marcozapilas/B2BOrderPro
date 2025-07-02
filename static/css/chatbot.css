@@ -164,6 +164,51 @@
     transform: scale(1.1);
 }
 
+/* Chat Header Content */
+.chat-header-content {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    z-index: 1;
+    position: relative;
+}
+
+.chat-title {
+    margin: 0;
+    font-weight: 700;
+    font-size: 1.2rem;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.2);
+}
+
+/* Language Toggle */
+.chat-language-toggle {
+    display: flex;
+    gap: 8px;
+    background: rgba(255, 255, 255, 0.15);
+    border-radius: 20px;
+    padding: 4px;
+}
+
+.language-btn {
+    background: transparent;
+    border: none;
+    color: white;
+    padding: 6px 12px;
+    border-radius: 16px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    opacity: 0.7;
+}
+
+.language-btn.active,
+.language-btn:hover {
+    background: rgba(255, 255, 255, 0.25);
+    opacity: 1;
+    transform: scale(1.05);
+}
+
 /* Language Selector */
 .language-selector {
     background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
@@ -892,4 +937,38 @@
 .quick-action-btn:hover {
     background: #e9ecef;
     border-color: #adb5bd;
+}
+
+/* Quick Button Styles */
+.quick-btn {
+    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+    border: 1px solid #dee2e6;
+    color: #495057;
+    padding: 8px 14px;
+    border-radius: 18px;
+    font-size: 0.8rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+}
+
+.quick-btn:hover {
+    background: linear-gradient(135deg, #e9ecef 0%, #dee2e6 100%);
+    border-color: #adb5bd;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+.quick-btn:active {
+    transform: translateY(0);
+    box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+}
+
+.quick-btn i {
+    font-size: 0.75rem;
+    opacity: 0.8;
 }
