@@ -10,6 +10,7 @@ class B2BChatbot {
         this.messages = [];
         this.isTyping = false;
         this.language = 'tr'; // Default to Turkish
+        this.responseFormat = 'text'; // Default response format: text, markdown, json
         this.isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
         this.isIPhone16 = this.isIOS && window.screen.height >= 852; // iPhone 16 series detection
         this.translations = {
@@ -275,14 +276,30 @@ class B2BChatbot {
         this.showTyping();
         
         try {
-            // Prepare request
+            // Generate or get session ID for conversation history
+            let sessionId = sessionStorage.getItem('chatbot_session_id');
+            if (!sessionId) {
+                sessionId = 'session_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+                sessionStorage.setItem('chatbot_session_id', sessionId);
+            }
+            
+            // Prepare enhanced request with conversation history support
             const requestBody = {
                 message: message,
-                language: this.language
+                language: this.language,
+                session_id: sessionId,
+                response_format: this.responseFormat || 'text'
             };
             
+            // Add product context if available
             if (this.currentProductSku) {
                 requestBody.sku = this.currentProductSku;
+            }
+            
+            // Add user ID if logged in (check for user info in page)
+            const userInfo = this.getUserInfo();
+            if (userInfo) {
+                requestBody.user_id = userInfo.user_id;
             }
             
             // Send to backend
@@ -413,6 +430,71 @@ class B2BChatbot {
 
     getCurrentTime() {
         return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+
+    // Get user information for personalization
+    getUserInfo() {
+        try {
+            // Try to get user info from page metadata or global variables
+            if (window.currentUser) {
+                return {
+                    user_id: window.currentUser.id,
+                    name: window.currentUser.name,
+                    company: window.currentUser.company
+                };
+            }
+            
+            // Try to get from session data in page
+            const userDataElement = document.querySelector('[data-user-id]');
+            if (userDataElement) {
+                return {
+                    user_id: userDataElement.getAttribute('data-user-id'),
+                    name: userDataElement.getAttribute('data-user-name'),
+                    company: userDataElement.getAttribute('data-user-company')
+                };
+            }
+            
+            // Check if user is logged in from navigation
+            const userNav = document.querySelector('.navbar-nav .dropdown-toggle');
+            if (userNav && userNav.textContent.trim() !== 'Giriş Yap') {
+                // User is logged in, extract info from navigation
+                return {
+                    user_id: sessionStorage.getItem('user_id'),
+                    name: userNav.textContent.trim()
+                };
+            }
+            
+            return null;
+        } catch (e) {
+            console.log('Could not get user info:', e);
+            return null;
+        }
+    }
+    
+    // Set response format preference
+    setResponseFormat(format) {
+        this.responseFormat = format;
+        localStorage.setItem('chatbot_response_format', format);
+    }
+    
+    // Load response format preference
+    loadResponseFormat() {
+        const saved = localStorage.getItem('chatbot_response_format');
+        if (saved) {
+            this.responseFormat = saved;
+        }
+    }
+    
+    // Clear conversation history
+    clearConversationHistory() {
+        sessionStorage.removeItem('chatbot_session_id');
+        this.messages = [];
+        const messagesContainer = document.getElementById('chatMessages');
+        if (messagesContainer) {
+            messagesContainer.innerHTML = '';
+            // Add welcome message back
+            this.addMessage('assistant', this.translations[this.language].welcome);
+        }
     }
 
     // Quick actions for common queries

@@ -1,0 +1,111 @@
+Geliştirmekte olduğum B2B satış chatbot sistemi için, GPT ile yapılan konuşmaların geçmişini mesajlar dizisine dahil etmek istiyorum.
+
+Lütfen mevcut `process_chat_message` fonksiyonumu, kullanıcıdan gelen önceki mesajları ve asistan cevaplarını da içerecek şekilde güncelle. `session_id` ya da `user_id` gibi bir kimlik ile her kullanıcıya özel geçmiş tutulmalı. Geçmiş mesajlar bir listede saklanmalı ve `chat.completions.create()` fonksiyonuna `messages=[...]` olarak geçirilmeli.
+
+Basit bir örnek yapıyla entegre et:  
+```python
+[
+  {"role": "system", "content": "Sen bir satış asistanısın..."},
+  {"role": "user", "content": "Selam"},
+  {"role": "assistant", "content": "Merhaba! Size nasıl yardımcı olabilirim?"},
+  {"role": "user", "content": "Bana en çok satan tabak setlerini öner."}
+]
+Veritabanına veya geçici belleğe gerekirse bir çözüm önerisiyle beraber düzenle.
+
+yaml
+Copy
+Edit
+
+---
+
+## 🎨 2. **Zengin Formatlı Cevaplar (Markdown / Link / Bold) İçin Prompt**
+
+Chatbot cevabını kullanıcıya daha anlaşılır ve etkili şekilde sunmak için Markdown formatı kullanmak istiyorum.
+
+Aşağıdaki kurallara göre response içeriği yapılandırılmalı:
+
+Ürün adı: kalın
+
+Fiyat: £ sembolü ile
+
+SKU ve kategori: açıkça belirt
+
+Ürün linki varsa: [Detaylı İncele](link)
+
+Best seller ürünlerde ⭐ emojisi eklensin
+
+Lütfen response.choices[0].message.content yerine dönen cevabı markdown formatında düzenleyecek promptları güncelle ve örnek bir response çıktısı göster.
+
+yaml
+Copy
+Edit
+
+---
+
+## 🧩 3. **Cevapları JSON Formatında Alma (Yapılandırılmış Yanıt)**
+
+OpenAI API çağrısını yapılandırmak istiyorum: Cevaplar JSON yapısında dönsün.
+
+Aşağıdaki alanları içeren bir JSON yanıt bekliyorum:
+
+title (ürün adı)
+
+sku
+
+price
+
+category
+
+is_best_seller
+
+description
+
+link
+
+Lütfen messages=[...] yapısındaki system prompt'u bu yapılandırmayı açıklayacak şekilde düzenle ve response_format="json" parametresini nasıl kullanmam gerektiğini göster. Gerekiyorsa Python kodumda bu yanıtı ayrıştıracak örnek kod da ver.
+
+yaml
+Copy
+Edit
+
+---
+
+## 📊 4. **Kullanıcı Profiliyle Kişiselleştirme Prompt'u**
+
+GPT’ye kullanıcı bağlamı (persona) eklemek istiyorum. Müşterinin adı, şirketi, ilgilendiği ürün kategorileri gibi bilgiler varsa, GPT bunu cevap verirken dikkate almalı.
+
+System prompt'a aşağıdaki kullanıcı profilini otomatik olarak ekle:
+
+Customer Name: Ali Yılmaz
+
+Company: Yılmaz Otel Tedarik
+
+Interested Categories: kitchenware, glassware
+
+Language: tr
+
+Yukarıdaki bilgileri her mesajdan önce prompt’a ekleyip GPT'nin daha bağlamsal cevaplar vermesini sağla.
+
+yaml
+Copy
+Edit
+
+---
+
+## 🔄 5. **Geliştirme Sonrası Kodun Test Edilmesi için Prompt**
+
+Mevcut chatbot fonksiyonları için test yazmak istiyorum.
+
+process_chat_message() fonksiyonu test edilmeli:
+
+SKU verilerek ürün bazlı cevap alınabiliyor mu?
+
+Geçersiz SKU girildiğinde hata dönüyor mu?
+
+Genel mesajlara ürün önerisi yapılıyor mu?
+
+Lütfen pytest veya unittest kullanarak örnek bir test dosyası (test_chatbot.py) oluştur ve OpenAI API çağrısını mock'la.
+
+yaml
+Copy
+Edit

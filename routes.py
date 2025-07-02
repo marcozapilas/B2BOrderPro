@@ -1072,28 +1072,53 @@ def toggle_product_bestseller(product_id):
 
 @app.route('/chat', methods=['POST'])
 def chat():
-    """Handle chatbot requests"""
+    """Enhanced chatbot handler with conversation history and personalization"""
     try:
         data = request.get_json()
         if not data:
             return jsonify({'success': False, 'response': 'Invalid request format'})
         
+        # Extract enhanced parameters
         message = data.get('message', '').strip()
         sku = data.get('sku', None)
-        language = data.get('language', 'tr')  # Default to Turkish
+        language = data.get('language', 'tr')
+        session_id = data.get('session_id', None)
+        user_id = data.get('user_id', None)
+        response_format = data.get('response_format', 'text')
         
-        # Debug logging for language parameter
-        logging.info(f"Chat request: message='{message}', language='{language}'")
+        # Debug logging
+        logging.info(f"Enhanced chat request: message='{message}', language='{language}', session_id='{session_id}', format='{response_format}'")
         
         if not message:
             error_msg = 'Lütfen bir mesaj girin' if language == 'tr' else 'Please provide a message'
             return jsonify({'success': False, 'response': error_msg})
         
-        # Import here to avoid circular imports
+        # Get customer profile if user is authenticated
+        customer_profile = None
+        if current_user.is_authenticated and not current_user.is_admin:
+            customer_profile = {
+                'name': current_user.contact_person,
+                'company': current_user.company_name,
+                'email': current_user.email,
+                'language': language
+            }
+            # Use current user ID if not provided
+            if not user_id:
+                user_id = str(current_user.id)
+        
+        # Import enhanced chatbot service
         from chatbot_service import process_chat_request
         
-        # Process the chat request with language support
-        result = process_chat_request(message, sku, language)
+        # Process with enhanced parameters
+        result = process_chat_request(
+            message=message,
+            sku=sku,
+            language=language,
+            session_id=session_id,
+            user_id=user_id,
+            response_format=response_format,
+            customer_profile=customer_profile
+        )
         
         # Enhanced product card detection - show cards for any product query
         if result.get('success'):
