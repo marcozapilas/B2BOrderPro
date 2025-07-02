@@ -6,6 +6,8 @@
     <title>Admin Dashboard - Homend B2B</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <!-- Enhanced Chatbot CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/chatbot.css') }}">
 </head>
 <body>
     <!-- Admin Navigation -->
@@ -679,6 +681,151 @@
     // Load statuses on page load
     loadImageStatus();
     loadDescriptionStatus();
+    </script>
+
+    <!-- B2B Chatbot System -->
+    <!-- Chat Button -->
+    <button class="general-chat-button" onclick="openGeneralChat()" title="B2B Sales Assistant">
+        <i class="fas fa-comments"></i>
+    </button>
+
+    <!-- Chat Overlay -->
+    <div class="chat-overlay" id="chatOverlay" onclick="closeChat()"></div>
+
+    <!-- Chat Modal -->
+    <div class="chat-modal" id="chatModal">
+        <!-- Header -->
+        <div class="chat-header">
+            <div class="chat-header-content">
+                <h3 class="chat-title" id="chatTitle">B2B Asistan</h3>
+                <div class="chat-language-toggle">
+                    <button class="language-btn active" onclick="switchLanguage('tr')" id="langTr">TR</button>
+                    <button class="language-btn" onclick="switchLanguage('en')" id="langEn">EN</button>
+                </div>
+            </div>
+            <button class="chat-close" onclick="closeChat()">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        
+        <!-- Messages Container -->
+        <div class="chat-messages" id="chatMessages">
+            <!-- Messages will be populated by JavaScript -->
+        </div>
+        
+        <!-- Typing Indicator -->
+        <div class="typing-indicator" id="typingIndicator">
+            <div class="typing-dots">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+            <span class="typing-text">Asistan yazıyor...</span>
+        </div>
+        
+        <!-- Input Container -->
+        <div class="chat-input-container">
+            <div class="chat-input-wrapper">
+                <textarea id="chatInput" 
+                          placeholder="Ürünler, fiyatlandırma veya öneriler hakkında sorun..." 
+                          rows="1"
+                          onkeydown="handleEnterKey(event)"></textarea>
+                <button class="send-button" onclick="sendMessage()" id="sendButton">
+                    <i class="fas fa-paper-plane"></i>
+                </button>
+            </div>
+            
+            <!-- Quick Action Buttons -->
+            <div class="quick-actions">
+                <button class="quick-btn" onclick="askAboutMargins()">
+                    <i class="fas fa-chart-line"></i> Kar Marjları
+                </button>
+                <button class="quick-btn" onclick="askAboutBestSellers()">
+                    <i class="fas fa-star"></i> Best Seller
+                </button>
+                <button class="quick-btn" onclick="askAboutBudgetProducts()">
+                    <i class="fas fa-pound-sign"></i> Bütçe Dostu
+                </button>
+                <button class="quick-btn" onclick="chatbot.clearConversationHistory()">
+                    <i class="fas fa-trash"></i> Temizle
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JavaScript -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- Enhanced Chatbot JavaScript -->
+    <script src="{{ url_for('static', filename='js/chatbot.js') }}"></script>
+
+    <script>
+    // Global chatbot functions for backward compatibility
+    function openGeneralChat() {
+        if (window.chatbot) {
+            chatbot.openChat();
+        }
+    }
+
+    function closeChat() {
+        if (window.chatbot) {
+            chatbot.closeChat();
+        }
+    }
+
+    function switchLanguage(lang) {
+        if (window.chatbot) {
+            chatbot.switchLanguage(lang);
+        }
+    }
+
+    function sendMessage() {
+        if (window.chatbot) {
+            chatbot.sendMessage();
+        }
+    }
+
+    function handleEnterKey(event) {
+        if (event.key === 'Enter' && !event.shiftKey) {
+            event.preventDefault();
+            sendMessage();
+        }
+    }
+
+    function askAboutMargins() {
+        if (window.chatbot) {
+            chatbot.askAboutMargins();
+        }
+    }
+
+    function askAboutBestSellers() {
+        if (window.chatbot) {
+            chatbot.askAboutBestSellers();
+        }
+    }
+
+    function askAboutBudgetProducts() {
+        if (window.chatbot) {
+            chatbot.askAboutBudgetProducts();
+        }
+    }
+
+    // Initialize chatbot with admin context
+    document.addEventListener('DOMContentLoaded', function() {
+        // Add admin context for chatbot
+        window.currentUser = {
+            id: 'admin',
+            name: 'Admin User',
+            company: 'Homend B2B',
+            email: 'admin@homend.uk',
+            isAdmin: true
+        };
+        
+        // Set initial response format preference
+        if (window.chatbot) {
+            chatbot.loadResponseFormat();
+        }
+    });
     </script>
 </body>
 </html>
