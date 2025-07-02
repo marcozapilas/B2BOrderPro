@@ -241,9 +241,9 @@
 </div>
 {% endblock %}
 
-<!-- Modern B2B Chatbot System - Only for Customer Catalog -->
+<!-- Simple B2B Chatbot System - Only for Customer Catalog -->
 <!-- Chatbot CSS -->
-<link href="{{ url_for('static', filename='css/modern-chatbot.css') }}" rel="stylesheet">
+<link href="{{ url_for('static', filename='css/simple-chatbot.css') }}" rel="stylesheet">
 
 <!-- Chat Button -->
 <button class="general-chat-button" onclick="openGeneralChat()" title="B2B Sales Assistant">
@@ -257,13 +257,7 @@
 <div class="chat-modal" id="chatModal">
     <!-- Header -->
     <div class="chat-header">
-        <div class="chat-header-content">
-            <h3 class="chat-title" id="chatTitle">B2B Asistan</h3>
-            <div class="chat-language-toggle">
-                <button class="language-btn active" onclick="switchLanguage('tr')" id="langTr">TR</button>
-                <button class="language-btn" onclick="switchLanguage('en')" id="langEn">EN</button>
-            </div>
-        </div>
+        <h3 class="chat-title" id="chatTitle">B2B Asistan</h3>
         <button class="chat-close" onclick="closeChat()">
             <i class="fas fa-times"></i>
         </button>
@@ -273,47 +267,25 @@
     <div class="chat-messages" id="chatMessages">
         <div class="message bot">
             <div class="message-content">
-                Merhaba! 👋 Karaca UK ürün kataloğunuzda size nasıl yardımcı olabilirim?
+                Merhaba! Karaca UK ürünleri hakkında size nasıl yardımcı olabilirim?
             </div>
-            <div class="message-time">Az önce</div>
         </div>
     </div>
     
     <!-- Typing Indicator -->
     <div class="typing-indicator" id="typingIndicator">
-        <div class="typing-dots">
-            <span></span>
-            <span></span>
-            <span></span>
-        </div>
-        <span class="typing-text">Asistan yazıyor...</span>
+        Asistan yazıyor...
     </div>
     
     <!-- Input Container -->
     <div class="chat-input-container">
         <div class="chat-input-wrapper">
             <textarea id="chatInput" 
-                      placeholder="Ürünler, fiyatlandırma veya öneriler hakkında sorun..." 
+                      placeholder="Ürünler hakkında sorun..." 
                       rows="1"
                       onkeydown="handleEnterKey(event)"></textarea>
             <button class="send-button" onclick="sendMessage()" id="sendButton">
                 <i class="fas fa-paper-plane"></i>
-            </button>
-        </div>
-        
-        <!-- Quick Action Buttons -->
-        <div class="quick-actions">
-            <button class="quick-btn" onclick="askAboutMargins()">
-                <i class="fas fa-chart-line"></i> Kar Marjları
-            </button>
-            <button class="quick-btn" onclick="askAboutBestSellers()">
-                <i class="fas fa-star"></i> Best Seller
-            </button>
-            <button class="quick-btn" onclick="askAboutBudgetProducts()">
-                <i class="fas fa-pound-sign"></i> Bütçe Dostu
-            </button>
-            <button class="quick-btn" onclick="chatbot.clearConversationHistory()">
-                <i class="fas fa-trash"></i> Temizle
             </button>
         </div>
     </div>
@@ -381,6 +353,10 @@ function askAboutBudgetProducts() {
     if (window.chatbot) {
         chatbot.askAboutBudgetProducts();
     }
+}
+
+function switchLanguage(lang) {
+    // Language toggle removed from simple design
 }
 
 // Initialize chatbot with user context
