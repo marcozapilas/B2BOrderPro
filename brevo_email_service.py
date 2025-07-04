@@ -374,3 +374,158 @@ def send_order_status_notification(order, status_change_reason=""):
     except Exception as e:
         logger.error(f"Failed to send status notification: {str(e)}")
         return False
+
+def send_new_order_notification(order):
+    """
+    Send new order notification to Fatih and Hakan when order is created
+    
+    Args:
+        order: Order object with customer and order details
+    """
+    try:
+        brevo_api_key = os.environ.get('BREVO_API_KEY')
+        if not brevo_api_key:
+            logger.warning("BREVO_API_KEY not found. Email notification skipped.")
+            return False
+        
+        # Configure BREVO API
+        configuration = sib_api_v3_sdk.Configuration()
+        configuration.api_key['api-key'] = brevo_api_key
+        api_instance = sib_api_v3_sdk.TransactionalEmailsApi(sib_api_v3_sdk.ApiClient(configuration))
+        
+        # Email configuration
+        from_email = "admin@homend.uk"
+        subject = f"🆕 New Order Created - {order.order_id}"
+        
+        # Create HTML email content
+        html_content = f"""
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <meta charset="UTF-8">
+            <style>
+                body {{ font-family: Arial, sans-serif; line-height: 1.6; color: #333; }}
+                .header {{ background-color: #28a745; color: white; padding: 20px; text-align: center; }}
+                .content {{ padding: 20px; }}
+                .order-details {{ background-color: #f8f9fa; padding: 15px; border-radius: 8px; margin: 20px 0; }}
+                .customer-info {{ background-color: #e7f3ff; padding: 15px; border-radius: 8px; margin: 20px 0; }}
+                .items-table {{ width: 100%; border-collapse: collapse; margin: 15px 0; }}
+                .items-table th, .items-table td {{ border: 1px solid #ddd; padding: 8px; text-align: left; }}
+                .items-table th {{ background-color: #f8f9fa; }}
+                .footer {{ background-color: #f8f9fa; padding: 15px; text-align: center; color: #666; }}
+                .btn {{ background-color: #007bff; color: white; padding: 12px 24px; text-decoration: none; border-radius: 5px; display: inline-block; margin: 10px 0; }}
+                .total {{ font-size: 18px; font-weight: bold; color: #28a745; }}
+            </style>
+        </head>
+        <body>
+            <div class="header">
+                <h1>🆕 New Order Alert</h1>
+                <h2>Homend B2B Platform</h2>
+            </div>
+            
+            <div class="content">
+                <p>A new order has been created and requires your attention.</p>
+                
+                <div class="order-details">
+                    <h3>📋 Order Information</h3>
+                    <p><strong>Order ID:</strong> {order.order_id}</p>
+                    <p><strong>Status:</strong> <span style="background: #ffc107; padding: 4px 8px; border-radius: 4px; color: #000;">PENDING REVIEW</span></p>
+                    <p><strong>Total Value:</strong> <span class="total">£{order.total_value:.2f}</span></p>
+                    <p><strong>Items Count:</strong> {len(order.order_items)} products</p>
+                    <p><strong>Order Date:</strong> {order.created_at.strftime('%Y-%m-%d %H:%M:%S')}</p>
+                    {f'<p><strong>Customer Notes:</strong> {order.notes}</p>' if order.notes else ''}
+                </div>
+                
+                <div class="customer-info">
+                    <h3>👤 Customer Information</h3>
+                    <p><strong>Company:</strong> {order.customer.company_name}</p>
+                    <p><strong>Contact Person:</strong> {order.customer.contact_person}</p>
+                    <p><strong>Email:</strong> {order.customer.email}</p>
+                    <p><strong>Phone:</strong> {order.customer.phone or 'Not provided'}</p>
+                </div>
+                
+                <h3>🛍️ Order Items</h3>
+                <table class="items-table">
+                    <thead>
+                        <tr>
+                            <th>Product</th>
+                            <th>SKU</th>
+                            <th>Qty</th>
+                            <th>Unit Price</th>
+                            <th>Subtotal</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {''.join([f'''
+                        <tr>
+                            <td>{item.product.product_name}</td>
+                            <td>{item.product.sku}</td>
+                            <td>{item.quantity}</td>
+                            <td>£{item.unit_price:.2f}</td>
+                            <td>£{item.subtotal:.2f}</td>
+                        </tr>
+                        ''' for item in order.order_items])}
+                    </tbody>
+                    <tfoot>
+                        <tr style="background-color: #f8f9fa; font-weight: bold;">
+                            <td colspan="4">TOTAL</td>
+                            <td class="total">£{order.total_value:.2f}</td>
+                        </tr>
+                    </tfoot>
+                </table>
+                
+                <div style="text-align: center; margin: 30px 0;">
+                    <a href="{get_base_url()}/admin/orders" class="btn">
+                        🔗 Review Order in Admin Panel
+                    </a>
+                </div>
+                
+                <h3>📋 Next Steps</h3>
+                <ol>
+                    <li>Review the order details and customer information</li>
+                    <li>Verify product availability and pricing</li>
+                    <li>Process the order through admin panel</li>
+                    <li>Update order status as needed</li>
+                </ol>
+                
+                <p style="text-align: center; color: #666; font-style: italic; margin: 30px 0;">
+                    This order is now visible in the admin panel pending your review.
+                </p>
+            </div>
+            
+            <div class="footer">
+                <p>This is an automated notification from Homend B2B Platform.<br>
+                <strong>Admin Notification System</strong></p>
+            </div>
+        </body>
+        </html>
+        """
+        
+        # Send to both Fatih and Hakan
+        recipients = [
+            {"email": "fatih.kilickiran@homend.uk", "name": "Fatih Kilickiran"},
+            {"email": "hakan.kocer@homend.uk", "name": "Hakan Kocer"}
+        ]
+        
+        # Create BREVO email object
+        send_smtp_email = sib_api_v3_sdk.SendSmtpEmail(
+            to=recipients,
+            sender={"email": from_email, "name": "Homend B2B System"},
+            subject=subject,
+            html_content=html_content
+        )
+        
+        # Send email
+        response = api_instance.send_transac_email(send_smtp_email)
+        
+        logger.info(f"New order notification sent for order {order.order_id}")
+        logger.info(f"BREVO response: {response}")
+        
+        return True
+        
+    except ApiException as e:
+        logger.error(f"BREVO API exception when sending new order notification: {e}")
+        return False
+    except Exception as e:
+        logger.error(f"Failed to send new order notification: {str(e)}")
+        return False

@@ -436,6 +436,15 @@ def save_order_for_user(user, notes, cart_data):
             db.session.add(order_item)
         
         db.session.commit()
+        
+        # Send new order notification to admins
+        try:
+            from brevo_email_service import send_new_order_notification
+            send_new_order_notification(order)
+        except Exception as e:
+            logging.error(f"Failed to send new order notification: {e}")
+            # Don't fail order creation if email fails
+        
         logging.info(f"Order {order_id} saved successfully for user {user.email}. "
                     f"Total: £{final_total:.2f}")
         return order_id
