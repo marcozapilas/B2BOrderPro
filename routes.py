@@ -1574,6 +1574,11 @@ def delete_catalog(catalog_id):
     try:
         catalog = CatalogUpload.query.get_or_404(catalog_id)
         
+        # First, delete all banners that reference products in this catalog
+        product_ids = [p.id for p in Product.query.filter_by(catalog_id=catalog_id).all()]
+        if product_ids:
+            Banner.query.filter(Banner.product_id.in_(product_ids)).delete()
+        
         # Delete all products belonging to this catalog
         Product.query.filter_by(catalog_id=catalog_id).delete()
         

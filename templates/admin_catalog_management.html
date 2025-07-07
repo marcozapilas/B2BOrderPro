@@ -328,6 +328,10 @@ function deleteCatalog(catalogId) {
             } else {
                 alert('Hata: ' + data.error);
             }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Ağ hatası oluştu');
         });
     }
 }
