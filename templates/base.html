@@ -248,8 +248,8 @@
     <script src="{{ url_for('static', filename='js/cart.js') }}"></script>
 
     <!-- Enhanced Chatbot JS -->
+    {% if not current_user.is_admin %}
     <script src="{{ url_for('static', filename='js/chatbot.js') }}"></script>
-    
     {% endif %}
     
     {% block extra_scripts %}{% endblock %}
