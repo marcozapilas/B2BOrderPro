@@ -343,12 +343,3 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 });
 
-// Add error handling for image loading
-document.addEventListener('DOMContentLoaded', () => {
-    document.querySelectorAll('img').forEach(img => {
-        img.addEventListener('error', function() {
-            this.src = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgdmlld0JveD0iMCAwIDIwMCAyMDAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxyZWN0IHdpZHRoPSIyMDAiIGhlaWdodD0iMjAwIiBmaWxsPSIjRjhGOUZBIi8+CjxwYXRoIGQ9Ik0xMDAgNzBDMTA1LjUyMyA3MCAxMTAgNzQuNDc3IDExMCA4MFY5MEMxMTAgOTUuNTIzIDEwNS41MjMgMTAwIDEwMCAxMDBDOTQuNDc3IDEwMCA5MCA5NS41MjMgOTAgOTBWODBDOTAgNzQuNDc3IDk0LjQ3NyA3MCAxMDAgNzBaIiBmaWxsPSIjOUM5Qzk4Ii8+CjxwYXRoIGQ9Ik04MCA2MEMONS41MjMgNjAgOTAgNjQuNDc3IDkwIDcwSDExMEMxMTAgNjQuNDc3IDExNC40NzcgNjAgMTIwIDYwSDE0MEMxNTAuNDU3IDYwIDE2MCA2OS41NDMgMTYwIDgwVjEyMEMxNjAgMTMwLjQ1NyAxNTAuNDU3IDE0MCAxNDAgMTQwSDYwQzQ5LjU0MyAxNDAgNDAgMTMwLjQ1NyA0MCAxMjBWODBDNDAgNjkuNTQzIDQ5LjU0MyA2MCA2MCA2MEg4MFoiIHN0cm9rZT0iIzlDOUM5OCIgc3Ryb2tlLXdpZHRoPSI0IiBmaWxsPSJub25lIi8+Cjx0ZXh0IHg9IjEwMCIgeT0iMTcwIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iQXJpYWwiIGZvbnQtc2l6ZT0iMTIiIGZpbGw9IiM5QzlDOTgiPk5vIEltYWdlPC90ZXh0Pgo8L3N2Zz4K';
-            this.alt = 'Product image not available';
-        });
-    });
-});
