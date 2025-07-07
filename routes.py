@@ -40,6 +40,7 @@ def index():
         sheet_filter = request.args.get('sheet', '')
         type_filter = request.args.get('type', '')
         search_query = request.args.get('search', '')
+        bestsellers_filter = request.args.get('bestsellers', '')
         sort_by = request.args.get('sort', 'name')
         page = request.args.get('page', 1, type=int)
         per_page = request.args.get('per_page', 30, type=int)
@@ -1046,7 +1047,11 @@ def admin_banners():
     banners = Banner.query.order_by(Banner.order_position.asc()).all()
     products = Product.query.order_by(Product.product_name.asc()).all()
     
-    return render_template('admin_banners.html', banners=banners, products=products)
+    # Get categories for dropdown
+    categories = db.session.query(Product.category).distinct().order_by(Product.category).all()
+    categories = [cat[0] for cat in categories if cat[0]]
+    
+    return render_template('admin_banners_enhanced.html', banners=banners, products=products, categories=categories)
 
 @app.route('/admin/banners/add', methods=['POST'])
 @login_required

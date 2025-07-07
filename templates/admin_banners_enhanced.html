@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gelişmiş Banner Yönetimi - Homend B2B</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .banner-preview {
+            width: 80px;
+            height: 50px;
+            object-fit: cover;
+            border-radius: 4px;
+        }
+        .product-selector {
+            max-height: 300px;
+            overflow-y: auto;
+            border: 1px solid #dee2e6;
+            border-radius: 6px;
+            padding: 1rem;
+        }
+        .product-item {
+            padding: 0.5rem;
+            border: 1px solid transparent;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-bottom: 0.5rem;
+        }
+        .product-item:hover {
+            background-color: #f8f9fa;
+            border-color: #dee2e6;
+        }
+        .product-item.selected {
+            background-color: #e3f2fd;
+            border-color: #2196f3;
+        }
+        .link-type-section {
+            display: none;
+            margin-top: 1rem;
+            padding: 1rem;
+            background-color: #f8f9fa;
+            border-radius: 6px;
+        }
+        .link-type-section.active {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+
+<!-- Navigation -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+    <div class="container">
+        <a class="navbar-brand" href="{{ url_for('admin_dashboard') }}">
+            <i class="fas fa-home me-2"></i>Admin Panel
+        </a>
+        <div class="navbar-nav ms-auto">
+            <a class="nav-link" href="{{ url_for('admin_dashboard') }}">Dashboard</a>
+            <a class="nav-link" href="{{ url_for('admin_products') }}">Products</a>
+            <a class="nav-link active" href="{{ url_for('admin_banners') }}">Banners</a>
+            <a class="nav-link" href="{{ url_for('logout') }}">Logout</a>
+        </div>
+    </div>
+</nav>
+
+<div class="container-fluid mt-4">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2><i class="fas fa-images me-2"></i>Gelişmiş Banner Yönetimi</h2>
+                <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addBannerModal">
+                    <i class="fas fa-plus"></i> Yeni Banner Ekle
+                </button>
+            </div>
+
+            <!-- Banners List -->
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Mevcut Bannerlar</h5>
+                </div>
+                <div class="card-body">
+                    {% if banners %}
+                    <div class="table-responsive">
+                        <table class="table table-striped">
+                            <thead>
+                                <tr>
+                                    <th width="80">Görsel</th>
+                                    <th>Banner Başlığı</th>
+                                    <th>Link Türü</th>
+                                    <th>Hedef</th>
+                                    <th>Durum</th>
+                                    <th>Sıralama</th>
+                                    <th width="150">İşlemler</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for banner in banners %}
+                                <tr>
+                                    <td>
+                                        <img src="{{ banner.banner_image_url }}" alt="{{ banner.title }}" 
+                                             class="banner-preview">
+                                    </td>
+                                    <td>{{ banner.title }}</td>
+                                    <td>
+                                        {% if banner.link_type == 'product' %}
+                                            <span class="badge bg-info">Tekli Ürün</span>
+                                        {% elif banner.link_type == 'category' %}
+                                            <span class="badge bg-warning">Kategori</span>
+                                        {% elif banner.link_type == 'bestsellers' %}
+                                            <span class="badge bg-success">Best Sellers</span>
+                                        {% elif banner.link_type == 'custom' %}
+                                            <span class="badge bg-secondary">Özel Link</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if banner.link_type == 'product' and banner.product %}
+                                            {{ banner.product.product_name[:50] }}...
+                                            <br><small class="text-muted">
+                                                £{{ "%.2f"|format(banner.product.suggested_selling_price) }}
+                                                {% if banner.product.markup_percentage %}
+                                                    | +{{ "%.0f"|format(banner.product.markup_percentage) }}%
+                                                {% endif %}
+                                            </small>
+                                        {% elif banner.link_type == 'category' %}
+                                            Kategori: {{ banner.filter_value }}
+                                        {% elif banner.link_type == 'bestsellers' %}
+                                            En Çok Satan Ürünler
+                                        {% elif banner.link_type == 'custom' %}
+                                            {{ banner.custom_url[:50] }}...
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <span class="badge {% if banner.is_active %}bg-success{% else %}bg-danger{% endif %}">
+                                            {% if banner.is_active %}Aktif{% else %}Pasif{% endif %}
+                                        </span>
+                                    </td>
+                                    <td>{{ banner.order_position }}</td>
+                                    <td>
+                                        <button class="btn btn-sm btn-outline-primary me-1" 
+                                                onclick="editBanner({{ banner.id }})" title="Düzenle">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-{% if banner.is_active %}warning{% else %}success{% endif %} me-1"
+                                                onclick="toggleBannerStatus({{ banner.id }})" 
+                                                title="{% if banner.is_active %}Pasif Yap{% else %}Aktif Yap{% endif %}">
+                                            <i class="fas fa-{% if banner.is_active %}pause{% else %}play{% endif %}"></i>
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-danger" 
+                                                onclick="deleteBanner({{ banner.id }})" title="Sil">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="text-center py-4">
+                        <i class="fas fa-images fa-3x text-muted mb-3"></i>
+                        <h5>Henüz banner eklenmemiş</h5>
+                        <p class="text-muted">İlk bannerınızı eklemek için yukarıdaki butona tıklayın.</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Banner Modal -->
+<div class="modal fade" id="addBannerModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Yeni Banner Ekle</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="addBannerForm" method="POST" action="/admin/banners/add">
+                <div class="modal-body">
+                    <!-- Banner Title -->
+                    <div class="mb-3">
+                        <label for="bannerTitle" class="form-label">Banner Başlığı</label>
+                        <input type="text" class="form-control" id="bannerTitle" name="title" required>
+                    </div>
+
+                    <!-- Banner Image URL -->
+                    <div class="mb-3">
+                        <label for="bannerImageUrl" class="form-label">Banner Görsel URL'i</label>
+                        <input type="url" class="form-control" id="bannerImageUrl" name="banner_image_url" required
+                               placeholder="https://cdn.shopify.com/...">
+                        <div class="form-text">Shopify CDN veya başka bir görsel URL'i girin</div>
+                    </div>
+
+                    <!-- Link Type Selection -->
+                    <div class="mb-3">
+                        <label class="form-label">Banner Link Türü</label>
+                        <div class="row">
+                            <div class="col-6 col-md-3">
+                                <input type="radio" class="btn-check" name="link_type" id="linkProduct" value="product" checked>
+                                <label class="btn btn-outline-primary w-100" for="linkProduct">
+                                    <i class="fas fa-box me-1"></i><br>Tekli Ürün
+                                </label>
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <input type="radio" class="btn-check" name="link_type" id="linkCategory" value="category">
+                                <label class="btn btn-outline-warning w-100" for="linkCategory">
+                                    <i class="fas fa-tags me-1"></i><br>Kategori
+                                </label>
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <input type="radio" class="btn-check" name="link_type" id="linkBestsellers" value="bestsellers">
+                                <label class="btn btn-outline-success w-100" for="linkBestsellers">
+                                    <i class="fas fa-star me-1"></i><br>Best Sellers
+                                </label>
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <input type="radio" class="btn-check" name="link_type" id="linkCustom" value="custom">
+                                <label class="btn btn-outline-secondary w-100" for="linkCustom">
+                                    <i class="fas fa-link me-1"></i><br>Özel Link
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Product Selection Section -->
+                    <div id="productSection" class="link-type-section active">
+                        <h6>Ürün Seçimi</h6>
+                        <div class="mb-3">
+                            <input type="text" class="form-control" id="productSearch" 
+                                   placeholder="Ürün adı veya SKU ile arayın...">
+                        </div>
+                        <div class="product-selector" id="productList">
+                            <!-- Products will be loaded here -->
+                        </div>
+                        <input type="hidden" name="product_id" id="selectedProductId">
+                        <div id="selectedProduct" class="mt-2"></div>
+                    </div>
+
+                    <!-- Category Selection Section -->
+                    <div id="categorySection" class="link-type-section">
+                        <h6>Kategori Seçimi</h6>
+                        <select class="form-select" name="filter_value" id="categorySelect">
+                            <option value="">Kategori seçin...</option>
+                            {% for category in categories %}
+                            <option value="{{ category }}">{{ category }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <!-- Best Sellers Section -->
+                    <div id="bestsellersSection" class="link-type-section">
+                        <div class="alert alert-info">
+                            <i class="fas fa-star me-2"></i>
+                            Bu banner Best Seller ürünlerin listelendiği sayfaya yönlendirecek.
+                        </div>
+                    </div>
+
+                    <!-- Custom URL Section -->
+                    <div id="customSection" class="link-type-section">
+                        <h6>Özel Link</h6>
+                        <input type="url" class="form-control" name="custom_url" id="customUrl"
+                               placeholder="https://example.com">
+                    </div>
+
+                    <!-- Order Position -->
+                    <div class="mb-3">
+                        <label for="orderPosition" class="form-label">Sıralama Pozisyonu</label>
+                        <input type="number" class="form-control" id="orderPosition" name="order_position" 
+                               value="{{ banners|length + 1 if banners else 1 }}" min="1">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">İptal</button>
+                    <button type="submit" class="btn btn-primary">Banner Ekle</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+// Link type selection handler
+document.querySelectorAll('input[name="link_type"]').forEach(radio => {
+    radio.addEventListener('change', function() {
+        // Hide all sections
+        document.querySelectorAll('.link-type-section').forEach(section => {
+            section.classList.remove('active');
+        });
+        
+        // Show selected section
+        const sectionId = this.value + 'Section';
+        document.getElementById(sectionId).classList.add('active');
+    });
+});
+
+// Product search and selection
+let products = [];
+let selectedProduct = null;
+
+// Load products on modal open
+document.getElementById('addBannerModal').addEventListener('show.bs.modal', function() {
+    loadProducts();
+});
+
+function loadProducts() {
+    fetch('/admin/products/search')
+        .then(response => response.json())
+        .then(data => {
+            products = data.products;
+            displayProducts(products);
+        })
+        .catch(error => console.error('Error loading products:', error));
+}
+
+function displayProducts(productList) {
+    const productListElement = document.getElementById('productList');
+    productListElement.innerHTML = '';
+    
+    productList.forEach(product => {
+        const productItem = document.createElement('div');
+        productItem.className = 'product-item';
+        productItem.innerHTML = `
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <strong>${product.product_name}</strong><br>
+                    <small class="text-muted">SKU: ${product.sku}</small>
+                </div>
+                <div class="text-end">
+                    <span class="badge bg-success">£${product.suggested_selling_price}</span>
+                    ${product.markup_percentage ? `<br><small class="text-muted">+${Math.round(product.markup_percentage)}%</small>` : ''}
+                </div>
+            </div>
+        `;
+        
+        productItem.addEventListener('click', () => selectProduct(product, productItem));
+        productListElement.appendChild(productItem);
+    });
+}
+
+function selectProduct(product, element) {
+    // Clear previous selection
+    document.querySelectorAll('.product-item').forEach(item => {
+        item.classList.remove('selected');
+    });
+    
+    // Select current product
+    element.classList.add('selected');
+    selectedProduct = product;
+    
+    // Update hidden field
+    document.getElementById('selectedProductId').value = product.id;
+    
+    // Show selected product info
+    document.getElementById('selectedProduct').innerHTML = `
+        <div class="alert alert-success">
+            <strong>Seçilen Ürün:</strong> ${product.product_name}<br>
+            <strong>Fiyat:</strong> £${product.suggested_selling_price}
+            ${product.markup_percentage ? ` | <strong>Markup:</strong> +${Math.round(product.markup_percentage)}%` : ''}
+        </div>
+    `;
+}
+
+// Product search functionality
+document.getElementById('productSearch').addEventListener('input', function() {
+    const searchTerm = this.value.toLowerCase();
+    const filteredProducts = products.filter(product => 
+        product.product_name.toLowerCase().includes(searchTerm) ||
+        product.sku.toLowerCase().includes(searchTerm)
+    );
+    displayProducts(filteredProducts);
+});
+
+// Banner management functions
+function toggleBannerStatus(bannerId) {
+    fetch(`/admin/banners/${bannerId}/toggle`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            location.reload();
+        } else {
+            alert('Hata: ' + data.error);
+        }
+    });
+}
+
+function deleteBanner(bannerId) {
+    if (confirm('Bu banner\'ı silmek istediğinizden emin misiniz?')) {
+        fetch(`/admin/banners/${bannerId}/delete`, {
+            method: 'DELETE'
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            } else {
+                alert('Hata: ' + data.error);
+            }
+        });
+    }
+}
+
+function editBanner(bannerId) {
+    // Edit functionality will be implemented next
+    alert('Düzenleme özelliği yakında eklenecek!');
+}
+</script>
+
+</body>
+</html>

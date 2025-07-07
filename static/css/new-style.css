@@ -48,6 +48,75 @@ body {
     padding: 0 15px;
 }
 
+/* Banner Carousel Styles */
+.banner-carousel-section {
+    margin-bottom: 2rem;
+}
+
+.carousel-item img {
+    height: 300px;
+    object-fit: cover;
+}
+
+.carousel-caption {
+    background: rgba(0, 0, 0, 0.7);
+    border-radius: 8px;
+    padding: 1rem;
+}
+
+.carousel-caption h5 {
+    font-size: 1.25rem;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+}
+
+.carousel-caption h6 {
+    font-size: 1rem;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+}
+
+.banner-price .selling-price {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #10b981;
+}
+
+.mobile-price .selling-price {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #10b981;
+}
+
+.markup-badge {
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.mobile-caption {
+    bottom: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 90%;
+    padding: 0.5rem;
+    font-size: 0.875rem;
+}
+
+.mobile-caption h6 {
+    font-size: 0.875rem;
+    line-height: 1.2;
+    margin-bottom: 0.25rem;
+}
+
+.banner-slide {
+    cursor: pointer;
+    transition: transform 0.3s ease;
+}
+
+.banner-slide:hover {
+    transform: scale(1.02);
+}
+
 /* Banner Carousel Section */
 .banner-carousel-section {
     margin-bottom: 2rem;

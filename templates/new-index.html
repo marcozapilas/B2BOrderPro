@@ -92,8 +92,19 @@
             <div class="carousel-inner">
                 {% for banner in banners %}
                 <div class="carousel-item {% if loop.first %}active{% endif %}">
-                    <div class="banner-slide" onclick="window.open('{{ banner.product.product_link if banner.product.product_link else '#' }}', '_blank')">
+                    <div class="banner-slide" onclick="
+                        {% if banner.link_type == 'product' and banner.product.product_link %}
+                            window.open('{{ banner.product.product_link }}', '_blank')
+                        {% elif banner.link_type == 'category' %}
+                            window.location.href = '/?category={{ banner.filter_value }}'
+                        {% elif banner.link_type == 'bestsellers' %}
+                            window.location.href = '/?type=best_seller'
+                        {% elif banner.link_type == 'custom' and banner.custom_url %}
+                            window.open('{{ banner.custom_url }}', '_blank')
+                        {% endif %}
+                    ">
                         <img src="{{ banner.banner_image_url }}" class="d-block w-100" alt="{{ banner.title }}">
+                        <!-- Desktop Caption -->
                         <div class="carousel-caption d-none d-md-block">
                             <h5>{{ banner.title }}</h5>
                             {% if banner.product %}
@@ -102,6 +113,19 @@
                                 <span class="selling-price">£{{ "%.2f"|format(banner.product.suggested_selling_price) }}</span>
                                 {% if banner.product.markup_percentage %}
                                 <span class="markup-badge badge bg-success ms-2">+{{ "%.0f"|format(banner.product.markup_percentage) }}%</span>
+                                {% endif %}
+                            </div>
+                            {% endif %}
+                        </div>
+                        
+                        <!-- Mobile Caption -->
+                        <div class="carousel-caption d-block d-md-none mobile-caption">
+                            <h6>{{ banner.title }}</h6>
+                            {% if banner.product %}
+                            <div class="mobile-price">
+                                <span class="selling-price">£{{ "%.2f"|format(banner.product.suggested_selling_price) }}</span>
+                                {% if banner.product.markup_percentage %}
+                                <span class="markup-badge badge bg-success ms-1">+{{ "%.0f"|format(banner.product.markup_percentage) }}%</span>
                                 {% endif %}
                             </div>
                             {% endif %}

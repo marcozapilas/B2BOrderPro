@@ -191,20 +191,42 @@ class CatalogUpload(db.Model):
 
 
 class Banner(db.Model):
-    """Banner management for catalog page carousel"""
+    """Enhanced Banner management for catalog page carousel"""
     __tablename__ = 'banners'
     
     id = db.Column(db.Integer, primary_key=True)
     title = db.Column(db.String(255), nullable=False)
-    product_id = db.Column(db.Integer, db.ForeignKey('products.id'), nullable=False)
+    # Link types: 'product', 'category', 'bestsellers', 'custom'
+    link_type = db.Column(db.String(50), default='product', nullable=False)
+    # Single product reference (for product type)
+    product_id = db.Column(db.Integer, db.ForeignKey('products.id'), nullable=True)
+    # Filter value (for category/bestsellers type)
+    filter_value = db.Column(db.String(200), nullable=True)
+    # Custom URL (for custom type)
+    custom_url = db.Column(db.Text, nullable=True)
+    # Banner image
     banner_image_url = db.Column(db.Text, nullable=False)
+    # Status and ordering
     is_active = db.Column(db.Boolean, default=True, nullable=False)
     order_position = db.Column(db.Integer, default=0, nullable=False)
+    # Timestamps
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     
     # Relationship
     product = db.relationship('Product', backref='banners')
+    
+    def get_banner_link(self):
+        """Generate appropriate link based on banner type"""
+        if self.link_type == 'product' and self.product:
+            return self.product.product_link
+        elif self.link_type == 'category' and self.filter_value:
+            return f"/?category={self.filter_value}"
+        elif self.link_type == 'bestsellers':
+            return "/?bestsellers=true"
+        elif self.link_type == 'custom' and self.custom_url:
+            return self.custom_url
+        return "#"
     
     def __repr__(self):
         return f'<Banner {self.title}>'

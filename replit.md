@@ -381,18 +381,20 @@ This is a Flask-based B2B product catalog and ordering application for Homend. T
 - ✓ Resolved order subtotal calculation issues with proper order items
 - ✓ Enhanced null value handling in customer authentication data
 
-### Banner Carousel System (July 7, 2025)
-- ✓ Created Banner database model with product relationships
-- ✓ Added banner carousel to catalog page with responsive design
-- ✓ Professional admin banner management interface
-- ✓ Banner creation, editing, deletion, and status toggle functionality
-- ✓ Image preview in admin panel for banner creation
-- ✓ Automatic order positioning and reordering capabilities
-- ✓ Mobile-responsive carousel with touch controls
-- ✓ Product information display in banner captions
-- ✓ Clickable banners linking to product pages
-- ✓ Bootstrap carousel with custom styling and animations
-- ✓ Added 3 sample banners featuring high-margin products
+### Enhanced Banner Carousel System (July 7, 2025)
+- ✓ Created advanced Banner database model with multiple link types
+- ✓ Enhanced mobile banner display with visible captions on all devices
+- ✓ Professional admin banner management interface with advanced features
+- ✓ Multiple banner link types: Single Product, Category Filter, Best Sellers, Custom URL
+- ✓ Smart product search and selection in banner management
+- ✓ Category-based banner filtering for product groups
+- ✓ Best Sellers banner linking to filtered catalog pages
+- ✓ Mobile-responsive carousel with desktop and mobile captions
+- ✓ Enhanced click routing: external product links vs internal catalog filters
+- ✓ Database model extensions: link_type, filter_value, custom_url fields
+- ✓ Advanced banner creation with product picker and category selector
+- ✓ Complete banner management CRUD operations
+- ✓ Real-time product search API for banner creation
 
 ### Database Schema
 - **Products**: SKU, name, pricing, category, stock with sheet classification
