@@ -1824,8 +1824,9 @@ def admin_create_customer():
         if len(password) < 6:
             return jsonify({'success': False, 'error': 'Şifre en az 6 karakter olmalı'})
         
-        # Check if username already exists
-        existing_customer = Customer.query.filter_by(username=username).first()
+        # Check if temp email already exists
+        temp_email = username + '@temp.local'
+        existing_customer = Customer.query.filter_by(email=temp_email).first()
         if existing_customer:
             return jsonify({'success': False, 'error': 'Bu kullanıcı adı zaten kullanılıyor'})
         
@@ -1833,12 +1834,10 @@ def admin_create_customer():
         from werkzeug.security import generate_password_hash
         customer = Customer(
             company_name=company_name,
-            username=username,
+            email=username + '@temp.local',  # Temporary email, customer will update
             password_hash=generate_password_hash(password),
-            email='',  # Will be filled by customer later
             contact_person='',  # Will be filled by customer later
             phone='',  # Will be filled by customer later
-            address='',  # Will be filled by customer later
             is_admin=False,
             is_active=True,
             profile_completed=False  # Mark as incomplete so customer fills remaining fields

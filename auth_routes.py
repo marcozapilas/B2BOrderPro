@@ -87,7 +87,7 @@ def register_auth_routes(app):
             if password != confirm_password:
                 errors.append('Passwords do not match')
             
-            # Check if email already exists
+            # Check if email already exists  
             if email and Customer.query.filter_by(email=email).first():
                 errors.append('Email already registered')
             
@@ -103,7 +103,8 @@ def register_auth_routes(app):
                     contact_person=contact_person,
                     email=email,
                     phone=phone,
-                    is_admin=False
+                    is_admin=False,
+                    profile_completed=True  # Registration means profile is complete
                 )
                 customer.set_password(password)
                 

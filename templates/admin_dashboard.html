@@ -409,9 +409,9 @@
                         </div>
                         
                         <div class="mb-3">
-                            <label for="username" class="form-label">Kullanıcı Adı *</label>
+                            <label for="username" class="form-label">Kullanıcı Adı (Email Öneki) *</label>
                             <input type="text" class="form-control" id="username" required>
-                            <div class="form-text">Müşterinin giriş için kullanacağı kullanıcı adı</div>
+                            <div class="form-text">Geçici email: [kullanıcıadı]@temp.local - müşteri gerçek email'ini sonra girecek</div>
                         </div>
                         
                         <div class="mb-3">
@@ -422,7 +422,7 @@
                         
                         <div class="alert alert-info">
                             <i class="fas fa-info-circle me-2"></i>
-                            <strong>Not:</strong> Müşteri ilk giriş yaptığında email, telefon, adres gibi kalan bilgileri doldurmak zorunda kalacak.
+                            <strong>Not:</strong> Geçici email otomatik oluşturulur. Müşteri ilk giriş yaptığında gerçek email, telefon, adres bilgilerini dolduracak.
                         </div>
                     </form>
                 </div>
@@ -451,7 +451,7 @@
                         <h6>Müşteriyle Paylaşılacak Giriş Bilgileri:</h6>
                         <div class="mt-3 p-3 bg-light rounded">
                             <strong>Şirket:</strong> <span id="createdCompanyName"></span><br>
-                            <strong>Kullanıcı Adı:</strong> <span id="createdUsername"></span><br>
+                            <strong>Geçici Email:</strong> <span id="createdUsername"></span>@temp.local<br>
                             <strong>Geçici Şifre:</strong> <span id="createdPassword"></span>
                         </div>
                     </div>
@@ -468,6 +468,7 @@
     </div>
 
     <script>
+    // Customer creation functionality
     function createCustomer() {
         const companyName = document.getElementById('companyName').value.trim();
         const username = document.getElementById('username').value.trim();
@@ -587,15 +588,7 @@
         }
     });
 
-    // Removed image/description scraping functionality
-    // Clean admin dashboard
-        fetch('/admin/scrape-images-status')
-            .then(response => response.json())
-            .then(data => {
-                if (data.error) {
-                    console.error('Error loading image status:', data.error);
-                    return;
-                }
+    // Clean admin dashboard - removed image scraping functionality
                 
                 // Update dashboard statistics
                 document.getElementById('imagesWithCount').textContent = data.with_images;
