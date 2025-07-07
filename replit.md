@@ -402,6 +402,22 @@ This is a Flask-based B2B product catalog and ordering application for Homend. T
 - ✓ Edit buttons functional with modal-based banner updating
 - ✓ JavaScript fixes for banner management interface
 
+### Customer-Catalog Assignment System (July 7, 2025)
+- ✓ Complete multi-catalog support with CustomerCatalogAssignment model
+- ✓ Database schema: catalog_id in products, customer_catalog_assignments table
+- ✓ Enhanced CatalogUpload model with catalog_name, uploaded_by, notes fields
+- ✓ Customer-specific catalog filtering in main index route
+- ✓ Admin catalog management interface with visual catalog cards
+- ✓ Catalog upload with naming system and proper product linking
+- ✓ Customer assignment/removal with AJAX functionality
+- ✓ Each customer sees only their assigned product catalogs
+- ✓ Multiple catalog support - different customers see different products
+- ✓ Admin catalog deletion with cascade product and assignment removal
+- ✓ Catalog statistics and assignment tracking in admin interface
+- ✓ Test customer created and assigned to default catalog (924 products)
+- ✓ Menu integration in admin dashboard for easy access
+- ✓ Unique SKU per catalog system to prevent conflicts
+
 ### Database Schema
 - **Products**: SKU, name, pricing, category, stock with sheet classification
 - **Customers**: Company details, contact information with order history

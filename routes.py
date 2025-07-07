@@ -49,8 +49,25 @@ def index():
         if per_page not in [20, 30, 40, 50]:
             per_page = 30
         
-        # Build database query
-        query = Product.query
+        # Build database query - filter by customer's assigned catalogs
+        if current_user.is_authenticated and not current_user.is_admin:
+            # Get customer's assigned catalog IDs
+            assigned_catalog_ids = [
+                assignment.catalog_id 
+                for assignment in CustomerCatalogAssignment.query.filter_by(
+                    customer_id=current_user.id, 
+                    is_active=True
+                ).all()
+            ]
+            
+            if assigned_catalog_ids:
+                query = Product.query.filter(Product.catalog_id.in_(assigned_catalog_ids))
+            else:
+                # Customer has no assigned catalogs, show empty result
+                query = Product.query.filter(Product.id == -1)  # No products
+        else:
+            # Admin or non-authenticated user sees all products
+            query = Product.query
         
         # Apply filters
         if category_filter:
