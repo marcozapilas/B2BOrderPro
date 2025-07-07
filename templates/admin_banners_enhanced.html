@@ -329,7 +329,13 @@ document.getElementById('addBannerModal').addEventListener('show.bs.modal', func
 
 function loadProducts() {
     console.log('Loading products...');
-    fetch('/admin/products/search')
+    fetch('/admin/products/search', {
+        method: 'GET',
+        credentials: 'same-origin',
+        headers: {
+            'Content-Type': 'application/json',
+        }
+    })
         .then(response => {
             console.log('Products fetch response status:', response.status);
             if (!response.ok) {

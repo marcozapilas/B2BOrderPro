@@ -1375,9 +1375,18 @@ def upload_banner_excel():
 @app.route('/admin/products/search')
 def admin_products_search():
     """API endpoint for product search in banner management"""
-    # Check admin session
-    if not session.get('admin_logged_in'):
-        return jsonify({'success': False, 'error': 'Admin access required'})
+    # Debug session info
+    print(f"Session contents: {dict(session)}")
+    print(f"Admin logged in: {session.get('admin_logged_in')}")
+    
+    # MORE FLEXIBLE CHECK - Accept both session types
+    is_admin = (session.get('admin_logged_in') == True or 
+                (hasattr(current_user, 'is_authenticated') and 
+                 current_user.is_authenticated and 
+                 getattr(current_user, 'is_admin', False)))
+    
+    if not is_admin:
+        return jsonify({'success': False, 'error': 'Admin access required', 'session_debug': dict(session)})
         
     try:
         search = request.args.get('search', '')
