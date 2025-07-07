@@ -1213,6 +1213,151 @@ def admin_banners_edit(banner_id):
             flash(f'Banner güncellenirken hata oluştu: {str(e)}', 'error')
             return redirect(url_for('admin_banners'))
 
+# Banner Excel Upload System
+@app.route('/admin/banners/excel')
+@login_required
+def admin_banners_excel():
+    """Banner Excel upload page"""
+    if not current_user.is_admin:
+        flash('Bu sayfaya erişim yetkiniz yok', 'error')
+        return redirect(url_for('index'))
+    return render_template('admin_banners_excel.html')
+
+@app.route('/admin/banners/template/download')
+@login_required
+def download_banner_template():
+    """Download banner Excel template"""
+    if not current_user.is_admin:
+        return jsonify({'error': 'Admin access required'}), 403
+    
+    try:
+        # Create banner template
+        data = {
+            'Banner Adı': ['Homend Ürünleri', 'MUG Kategorisi', 'Best Sellers', 'Öne Çıkan Ürün'],
+            'Banner Türü': ['multiple', 'category', 'bestsellers', 'product'],
+            'Hedef Değer': ['1,2,3,4,5', 'MUG', '', '123'],
+            'Görsel URL': [
+                'https://cdn.shopify.com/s/files/1/0773/0718/3381/files/banner1.jpg',
+                'https://cdn.shopify.com/s/files/1/0773/0718/3381/files/banner2.jpg',
+                'https://cdn.shopify.com/s/files/1/0773/0718/3381/files/banner3.jpg',
+                'https://cdn.shopify.com/s/files/1/0773/0718/3381/files/banner4.jpg'
+            ],
+            'Sıralama': [1, 2, 3, 4]
+        }
+        
+        df = pd.DataFrame(data)
+        
+        # Create Excel file in memory
+        from io import BytesIO
+        output = BytesIO()
+        with pd.ExcelWriter(output, engine='openpyxl') as writer:
+            df.to_excel(writer, sheet_name='Banners', index=False)
+        
+        output.seek(0)
+        
+        return send_file(
+            output,
+            mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            as_attachment=True,
+            download_name='banner_template.xlsx'
+        )
+        
+    except Exception as e:
+        logging.error(f"Error creating banner template: {e}")
+        flash('Template oluşturulurken hata oluştu', 'error')
+        return redirect(url_for('admin_banners_excel'))
+
+@app.route('/admin/banners/upload', methods=['POST'])
+@login_required
+def upload_banner_excel():
+    """Upload banners from Excel file"""
+    if not current_user.is_admin:
+        flash('Bu işlem için admin yetkisi gerekli', 'error')
+        return redirect(url_for('index'))
+    
+    try:
+        if 'file' not in request.files:
+            flash('Dosya seçilmedi', 'error')
+            return redirect(url_for('admin_banners_excel'))
+        
+        file = request.files['file']
+        if file.filename == '':
+            flash('Dosya seçilmedi', 'error')
+            return redirect(url_for('admin_banners_excel'))
+        
+        if not file or not allowed_file(file.filename):
+            flash('Geçersiz dosya formatı. Excel dosyası yükleyin.', 'error')
+            return redirect(url_for('admin_banners_excel'))
+        
+        # Read Excel file
+        df = pd.read_excel(file)
+        
+        # Validate columns
+        required_columns = ['Banner Adı', 'Banner Türü', 'Hedef Değer', 'Görsel URL', 'Sıralama']
+        if not all(col in df.columns for col in required_columns):
+            flash(f'Excel dosyasında gerekli kolonlar eksik: {required_columns}', 'error')
+            return redirect(url_for('admin_banners_excel'))
+        
+        banners_added = 0
+        
+        # Process each row
+        for index, row in df.iterrows():
+            try:
+                title = str(row['Banner Adı']).strip()
+                link_type = str(row['Banner Türü']).strip().lower()
+                target_value = str(row['Hedef Değer']).strip() if pd.notna(row['Hedef Değer']) else ''
+                image_url = str(row['Görsel URL']).strip()
+                order_position = int(row['Sıralama']) if pd.notna(row['Sıralama']) else 1
+                
+                if not all([title, link_type, image_url]):
+                    continue
+                
+                # Validate link type
+                if link_type not in ['product', 'category', 'bestsellers', 'multiple']:
+                    continue
+                
+                # Set appropriate fields based on link type
+                product_id = None
+                filter_value = None
+                selected_products = None
+                
+                if link_type == 'product' and target_value:
+                    product_id = int(target_value)
+                elif link_type == 'category' and target_value:
+                    filter_value = target_value
+                elif link_type == 'multiple' and target_value:
+                    selected_products = target_value
+                
+                # Create banner
+                banner = Banner(
+                    title=title,
+                    link_type=link_type,
+                    product_id=product_id,
+                    filter_value=filter_value,
+                    selected_products=selected_products,
+                    banner_image_url=image_url,
+                    order_position=order_position,
+                    is_active=True
+                )
+                
+                db.session.add(banner)
+                banners_added += 1
+                
+            except Exception as e:
+                logging.error(f"Error processing banner row {index}: {e}")
+                continue
+        
+        db.session.commit()
+        
+        flash(f'{banners_added} banner başarıyla eklendi', 'success')
+        return redirect(url_for('admin_banners'))
+        
+    except Exception as e:
+        db.session.rollback()
+        logging.error(f"Error uploading banner Excel: {e}")
+        flash(f'Excel yükleme hatası: {str(e)}', 'error')
+        return redirect(url_for('admin_banners_excel'))
+
 # Add products search API for banner management
 @app.route('/admin/products/search')
 @login_required
@@ -1232,8 +1377,9 @@ def admin_products_search():
                     Product.sku.ilike(f'%{search}%')
                 )
             )
-        else:
-            query = query.limit(50)  # Limit when no search to prevent overload
+        
+        # Always limit results to prevent overload
+        query = query.limit(100 if search else 50)
         
         products = query.all()
         products_data = []

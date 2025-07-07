@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Banner Excel Upload - Homend B2B</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+    <div class="container">
+        <a class="navbar-brand" href="{{ url_for('admin_dashboard') }}">
+            <i class="fas fa-tachometer-alt me-2"></i>Admin Panel
+        </a>
+        <div class="navbar-nav ms-auto">
+            <a class="nav-link" href="{{ url_for('admin_dashboard') }}">Dashboard</a>
+            <a class="nav-link" href="{{ url_for('admin_orders') }}">Orders</a>
+            <a class="nav-link" href="{{ url_for('admin_products') }}">Products</a>
+            <a class="nav-link active" href="{{ url_for('admin_banners') }}">Banners</a>
+            <a class="nav-link" href="{{ url_for('logout') }}">Logout</a>
+        </div>
+    </div>
+</nav>
+
+
+<div class="container-fluid py-4">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2><i class="fas fa-upload me-2"></i>Banner Excel Upload</h2>
+                <div>
+                    <a href="{{ url_for('download_banner_template') }}" class="btn btn-success">
+                        <i class="fas fa-download me-1"></i>Template İndir
+                    </a>
+                    <a href="{{ url_for('admin_banners') }}" class="btn btn-secondary ms-2">
+                        <i class="fas fa-arrow-left me-1"></i>Geri Dön
+                    </a>
+                </div>
+            </div>
+
+            <!-- Upload Form -->
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Excel Dosyası Yükle</h5>
+                </div>
+                <div class="card-body">
+                    <form action="{{ url_for('upload_banner_excel') }}" method="post" enctype="multipart/form-data">
+                        <div class="mb-3">
+                            <label for="file" class="form-label">Banner Excel Dosyası</label>
+                            <input type="file" class="form-control" id="file" name="file" accept=".xlsx,.xls" required>
+                            <div class="form-text">
+                                Excel dosyası şu kolonları içermelidir: Banner Adı, Banner Türü, Hedef Değer, Görsel URL, Sıralama
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-upload me-1"></i>Yükle
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Template Format -->
+            <div class="card mt-4">
+                <div class="card-header">
+                    <h5 class="mb-0">Template Formatı</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-bordered">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Banner Adı</th>
+                                    <th>Banner Türü</th>
+                                    <th>Hedef Değer</th>
+                                    <th>Görsel URL</th>
+                                    <th>Sıralama</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>Homend Ürünleri</td>
+                                    <td>multiple</td>
+                                    <td>1,2,3,4,5</td>
+                                    <td>https://cdn.shopify.com/banner1.jpg</td>
+                                    <td>1</td>
+                                </tr>
+                                <tr>
+                                    <td>MUG Kategorisi</td>
+                                    <td>category</td>
+                                    <td>MUG</td>
+                                    <td>https://cdn.shopify.com/banner2.jpg</td>
+                                    <td>2</td>
+                                </tr>
+                                <tr>
+                                    <td>Best Sellers</td>
+                                    <td>bestsellers</td>
+                                    <td></td>
+                                    <td>https://cdn.shopify.com/banner3.jpg</td>
+                                    <td>3</td>
+                                </tr>
+                                <tr>
+                                    <td>Öne Çıkan Ürün</td>
+                                    <td>product</td>
+                                    <td>123</td>
+                                    <td>https://cdn.shopify.com/banner4.jpg</td>
+                                    <td>4</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <div class="alert alert-info mt-3">
+                        <h6>Banner Türleri:</h6>
+                        <ul class="mb-0">
+                            <li><strong>product:</strong> Tekli ürün - Hedef Değer: Ürün ID</li>
+                            <li><strong>category:</strong> Kategori - Hedef Değer: Kategori adı (MUG, PASTA TAKIMI vb.)</li>
+                            <li><strong>bestsellers:</strong> En çok satan ürünler - Hedef Değer: boş bırakın</li>
+                            <li><strong>multiple:</strong> Çoklu ürün - Hedef Değer: Ürün ID'leri virgülle ayrılmış (1,2,3,4)</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

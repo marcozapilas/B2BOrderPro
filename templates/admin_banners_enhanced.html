@@ -69,9 +69,14 @@
         <div class="col-12">
             <div class="d-flex justify-content-between align-items-center mb-4">
                 <h2><i class="fas fa-images me-2"></i>Gelişmiş Banner Yönetimi</h2>
-                <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addBannerModal">
-                    <i class="fas fa-plus"></i> Yeni Banner Ekle
-                </button>
+                <div>
+                    <a href="{{ url_for('admin_banners_excel') }}" class="btn btn-success me-2">
+                        <i class="fas fa-file-excel me-1"></i>Excel Upload
+                    </a>
+                    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addBannerModal">
+                        <i class="fas fa-plus"></i> Yeni Banner Ekle
+                    </button>
+                </div>
             </div>
 
             <!-- Banners List -->
@@ -579,6 +584,16 @@ function editBanner(bannerId) {
             alert('Banner düzenleme sırasında hata oluştu');
         });
 }
+
+// Reset modal when closed
+document.getElementById('addBannerModal').addEventListener('hidden.bs.modal', function() {
+    document.querySelector('#addBannerModal .modal-title').textContent = 'Yeni Banner Ekle';
+    document.getElementById('addBannerForm').action = '/admin/banners/add';
+    document.getElementById('addBannerForm').reset();
+    selectedProduct = null;
+    selectedMultipleProducts = [];
+    updateSelectedMultipleProductsDisplay();
+});
 </script>
 
 </body>
