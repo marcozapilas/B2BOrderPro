@@ -288,10 +288,10 @@
         try {
             {% if current_user.is_authenticated %}
             window.currentUser = {
-                id: {% if current_user.is_admin %}"admin"{% else %}{{ current_user.id or 0 }}{% endif %},
-                name: "{% if current_user.is_admin %}Admin User{% else %}{{ current_user.contact_person or 'Customer' }}{% endif %}",
-                company: "{% if current_user.is_admin %}Homend Admin{% else %}{{ current_user.company_name or 'B2B Customer' }}{% endif %}",
-                email: "{% if current_user.is_admin %}admin@homend.uk{% else %}{{ current_user.email or 'customer@example.com' }}{% endif %}"
+                id: "{{ current_user.id if current_user.id else 'guest' }}",
+                name: "{{ current_user.contact_person if current_user.contact_person else 'User' }}",
+                company: "{{ current_user.company_name if current_user.company_name else 'Company' }}",
+                email: "{{ current_user.email if current_user.email else 'user@example.com' }}"
             };
             {% endif %}
             
