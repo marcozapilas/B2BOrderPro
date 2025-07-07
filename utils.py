@@ -58,6 +58,7 @@ def process_excel_file(file_path):
             'SKU': 'SKU',
             'Product Name': 'Product Name',
             'Product Link/URL': 'Product Link',
+            'Image Link': 'Image Link',
             'Suggested Selling Price': 'Suggested Selling Price',
             'Markup Percentage': 'Markup Percentage',
             'Category/Product Group': 'Category',
@@ -79,6 +80,7 @@ def process_excel_file(file_path):
         combined_df['Product Name'] = combined_df['Product Name'].fillna('Unknown Product')
         combined_df['SKU'] = combined_df['SKU'].fillna('NO-SKU')
         combined_df['Category'] = combined_df['Category'].fillna('Uncategorized')
+        combined_df['Image Link'] = combined_df['Image Link'].fillna('')
         combined_df['Suggested Selling Price'] = pd.to_numeric(combined_df['Suggested Selling Price'], errors='coerce').fillna(0)
         combined_df['Markup Percentage'] = pd.to_numeric(combined_df['Markup Percentage'], errors='coerce').fillna(0)
         combined_df['Stock'] = pd.to_numeric(combined_df['Stock'], errors='coerce').fillna(0)
@@ -232,6 +234,7 @@ def save_products_to_database(df, filename):
                 sku=str(row.get('SKU', 'NO-SKU')),
                 product_name=str(row.get('Product Name', 'Unknown Product')),
                 product_link=str(row.get('Product Link', '')),
+                image_url=str(row.get('Image Link', '')),
                 suggested_selling_price=float(row.get('Suggested Selling Price', 0)),
                 markup_percentage=float(row.get('Markup Percentage', 0)),
                 category=str(row.get('Category', 'Uncategorized')),
@@ -263,7 +266,7 @@ def process_simple_excel_file(file_path):
         df = pd.read_excel(file_path)
         
         # Validate required columns (markup is auto-calculated)
-        required_columns = ['SKU ADI', 'SKU NO', 'Category', 'Link', 'Selling Price', 'Purchase Price']
+        required_columns = ['SKU ADI', 'SKU NO', 'Category', 'Link', 'Image Link', 'Selling Price', 'Purchase Price']
         missing_columns = [col for col in required_columns if col not in df.columns]
         
         if missing_columns:
@@ -284,6 +287,7 @@ def process_simple_excel_file(file_path):
                     sku=str(row['SKU NO']),
                     product_name=str(row['SKU ADI']),
                     product_link=str(row['Link']) if pd.notna(row['Link']) else None,
+                    image_url=str(row['Image Link']) if pd.notna(row['Image Link']) else None,
                     suggested_selling_price=float(row['Selling Price']),
                     purchase_price=float(row['Purchase Price']),
                     markup_percentage=float(row['Markup']),

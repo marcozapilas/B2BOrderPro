@@ -351,6 +351,26 @@ This is a Flask-based B2B product catalog and ordering application for Homend. T
 - ✓ Maintained deployment documentation value while preventing security scanner alerts
 - ✓ All secrets now properly managed through environment variables and Replit secrets
 
+### Direct Image Link Integration (July 7, 2025)
+- ✓ Added Image Link column to Excel template system
+- ✓ Updated utils.py to process direct image URLs from template
+- ✓ Modified database operations to store image_url from Excel input
+- ✓ Enhanced template validation to include Image Link as required column
+- ✓ Updated admin download template with example Shopify CDN URLs
+- ✓ Eliminated need for image scraping when direct URLs provided
+- ✓ Maintained product link functionality for Karaca UK website navigation
+- ✓ Template now includes: SKU ADI, SKU NO, Category, Link, Image Link, Selling Price, Purchase Price
+
+### New Order Email Notification System (July 7, 2025)
+- ✓ Implemented automatic email notifications for new orders
+- ✓ Professional HTML template with complete order details
+- ✓ Email sent to fatih.kilickiran@homend.uk and hakan.kocer@homend.uk
+- ✓ Includes customer information, product list, total amount
+- ✓ Direct admin panel link for order review
+- ✓ BREVO API integration with proper error handling
+- ✓ Fixed return_credit_balance database field for checkout compatibility
+- ✓ Email system successfully tested and operational
+
 ### Database Schema
 - **Products**: SKU, name, pricing, category, stock with sheet classification
 - **Customers**: Company details, contact information with order history

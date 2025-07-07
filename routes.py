@@ -401,6 +401,7 @@ def admin_download_template():
             'SKU NO': ['SKU001', 'SKU002'],
             'Category': ['Kitchen', 'Dining'],
             'Link': ['https://example.com/product1', 'https://example.com/product2'],
+            'Image Link': ['https://cdn.shopify.com/s/files/1/0773/0718/3381/files/9770623893534.webp?v=1728573212', 'https://cdn.shopify.com/s/files/1/0773/0718/3381/files/9770623893534.webp?v=1728573212'],
             'Selling Price': [29.99, 39.99],
             'Purchase Price': [19.99, 29.99]
         }
