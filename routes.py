@@ -125,14 +125,19 @@ def index():
         
     except Exception as e:
         logging.error(f"Error loading products: {e}")
+        import traceback
+        logging.error(f"Traceback: {traceback.format_exc()}")
         # Fallback to simple product display
         products = Product.query.limit(30).all()
         cart_count = sum(session.get('cart', {}).values())
+        # Get active banners for carousel even in fallback
+        banners = Banner.query.filter_by(is_active=True).order_by(Banner.order_position.asc()).all()
         return render_template('new-index.html', 
                              products=products, 
                              pagination=None,
                              categories=[], 
                              sheets=[],
+                             banners=banners,
                              current_category='',
                              current_sheet='',
                              current_search='',
