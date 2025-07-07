@@ -381,6 +381,9 @@ def admin_dashboard():
         # Upload history
         uploads = CatalogUpload.query.order_by(CatalogUpload.upload_date.desc()).all()
         
+        # Get customers for management
+        customers = Customer.query.filter_by(is_admin=False).order_by(Customer.created_at.desc()).all()
+        
         return render_template('admin_dashboard.html',
                              total_products=total_products,
                              total_orders=total_orders,
@@ -388,7 +391,8 @@ def admin_dashboard():
                              categories_count=unique_categories,
                              uploads_count=len(uploads),
                              recent_orders=recent_orders,
-                             uploads=uploads)
+                             uploads=uploads,
+                             customers=customers)
     except Exception as e:
         logging.error(f"Error in admin dashboard: {e}")
         flash('Error loading dashboard', 'error')
@@ -1801,47 +1805,64 @@ def toggle_catalog_public_status(catalog_id):
         logging.error(f"Error toggling catalog public status: {e}")
         return jsonify({'success': False, 'error': str(e)})
 
-@app.route('/admin/products/<int:product_id>/toggle-bestseller', methods=['POST'])
-@login_required
-def toggle_product_bestseller(product_id):
-    """Toggle Best Seller status for a product"""
+@app.route('/admin/customers/create', methods=['POST'])
+def admin_create_customer():
+    """Admin creates a new customer account"""
+    if not session.get('admin_logged_in'):
+        return jsonify({'success': False, 'error': 'Admin access required'})
+    
     try:
         data = request.get_json()
-        is_best_seller = data.get('is_best_seller', False)
+        company_name = data.get('company_name', '').strip()
+        username = data.get('username', '').strip()
+        password = data.get('password', '').strip()
         
-        product = Product.query.get(product_id)
-        if not product:
-            return jsonify({'success': False, 'message': 'Product not found'})
+        # Validation
+        if not all([company_name, username, password]):
+            return jsonify({'success': False, 'error': 'Şirket adı, kullanıcı adı ve şifre gerekli'})
         
-        # Update the best seller status
-        product.is_best_seller = is_best_seller
-        product.updated_at = datetime.utcnow()
+        if len(password) < 6:
+            return jsonify({'success': False, 'error': 'Şifre en az 6 karakter olmalı'})
         
+        # Check if username already exists
+        existing_customer = Customer.query.filter_by(username=username).first()
+        if existing_customer:
+            return jsonify({'success': False, 'error': 'Bu kullanıcı adı zaten kullanılıyor'})
+        
+        # Create customer with minimal required fields
+        from werkzeug.security import generate_password_hash
+        customer = Customer(
+            company_name=company_name,
+            username=username,
+            password_hash=generate_password_hash(password),
+            email='',  # Will be filled by customer later
+            contact_person='',  # Will be filled by customer later
+            phone='',  # Will be filled by customer later
+            address='',  # Will be filled by customer later
+            is_admin=False,
+            is_active=True,
+            profile_completed=False  # Mark as incomplete so customer fills remaining fields
+        )
+        
+        db.session.add(customer)
         db.session.commit()
-        
-        status_text = "marked as Best Seller" if is_best_seller else "removed from Best Sellers"
-        flash(f'Product "{product.product_name}" {status_text}', 'success')
         
         return jsonify({
             'success': True, 
-            'message': f'Product {status_text}',
-            'is_best_seller': is_best_seller
+            'message': f'Müşteri hesabı oluşturuldu: {company_name}',
+            'customer_id': customer.id,
+            'login_credentials': {
+                'username': username,
+                'password': password,
+                'company_name': company_name
+            }
         })
         
     except Exception as e:
         db.session.rollback()
-        logging.error(f"Error toggling best seller status: {e}")
-        return jsonify({'success': False, 'message': str(e)})
+        logging.error(f"Error creating customer: {e}")
+        return jsonify({'success': False, 'error': str(e)})
 
-@app.route('/chat', methods=['POST'])
-def chat():
-    """Enhanced chatbot handler with conversation history and personalization"""
-    try:
-        data = request.get_json()
-        if not data:
-            return jsonify({'success': False, 'response': 'Invalid request format'})
-        
-        # Extract enhanced parameters
         message = data.get('message', '').strip()
         sku = data.get('sku', None)
         language = data.get('language', 'tr')
@@ -2590,4 +2611,59 @@ def test_email_url():
     except Exception as e:
         return jsonify({'error': f'Test error: {str(e)}'}), 500
 
+
+
+
+@app.route("/complete-profile", methods=["GET", "POST"])
+@login_required
+def complete_profile():
+    """Customer completes their profile after admin creation"""
+    if current_user.profile_completed:
+        flash("Profile already completed", "info")
+        return redirect(url_for("customer_dashboard"))
+    
+    if request.method == "POST":
+        email = request.form.get("email", "").strip()
+        contact_person = request.form.get("contact_person", "").strip()
+        phone = request.form.get("phone", "").strip()
+        address = request.form.get("address", "").strip()
+        
+        # Validation
+        if not all([email, contact_person, phone, address]):
+            flash("Lütfen tüm alanları doldurun", "error")
+            return render_template("auth/complete_profile.html")
+        
+        # Simple email validation
+        if "@" not in email or "." not in email:
+            flash("Geçerli bir email adresi girin", "error")
+            return render_template("auth/complete_profile.html")
+        
+        # Check if email already exists
+        existing_customer = Customer.query.filter(
+            Customer.email == email, 
+            Customer.id != current_user.id
+        ).first()
+        if existing_customer:
+            flash("Bu email adresi başka bir hesap tarafından kullanılıyor", "error")
+            return render_template("auth/complete_profile.html")
+        
+        try:
+            # Update customer profile
+            current_user.email = email
+            current_user.contact_person = contact_person
+            current_user.phone = phone
+            current_user.address = address
+            current_user.profile_completed = True
+            current_user.updated_at = datetime.utcnow()
+            
+            db.session.commit()
+            flash("Profil başarıyla tamamlandı! Hoş geldiniz.", "success")
+            return redirect(url_for("customer_dashboard"))
+            
+        except Exception as e:
+            db.session.rollback()
+            logging.error(f"Error completing profile: {e}")
+            flash("Profil güncellenirken hata oluştu", "error")
+    
+    return render_template("auth/complete_profile.html")
 

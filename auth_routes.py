@@ -37,6 +37,12 @@ def register_auth_routes(app):
             if customer and customer.check_password(password):
                 login_user(customer)
                 next_page = request.args.get('next')
+                
+                # Check if profile is completed for non-admin users
+                if not customer.is_admin and not customer.profile_completed:
+                    flash(f'Welcome {customer.company_name}! Please complete your profile.', 'info')
+                    return redirect(url_for('complete_profile'))
+                
                 if not next_page or urlparse(next_page).netloc != '':
                     if customer.is_admin:
                         next_page = url_for('admin_dashboard')
