@@ -225,7 +225,12 @@ def load_sample_data():
 def save_products_to_database(df, filename):
     """Save products from DataFrame to database"""
     try:
-        # Clear existing products
+        # Clear existing products safely (preserve order history)
+        # First delete order items that reference products
+        from models import OrderItem
+        OrderItem.query.delete()
+        
+        # Then delete products
         Product.query.delete()
         
         products_count = 0
@@ -275,7 +280,12 @@ def process_simple_excel_file(file_path):
         # Calculate markup percentage automatically
         df['Markup'] = ((df['Selling Price'] / df['Purchase Price']) - 1) * 100
         
-        # Clear existing products
+        # Clear existing products safely (preserve order history)
+        # First delete order items that reference products
+        from models import OrderItem
+        OrderItem.query.delete()
+        
+        # Then delete products
         Product.query.delete()
         
         products_added = 0

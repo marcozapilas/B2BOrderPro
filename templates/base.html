@@ -285,20 +285,24 @@
 
     // Initialize chatbot
     document.addEventListener('DOMContentLoaded', function() {
-        {% if current_user.is_authenticated %}
-        window.currentUser = {
-            id: {% if current_user.is_admin %}'admin'{% else %}{{ current_user.id or 0 }}{% endif %},
-            name: {% if current_user.is_admin %}"Admin User"{% else %}"{{ (current_user.contact_person or 'Customer')|e }}"{% endif %},
-            company: {% if current_user.is_admin %}"Homend Admin"{% else %}"{{ (current_user.company_name or 'B2B Customer')|e }}"{% endif %},
-            email: {% if current_user.is_admin %}"admin@homend.uk"{% else %}"{{ (current_user.email or 'customer@example.com')|e }}"{% endif %}
-        };
-        {% endif %}
-        
-        if (window.chatbot) {
-            chatbot.loadResponseFormat();
+        try {
+            {% if current_user.is_authenticated %}
+            window.currentUser = {
+                id: "{% if current_user.is_admin %}admin{% else %}{{ current_user.id or 0 }}{% endif %}",
+                name: "{% if current_user.is_admin %}Admin User{% else %}{{ (current_user.contact_person or 'Customer')|replace('"', '\\"') }}{% endif %}",
+                company: "{% if current_user.is_admin %}Homend Admin{% else %}{{ (current_user.company_name or 'B2B Customer')|replace('"', '\\"') }}{% endif %}",
+                email: "{% if current_user.is_admin %}admin@homend.uk{% else %}{{ (current_user.email or 'customer@example.com')|replace('"', '\\"') }}{% endif %}"
+            };
+            {% endif %}
+            
+            if (window.chatbot) {
+                chatbot.loadResponseFormat();
+            }
+            
+            console.log('Simple chatbot loaded');
+        } catch (e) {
+            console.error('Chatbot initialization error:', e);
         }
-        
-        console.log('Simple chatbot loaded');
     });
     </script>
     {% endif %}
