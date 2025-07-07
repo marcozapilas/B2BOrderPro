@@ -1150,11 +1150,11 @@ def toggle_banner_status(banner_id):
         logging.error(f"Error toggling banner status: {e}")
         return jsonify({'success': False, 'error': str(e)})
 
-@app.route('/admin/banners/<int:banner_id>/delete', methods=['POST'])
-@login_required
+@app.route('/admin/banners/<int:banner_id>/delete', methods=['POST', 'DELETE'])
 def delete_banner(banner_id):
     """Delete banner"""
-    if not current_user.is_admin:
+    # Check admin session
+    if not session.get('admin_logged_in'):
         return jsonify({'success': False, 'error': 'Admin access required'})
     
     try:

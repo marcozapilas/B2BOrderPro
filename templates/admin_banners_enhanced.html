@@ -694,15 +694,23 @@ function showOrderMessage(message, type) {
 function deleteBanner(bannerId) {
     if (confirm('Bu banner\'ı silmek istediğinizden emin misiniz?')) {
         fetch(`/admin/banners/${bannerId}/delete`, {
-            method: 'DELETE'
+            method: 'DELETE',
+            headers: {
+                'Content-Type': 'application/json'
+            }
         })
         .then(response => response.json())
         .then(data => {
             if (data.success) {
-                location.reload();
+                showOrderMessage('Banner başarıyla silindi!', 'success');
+                setTimeout(() => location.reload(), 1000);
             } else {
-                alert('Hata: ' + data.error);
+                showOrderMessage(data.error || 'Banner silinirken hata oluştu', 'error');
             }
+        })
+        .catch(error => {
+            console.error('Delete error:', error);
+            showOrderMessage('İstek gönderilirken hata oluştu', 'error');
         });
     }
 }
