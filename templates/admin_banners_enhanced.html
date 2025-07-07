@@ -341,11 +341,16 @@ function loadProducts() {
             console.log('Products API response:', data);
             if (data.success && data.products) {
                 products = data.products;
-                console.log(`Loaded ${products.length} products for banner selection`);
+                console.log(`✅ SUCCESS: Loaded ${products.length} products for banner selection`);
                 displayProducts(products);
                 displayMultipleProducts(products);
+                
+                // If this is a "homend" search result, show success message
+                if (products.some(p => p.product_name.toLowerCase().includes('homend'))) {
+                    console.log(`🎯 HOMEND PRODUCTS FOUND: ${products.filter(p => p.product_name.toLowerCase().includes('homend')).length} products`);
+                }
             } else {
-                console.error('Error loading products:', data.error);
+                console.error('❌ Error loading products:', data.error);
                 alert('Ürünler yüklenirken hata oluştu: ' + (data.error || 'Bilinmeyen hata'));
             }
         })

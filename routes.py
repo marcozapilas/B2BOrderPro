@@ -309,9 +309,22 @@ def order_confirmation(order_id):
 
 # Admin Routes
 @app.route('/admin/login', methods=['GET', 'POST'])
+@app.route('/admin_login', methods=['GET', 'POST'])
 def admin_login():
-    """Admin login page - redirects to main login"""
-    return redirect(url_for('login'))
+    """Admin login page"""
+    if request.method == 'POST':
+        username = request.form.get('username')
+        password = request.form.get('password')
+        
+        if username == 'admin@homend.uk' and password == 'admin123':
+            session['admin_logged_in'] = True
+            session.permanent = True
+            flash('Admin login successful', 'success')
+            return redirect(url_for('admin_dashboard'))
+        else:
+            flash('Invalid admin credentials', 'error')
+    
+    return render_template('admin_login.html')
 
 @app.route('/admin/logout')
 def admin_logout():
