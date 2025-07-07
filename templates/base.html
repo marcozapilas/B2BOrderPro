@@ -283,26 +283,9 @@
         }
     }
 
-    // Initialize chatbot
+    // Safe initialization
     document.addEventListener('DOMContentLoaded', function() {
-        try {
-            {% if current_user.is_authenticated %}
-            window.currentUser = {
-                id: {{ current_user.id if current_user.id else 0 }},
-                name: {{ current_user.contact_person|default('User')|tojson }},
-                company: {{ current_user.company_name|default('Company')|tojson }},
-                email: {{ current_user.email|default('user@example.com')|tojson }}
-            };
-            {% endif %}
-            
-            if (typeof window.chatbot !== 'undefined') {
-                window.chatbot.loadResponseFormat();
-            }
-            
-            console.log('Chatbot initialized successfully');
-        } catch (e) {
-            console.error('Chatbot error:', e);
-        }
+        console.log('App loaded');
     });
     </script>
     {% endif %}
