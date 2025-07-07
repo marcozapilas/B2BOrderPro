@@ -1050,12 +1050,12 @@ def cart_count():
 
 # Banner Management Routes
 @app.route('/admin/banners')
-@login_required
 def admin_banners():
     """Admin banner management page"""
-    if not current_user.is_admin:
-        flash('Admin access required', 'error')
-        return redirect(url_for('index'))
+    # Check admin session
+    if not session.get('admin_logged_in'):
+        flash('Banner yönetimi için admin girişi gerekli', 'error')
+        return redirect(url_for('admin_login'))
     
     banners = Banner.query.order_by(Banner.order_position.asc()).all()
     products = Product.query.order_by(Product.product_name.asc()).all()
@@ -1067,11 +1067,12 @@ def admin_banners():
     return render_template('admin_banners_enhanced.html', banners=banners, products=products, categories=categories)
 
 @app.route('/admin/banners/add', methods=['POST'])
-@login_required
 def add_banner():
     """Add new banner"""
-    if not current_user.is_admin:
-        return jsonify({'success': False, 'error': 'Admin access required'})
+    # Check admin session
+    if not session.get('admin_logged_in'):
+        flash('Banner ekleme için admin girişi gerekli', 'error')
+        return redirect(url_for('admin_login'))
     
     try:
         title = request.form.get('title')
@@ -1170,10 +1171,10 @@ def delete_banner(banner_id):
 
 # Add banner edit route
 @app.route('/admin/banners/<int:banner_id>/edit', methods=['GET', 'POST'])
-@login_required
 def admin_banners_edit(banner_id):
     """Edit banner"""
-    if not current_user.is_admin:
+    # Check admin session
+    if not session.get('admin_logged_in'):
         return jsonify({'success': False, 'error': 'Admin access required'})
     
     banner = Banner.query.get_or_404(banner_id)

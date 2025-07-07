@@ -202,6 +202,8 @@ class Banner(db.Model):
     product_id = db.Column(db.Integer, db.ForeignKey('products.id'), nullable=True)
     # Filter value (for category/bestsellers type)
     filter_value = db.Column(db.String(200), nullable=True)
+    # Selected products (for multiple type) - comma-separated product IDs
+    selected_products = db.Column(db.Text, nullable=True)
     # Custom URL (for custom type)
     custom_url = db.Column(db.Text, nullable=True)
     # Banner image
