@@ -96,7 +96,7 @@ class CartManager {
         
         if (isNaN(value) || value < min || value > max) {
             input.classList.add('is-invalid');
-            this.showValidationMessage(input, `Quantity must be between ${min} and ${max}`);
+            this.showValidationMessage(input, 'Quantity must be between ' + min + ' and ' + max);
             return false;
         }
         
@@ -134,7 +134,7 @@ class CartManager {
     }
 
     getFieldLabel(field) {
-        const label = document.querySelector(`label[for="${field.id}"]`);
+        const label = document.querySelector('label[for="' + field.id + '"]');
         return label ? label.textContent.replace('*', '').trim() : field.name;
     }
 
@@ -170,11 +170,8 @@ class CartManager {
         
         // Create new alert
         const alertDiv = document.createElement('div');
-        alertDiv.className = `alert alert-${type} alert-dismissible fade show dynamic-alert`;
-        alertDiv.innerHTML = `
-            ${message}
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        `;
+        alertDiv.className = 'alert alert-' + type + ' alert-dismissible fade show dynamic-alert';
+        alertDiv.innerHTML = message + '<button type="button" class="btn-close" data-bs-dismiss="alert"></button>';
         
         // Insert after navbar
         const navbar = document.querySelector('.navbar');

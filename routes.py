@@ -2057,8 +2057,13 @@ def admin_review_order(order_id):
             return redirect(url_for('admin_order_management'))
         
         # Calculate purchase price based total for admin view
-        purchase_total = sum(item.product.purchase_price * item.quantity for item in order.order_items)
+        purchase_total = 0
+        for item in order.order_items:
+            if item.product and item.product.purchase_price:
+                purchase_total += float(item.product.purchase_price) * item.quantity
         order.purchase_total = purchase_total
+        
+        logging.info(f"Order {order_id} purchase_total calculated: {purchase_total}")
         
         # Get all products for adding new items and convert to dict
         products = Product.query.order_by(Product.product_name).all()
