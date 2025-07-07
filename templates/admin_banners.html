@@ -1,0 +1,255 @@
+{% extends "base.html" %}
+
+{% block title %}Banner Yönetimi - Homend B2B{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-md-2">
+            {% include 'admin_sidebar.html' %}
+        </div>
+        <div class="col-md-10">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2>Banner Yönetimi</h2>
+                <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addBannerModal">
+                    <i class="fas fa-plus"></i> Yeni Banner Ekle
+                </button>
+            </div>
+
+            <!-- Banners List -->
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Mevcut Bannerlar</h5>
+                </div>
+                <div class="card-body">
+                    {% if banners %}
+                    <div class="table-responsive">
+                        <table class="table table-striped">
+                            <thead>
+                                <tr>
+                                    <th width="80">Görsel</th>
+                                    <th>Banner Başlığı</th>
+                                    <th>Ürün</th>
+                                    <th width="80">Sıra</th>
+                                    <th width="100">Durum</th>
+                                    <th width="120">İşlemler</th>
+                                </tr>
+                            </thead>
+                            <tbody id="bannersTable">
+                                {% for banner in banners %}
+                                <tr data-banner-id="{{ banner.id }}">
+                                    <td>
+                                        <img src="{{ banner.banner_image_url }}" alt="{{ banner.title }}" 
+                                             class="img-thumbnail" style="width: 60px; height: 40px; object-fit: cover;">
+                                    </td>
+                                    <td>{{ banner.title }}</td>
+                                    <td>
+                                        {% if banner.product %}
+                                        <small>{{ banner.product.product_name[:50] }}{% if banner.product.product_name|length > 50 %}...{% endif %}</small>
+                                        {% else %}
+                                        <span class="text-muted">Ürün bulunamadı</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-secondary">{{ banner.order_position }}</span>
+                                    </td>
+                                    <td>
+                                        <div class="form-check form-switch">
+                                            <input class="form-check-input banner-status-toggle" 
+                                                   type="checkbox" 
+                                                   {% if banner.is_active %}checked{% endif %}
+                                                   data-banner-id="{{ banner.id }}">
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <button class="btn btn-sm btn-danger delete-banner" 
+                                                data-banner-id="{{ banner.id }}"
+                                                title="Sil">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="text-center py-5">
+                        <i class="fas fa-images fa-3x text-muted mb-3"></i>
+                        <p class="text-muted">Henüz banner eklenmemiş. İlk bannerınızı ekleyin!</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Banner Modal -->
+<div class="modal fade" id="addBannerModal" tabindex="-1" aria-labelledby="addBannerModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="addBannerModalLabel">Yeni Banner Ekle</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addBannerForm">
+                    <div class="mb-3">
+                        <label for="bannerTitle" class="form-label">Banner Başlığı</label>
+                        <input type="text" class="form-control" id="bannerTitle" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="bannerProduct" class="form-label">Ürün Seçin</label>
+                        <select class="form-select" id="bannerProduct" required>
+                            <option value="">Ürün seçin...</option>
+                            {% for product in products %}
+                            <option value="{{ product.id }}">{{ product.product_name }} ({{ product.sku }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="bannerImageUrl" class="form-label">Banner Görsel URL'si</label>
+                        <input type="url" class="form-control" id="bannerImageUrl" required 
+                               placeholder="https://cdn.shopify.com/...">
+                        <small class="text-muted">Shopify CDN URL'si önerilir</small>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="bannerActive" checked>
+                            <label class="form-check-label" for="bannerActive">
+                                Banner aktif olsun
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <!-- Image Preview -->
+                    <div class="mb-3" id="imagePreview" style="display: none;">
+                        <label class="form-label">Görsel Önizleme:</label>
+                        <div class="border rounded p-2">
+                            <img id="previewImg" src="" alt="Banner Preview" 
+                                 style="max-width: 100%; max-height: 200px; object-fit: cover;">
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">İptal</button>
+                <button type="button" class="btn btn-primary" id="saveBannerBtn">Banner Ekle</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Image URL preview
+    const bannerImageUrl = document.getElementById('bannerImageUrl');
+    const imagePreview = document.getElementById('imagePreview');
+    const previewImg = document.getElementById('previewImg');
+    
+    bannerImageUrl.addEventListener('input', function() {
+        const url = this.value.trim();
+        if (url && (url.includes('shopify.com') || url.includes('http'))) {
+            previewImg.src = url;
+            imagePreview.style.display = 'block';
+        } else {
+            imagePreview.style.display = 'none';
+        }
+    });
+    
+    // Save banner
+    document.getElementById('saveBannerBtn').addEventListener('click', function() {
+        const title = document.getElementById('bannerTitle').value.trim();
+        const productId = document.getElementById('bannerProduct').value;
+        const imageUrl = document.getElementById('bannerImageUrl').value.trim();
+        const isActive = document.getElementById('bannerActive').checked;
+        
+        if (!title || !productId || !imageUrl) {
+            alert('Lütfen tüm alanları doldurun!');
+            return;
+        }
+        
+        const data = {
+            title: title,
+            product_id: parseInt(productId),
+            banner_image_url: imageUrl,
+            is_active: isActive
+        };
+        
+        fetch('/admin/banners/add', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(data)
+        })
+        .then(response => response.json())
+        .then(result => {
+            if (result.success) {
+                alert('Banner başarıyla eklendi!');
+                location.reload();
+            } else {
+                alert('Hata: ' + result.error);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Bir hata oluştu!');
+        });
+    });
+    
+    // Toggle banner status
+    document.querySelectorAll('.banner-status-toggle').forEach(function(toggle) {
+        toggle.addEventListener('change', function() {
+            const bannerId = this.dataset.bannerId;
+            
+            fetch(`/admin/banners/${bannerId}/toggle`, {
+                method: 'POST'
+            })
+            .then(response => response.json())
+            .then(result => {
+                if (!result.success) {
+                    alert('Hata: ' + result.error);
+                    this.checked = !this.checked; // Revert
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                this.checked = !this.checked; // Revert
+            });
+        });
+    });
+    
+    // Delete banner
+    document.querySelectorAll('.delete-banner').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            if (!confirm('Bu bannerı silmek istediğinizden emin misiniz?')) {
+                return;
+            }
+            
+            const bannerId = this.dataset.bannerId;
+            
+            fetch(`/admin/banners/${bannerId}/delete`, {
+                method: 'POST'
+            })
+            .then(response => response.json())
+            .then(result => {
+                if (result.success) {
+                    this.closest('tr').remove();
+                } else {
+                    alert('Hata: ' + result.error);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Bir hata oluştu!');
+            });
+        });
+    });
+});
+</script>
+{% endblock %}

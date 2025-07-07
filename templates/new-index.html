@@ -76,6 +76,54 @@
     </div>
 </nav>
 
+<!-- Banner Carousel Section -->
+{% if banners %}
+<section class="banner-carousel-section">
+    <div class="main-container">
+        <div id="productBannerCarousel" class="carousel slide" data-bs-ride="carousel">
+            <div class="carousel-indicators">
+                {% for banner in banners %}
+                <button type="button" data-bs-target="#productBannerCarousel" data-bs-slide-to="{{ loop.index0 }}" 
+                        {% if loop.first %}class="active" aria-current="true"{% endif %} 
+                        aria-label="Slide {{ loop.index }}"></button>
+                {% endfor %}
+            </div>
+            
+            <div class="carousel-inner">
+                {% for banner in banners %}
+                <div class="carousel-item {% if loop.first %}active{% endif %}">
+                    <div class="banner-slide" onclick="window.open('{{ banner.product.product_link if banner.product.product_link else '#' }}', '_blank')">
+                        <img src="{{ banner.banner_image_url }}" class="d-block w-100" alt="{{ banner.title }}">
+                        <div class="carousel-caption d-none d-md-block">
+                            <h5>{{ banner.title }}</h5>
+                            {% if banner.product %}
+                            <p>{{ banner.product.product_name }}</p>
+                            <div class="banner-price">
+                                <span class="selling-price">£{{ "%.2f"|format(banner.product.suggested_selling_price) }}</span>
+                                {% if banner.product.markup_percentage %}
+                                <span class="markup-badge badge bg-success ms-2">+{{ "%.0f"|format(banner.product.markup_percentage) }}%</span>
+                                {% endif %}
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            
+            <button class="carousel-control-prev" type="button" data-bs-target="#productBannerCarousel" data-bs-slide="prev">
+                <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+                <span class="visually-hidden">Previous</span>
+            </button>
+            <button class="carousel-control-next" type="button" data-bs-target="#productBannerCarousel" data-bs-slide="next">
+                <span class="carousel-control-next-icon" aria-hidden="true"></span>
+                <span class="visually-hidden">Next</span>
+            </button>
+        </div>
+    </div>
+</section>
+{% endif %}
+
 <!-- Hero Section -->
 <section class="hero-section">
     <div class="main-container">

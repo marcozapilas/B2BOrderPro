@@ -190,3 +190,36 @@ class CatalogUpload(db.Model):
         return f'<CatalogUpload {self.filename}: {self.products_count} products>'
 
 
+class Banner(db.Model):
+    """Banner management for catalog page carousel"""
+    __tablename__ = 'banners'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    title = db.Column(db.String(255), nullable=False)
+    product_id = db.Column(db.Integer, db.ForeignKey('products.id'), nullable=False)
+    banner_image_url = db.Column(db.Text, nullable=False)
+    is_active = db.Column(db.Boolean, default=True, nullable=False)
+    order_position = db.Column(db.Integer, default=0, nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    
+    # Relationship
+    product = db.relationship('Product', backref='banners')
+    
+    def __repr__(self):
+        return f'<Banner {self.title}>'
+    
+    def to_dict(self):
+        """Convert banner to dictionary for JSON serialization"""
+        return {
+            'id': self.id,
+            'title': self.title,
+            'product_id': self.product_id,
+            'product_name': self.product.product_name if self.product else None,
+            'banner_image_url': self.banner_image_url,
+            'is_active': self.is_active,
+            'order_position': self.order_position,
+            'created_at': self.created_at.isoformat() if self.created_at else None
+        }
+
+

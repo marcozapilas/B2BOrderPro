@@ -48,6 +48,131 @@ body {
     padding: 0 15px;
 }
 
+/* Banner Carousel Section */
+.banner-carousel-section {
+    margin-bottom: 2rem;
+}
+
+.banner-carousel-section .carousel {
+    border-radius: 15px;
+    overflow: hidden;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+}
+
+.banner-slide {
+    position: relative;
+    cursor: pointer;
+    transition: transform 0.3s ease;
+}
+
+.banner-slide:hover {
+    transform: scale(1.02);
+}
+
+.banner-slide img {
+    height: 300px;
+    object-fit: cover;
+    border-radius: 15px;
+}
+
+.carousel-caption {
+    background: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.8) 100%);
+    bottom: 0;
+    left: 0;
+    right: 0;
+    padding: 2rem;
+    border-radius: 0 0 15px 15px;
+}
+
+.carousel-caption h5 {
+    font-size: 1.8rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+    text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+}
+
+.carousel-caption p {
+    font-size: 1rem;
+    margin-bottom: 0.75rem;
+    opacity: 0.9;
+}
+
+.banner-price {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.banner-price .selling-price {
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: #10b981;
+    text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.5);
+}
+
+.banner-price .markup-badge {
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.carousel-control-prev,
+.carousel-control-next {
+    width: 60px;
+    background: rgba(0, 0, 0, 0.3);
+    border-radius: 50%;
+    margin: auto 20px;
+    height: 60px;
+}
+
+.carousel-control-prev-icon,
+.carousel-control-next-icon {
+    width: 24px;
+    height: 24px;
+}
+
+.carousel-indicators {
+    margin-bottom: 20px;
+}
+
+.carousel-indicators [data-bs-target] {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    margin: 0 6px;
+    background-color: rgba(255, 255, 255, 0.5);
+    border: 2px solid white;
+}
+
+.carousel-indicators .active {
+    background-color: white;
+}
+
+/* Mobile responsive for banners */
+@media (max-width: 768px) {
+    .banner-slide img {
+        height: 200px;
+    }
+    
+    .carousel-caption {
+        padding: 1rem;
+    }
+    
+    .carousel-caption h5 {
+        font-size: 1.2rem;
+    }
+    
+    .banner-price .selling-price {
+        font-size: 1.2rem;
+    }
+    
+    .carousel-control-prev,
+    .carousel-control-next {
+        width: 40px;
+        height: 40px;
+        margin: auto 10px;
+    }
+}
+
 /* Hero Section */
 .hero-section {
     background: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%);

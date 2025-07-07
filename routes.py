@@ -12,7 +12,7 @@ from utils import load_products, process_excel_file, calculate_cart_total, save_
 from karaca_image_scraper import scrape_images_for_all_products, get_image_scraping_status
 from admin_auth import admin_required, is_admin_logged_in, admin_login_route, admin_logout_route
 import tempfile
-from models import db, Product, Order, Customer, CatalogUpload, OrderStatusHistory, OrderItem
+from models import db, Product, Order, Customer, CatalogUpload, OrderStatusHistory, OrderItem, Banner
 from sqlalchemy import func
 
 # Configure upload folder
@@ -105,11 +105,15 @@ def index():
         # Get cart count
         cart_count = sum(session.get('cart', {}).values())
         
+        # Get active banners for carousel
+        banners = Banner.query.filter_by(is_active=True).order_by(Banner.order_position.asc()).all()
+        
         return render_template('new-index.html', 
                              products=products, 
                              pagination=pagination,
                              categories=categories,
                              sheets=sheets,
+                             banners=banners,
                              current_category=category_filter,
                              current_sheet=sheet_filter,
                              current_type=type_filter,
@@ -1024,6 +1028,91 @@ def cart_count():
     """Get current cart count for AJAX updates"""
     count = sum(session.get('cart', {}).values())
     return jsonify({'count': count})
+
+# Banner Management Routes
+@app.route('/admin/banners')
+@login_required
+def admin_banners():
+    """Admin banner management page"""
+    if not current_user.is_admin:
+        flash('Admin access required', 'error')
+        return redirect(url_for('index'))
+    
+    banners = Banner.query.order_by(Banner.order_position.asc()).all()
+    products = Product.query.order_by(Product.product_name.asc()).all()
+    
+    return render_template('admin_banners.html', banners=banners, products=products)
+
+@app.route('/admin/banners/add', methods=['POST'])
+@login_required
+def add_banner():
+    """Add new banner"""
+    if not current_user.is_admin:
+        return jsonify({'success': False, 'error': 'Admin access required'})
+    
+    try:
+        data = request.get_json()
+        
+        # Get next order position
+        max_position = db.session.query(func.max(Banner.order_position)).scalar() or 0
+        
+        banner = Banner(
+            title=data['title'],
+            product_id=data['product_id'],
+            banner_image_url=data['banner_image_url'],
+            is_active=data.get('is_active', True),
+            order_position=max_position + 1
+        )
+        
+        db.session.add(banner)
+        db.session.commit()
+        
+        return jsonify({'success': True, 'banner': banner.to_dict()})
+        
+    except Exception as e:
+        db.session.rollback()
+        logging.error(f"Error adding banner: {e}")
+        return jsonify({'success': False, 'error': str(e)})
+
+@app.route('/admin/banners/<int:banner_id>/toggle', methods=['POST'])
+@login_required
+def toggle_banner_status(banner_id):
+    """Toggle banner active status"""
+    if not current_user.is_admin:
+        return jsonify({'success': False, 'error': 'Admin access required'})
+    
+    try:
+        banner = Banner.query.get_or_404(banner_id)
+        banner.is_active = not banner.is_active
+        banner.updated_at = datetime.utcnow()
+        
+        db.session.commit()
+        
+        return jsonify({'success': True, 'is_active': banner.is_active})
+        
+    except Exception as e:
+        db.session.rollback()
+        logging.error(f"Error toggling banner status: {e}")
+        return jsonify({'success': False, 'error': str(e)})
+
+@app.route('/admin/banners/<int:banner_id>/delete', methods=['POST'])
+@login_required
+def delete_banner(banner_id):
+    """Delete banner"""
+    if not current_user.is_admin:
+        return jsonify({'success': False, 'error': 'Admin access required'})
+    
+    try:
+        banner = Banner.query.get_or_404(banner_id)
+        db.session.delete(banner)
+        db.session.commit()
+        
+        return jsonify({'success': True})
+        
+    except Exception as e:
+        db.session.rollback()
+        logging.error(f"Error deleting banner: {e}")
+        return jsonify({'success': False, 'error': str(e)})
 
 @app.route('/admin/products/<int:product_id>/toggle-bestseller', methods=['POST'])
 @login_required
