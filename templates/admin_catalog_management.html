@@ -126,6 +126,19 @@
                                 <small class="text-muted">Yükleyen:</small> {{ catalog.uploaded_by }}
                             </div>
                             
+                            <!-- Public Status -->
+                            <div class="mb-3">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="public_{{ catalog.id }}" 
+                                           {{ 'checked' if catalog.is_public else '' }}
+                                           onchange="togglePublicStatus({{ catalog.id }})">
+                                    <label class="form-check-label text-success fw-bold" for="public_{{ catalog.id }}">
+                                        <i class="fas fa-users me-1"></i>Tüm Herkes (Genel Erişim)
+                                    </label>
+                                </div>
+                                <small class="text-muted">Bu seçenek işaretliyse, tüm yeni üyeler bu kataloğu otomatik görür</small>
+                            </div>
+
                             <!-- Assigned Customers -->
                             <div class="mb-3">
                                 <small class="text-muted d-block mb-2">Atanmış Müşteriler:</small>
@@ -281,6 +294,39 @@ function openAssignModal(catalogId, catalogName) {
     document.getElementById('selectedCatalog').value = catalogId;
     document.querySelector('#assignModal .modal-title').textContent = catalogName + ' - Müşteri Ataması';
     new bootstrap.Modal(document.getElementById('assignModal')).show();
+}
+
+function togglePublicStatus(catalogId) {
+    const checkbox = document.getElementById(`public_${catalogId}`);
+    const isPublic = checkbox.checked;
+    
+    fetch(`/admin/catalog/${catalogId}/toggle-public`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ is_public: isPublic })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            console.log('Public status updated successfully');
+            // Show success message
+            const message = isPublic ? 'Katalog artık tüm herkes tarafından görülebilir' : 'Katalog genel erişimden kaldırıldı';
+            alert(message);
+        } else {
+            console.error('Error updating public status:', data.error);
+            // Revert checkbox state
+            checkbox.checked = !isPublic;
+            alert('Hata: ' + data.error);
+        }
+    })
+    .catch(error => {
+        console.error('Network error:', error);
+        // Revert checkbox state
+        checkbox.checked = !isPublic;
+        alert('Ağ hatası oluştu');
+    });
 }
 
 function removeAssignment(assignmentId) {

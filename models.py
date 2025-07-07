@@ -190,6 +190,7 @@ class CatalogUpload(db.Model):
     uploaded_by = db.Column(db.String(100), nullable=False)
     is_active = db.Column(db.Boolean, default=True)
     notes = db.Column(db.Text)
+    is_public = db.Column(db.Boolean, default=False)  # Tüm Herkes seçeneği
     
     # Relationships
     customer_assignments = db.relationship('CustomerCatalogAssignment', backref='catalog', lazy=True)

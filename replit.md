@@ -390,6 +390,16 @@ This is a Flask-based B2B product catalog and ordering application for Homend. T
 - ✓ Updated catalog products_count to reflect actual database state
 - ✓ Verified product-catalog relationships and customer catalog assignment system
 
+### "Tüm Herkes" (Everyone) Catalog Access System (July 7, 2025)
+- ✓ Added is_public field to CatalogUpload model for universal catalog access
+- ✓ Enhanced customer catalog filtering to include both assigned and public catalogs
+- ✓ Created admin interface checkbox for "Tüm Herkes (Genel Erişim)" setting
+- ✓ Implemented AJAX toggle functionality for public catalog status
+- ✓ Added /admin/catalog/{id}/toggle-public API endpoint for status updates
+- ✓ New members automatically see public catalogs without manual assignment
+- ✓ Combined assigned + public catalog access in main product filtering logic
+- ✓ Updated templates with visual indicators and real-time status updates
+
 ### Advanced Banner Management & Excel Upload System (July 7, 2025)
 - ✓ Created comprehensive Banner database model with 4 link types
 - ✓ Enhanced mobile banner display with visible captions on all devices

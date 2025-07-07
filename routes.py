@@ -60,10 +60,19 @@ def index():
                 ).all()
             ]
             
-            if assigned_catalog_ids:
-                query = Product.query.filter(Product.catalog_id.in_(assigned_catalog_ids))
+            # Get public catalogs (Tüm Herkes - Everyone)
+            public_catalog_ids = [
+                catalog.id 
+                for catalog in CatalogUpload.query.filter_by(is_public=True, is_active=True).all()
+            ]
+            
+            # Combine assigned and public catalogs
+            all_catalog_ids = list(set(assigned_catalog_ids + public_catalog_ids))
+            
+            if all_catalog_ids:
+                query = Product.query.filter(Product.catalog_id.in_(all_catalog_ids))
             else:
-                # Customer has no assigned catalogs, show empty result
+                # Customer has no assigned catalogs and no public catalogs, show empty result
                 query = Product.query.filter(Product.id == -1)  # No products
         else:
             # Admin or non-authenticated user sees all products
@@ -1765,6 +1774,32 @@ def admin_products_search():
             'success': False,
             'error': str(e)
         })
+
+@app.route('/admin/catalog/<int:catalog_id>/toggle-public', methods=['POST'])
+def toggle_catalog_public_status(catalog_id):
+    """Toggle catalog public status (Tüm Herkes - Everyone)"""
+    if not session.get('admin_logged_in'):
+        return jsonify({'success': False, 'error': 'Admin access required'})
+    
+    try:
+        data = request.get_json()
+        is_public = data.get('is_public', False)
+        
+        catalog = CatalogUpload.query.get_or_404(catalog_id)
+        catalog.is_public = bool(is_public)
+        db.session.commit()
+        
+        status_text = "genel erişime açıldı" if is_public else "genel erişimden kaldırıldı"
+        logging.info(f"Catalog {catalog.catalog_name} {status_text}")
+        
+        return jsonify({
+            'success': True, 
+            'is_public': catalog.is_public,
+            'message': f"Katalog {status_text}"
+        })
+    except Exception as e:
+        logging.error(f"Error toggling catalog public status: {e}")
+        return jsonify({'success': False, 'error': str(e)})
 
 @app.route('/admin/products/<int:product_id>/toggle-bestseller', methods=['POST'])
 @login_required
