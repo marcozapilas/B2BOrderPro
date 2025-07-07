@@ -210,6 +210,9 @@ class CustomerCatalogAssignment(db.Model):
     is_active = db.Column(db.Boolean, default=True)
     notes = db.Column(db.Text)
     
+    # Relationships
+    customer = db.relationship('Customer', backref='catalog_assignments', lazy=True)
+    
     # Ensure unique customer-catalog combinations
     __table_args__ = (db.UniqueConstraint('customer_id', 'catalog_id', name='unique_customer_catalog'),)
     

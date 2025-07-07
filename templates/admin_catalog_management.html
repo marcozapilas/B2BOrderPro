@@ -129,18 +129,18 @@
                             <!-- Assigned Customers -->
                             <div class="mb-3">
                                 <small class="text-muted d-block mb-2">Atanmış Müşteriler:</small>
-                                {% for assignment in catalog.customer_assignments %}
-                                    {% if assignment.is_active %}
+                                {% set active_assignments = catalog.customer_assignments|selectattr('is_active')|list %}
+                                {% if active_assignments %}
+                                    {% for assignment in active_assignments %}
                                     <span class="customer-tag">
-                                        {{ assignment.customer.company_name }}
+                                        {{ assignment.customer.company_name if assignment.customer else 'Bilinmeyen Müşteri' }}
                                         <button class="btn btn-sm ms-1 p-0" style="color: white; background: none; border: none;" 
                                                 onclick="removeAssignment({{ assignment.id }})" title="Atamayı Kaldır">
                                             <i class="fas fa-times" style="font-size: 10px;"></i>
                                         </button>
                                     </span>
-                                    {% endif %}
-                                {% endfor %}
-                                {% if not catalog.customer_assignments or not catalog.customer_assignments|selectattr('is_active')|list %}
+                                    {% endfor %}
+                                {% else %}
                                 <span class="text-muted">Henüz müşteri atanmamış</span>
                                 {% endif %}
                             </div>
