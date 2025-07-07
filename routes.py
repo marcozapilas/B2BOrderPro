@@ -1400,8 +1400,8 @@ def admin_products_search():
                 )
             )
         
-        # Always limit results to prevent overload
-        query = query.limit(100 if search else 50)
+        # REMOVE LIMIT - Get ALL products for banner management
+        # No limit for complete product access in banner system
         
         products = query.all()
         products_data = []

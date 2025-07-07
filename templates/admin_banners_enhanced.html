@@ -265,17 +265,40 @@
                     <!-- Multiple Products Section -->
                     <div id="multipleSection" class="link-type-section">
                         <h6>Çoklu Ürün Seçimi</h6>
-                        <div class="mb-3">
-                            <input type="text" class="form-control" id="multipleProductSearch" 
-                                   placeholder="Ürün adı veya SKU ile arayın... (Homend için 'homend' yazın)">
+                        
+                        <!-- Search and Filter Section -->
+                        <div class="row mb-3">
+                            <div class="col-md-8">
+                                <input type="text" class="form-control" id="multipleProductSearch" 
+                                       placeholder="Ürün adı, SKU veya marka ile ara (örn: Homend, Karaca)...">
+                            </div>
+                            <div class="col-md-4">
+                                <select id="categoryFilter" class="form-select">
+                                    <option value="">Tüm Kategoriler</option>
+                                    <option value="MUG">MUG</option>
+                                    <option value="PASTA TAKIMI">PASTA TAKIMI</option>
+                                    <option value="TENCERE SETİ">TENCERE SETİ</option>
+                                    <option value="TEKLİ SERVİS ÜRÜNLERİ">TEKLİ SERVİS</option>
+                                </select>
+                            </div>
                         </div>
-                        <div class="product-selector" id="multipleProductList">
-                            <!-- Products will be loaded here -->
+                        
+                        <!-- Enhanced Product Grid Display -->
+                        <div id="productGridContainer" style="max-height: 350px; overflow-y: auto; border: 1px solid #ddd; border-radius: 8px; padding: 15px; background: #f8f9fa;">
+                            <div id="multipleProductList" class="row g-2">
+                                <div class="col-12 text-center text-muted py-4">
+                                    <p><i class="fas fa-search me-2"></i>Ürün aramak için yukarıdaki arama kutusunu kullanın</p>
+                                    <small>Örnek aramalar: "homend", "karaca", "mug", "1000006975001"</small>
+                                </div>
+                            </div>
                         </div>
-                        <div id="selectedMultipleProducts" class="mt-2">
-                            <h6>Seçilen Ürünler:</h6>
-                            <div id="selectedProductsList"></div>
+                        
+                        <!-- Selected Products -->
+                        <div id="selectedMultipleProducts" class="mt-3">
+                            <h6>Seçilen Ürünler: <span id="selectedCount" class="badge bg-primary">0</span></h6>
+                            <div id="selectedProductsList" class="d-flex flex-wrap gap-2"></div>
                         </div>
+                        
                         <input type="hidden" name="selected_products" id="selectedProductIds">
                     </div>
 
@@ -424,25 +447,38 @@ document.getElementById('productSearch').addEventListener('input', function() {
     displayProducts(filteredProducts);
 });
 
-// Multiple product search functionality  
-document.getElementById('multipleProductSearch').addEventListener('input', function() {
-    const searchTerm = this.value.toLowerCase().trim();
-    console.log('Searching for:', searchTerm);
-    console.log('Total products available:', products.length);
+// Enhanced search with category filter
+function performProductSearch() {
+    const searchTerm = document.getElementById('multipleProductSearch').value.toLowerCase().trim();
+    const categoryFilter = document.getElementById('categoryFilter').value;
     
-    if (searchTerm === '') {
-        displayMultipleProducts(products);
-        return;
+    console.log('🔍 Searching for:', searchTerm, '| Category:', categoryFilter);
+    console.log('📦 Total products available:', products.length);
+    
+    let filteredProducts = products;
+    
+    // Apply search filter
+    if (searchTerm !== '') {
+        filteredProducts = filteredProducts.filter(product => 
+            product.product_name.toLowerCase().includes(searchTerm) ||
+            product.sku.toLowerCase().includes(searchTerm)
+        );
     }
     
-    const filteredProducts = products.filter(product => 
-        product.product_name.toLowerCase().includes(searchTerm) ||
-        product.sku.toLowerCase().includes(searchTerm)
-    );
+    // Apply category filter
+    if (categoryFilter !== '') {
+        filteredProducts = filteredProducts.filter(product => 
+            product.category === categoryFilter
+        );
+    }
     
-    console.log(`Found ${filteredProducts.length} products matching "${searchTerm}"`);
+    console.log(`✅ Found ${filteredProducts.length} products matching criteria`);
     displayMultipleProducts(filteredProducts);
-});
+}
+
+// Event listeners for search and filter
+document.getElementById('multipleProductSearch').addEventListener('input', performProductSearch);
+document.getElementById('categoryFilter').addEventListener('change', performProductSearch);
 
 function displayMultipleProducts(productList) {
     const productListElement = document.getElementById('multipleProductList');
@@ -493,6 +529,10 @@ function toggleMultipleProduct(product, element) {
 function updateSelectedMultipleProductsDisplay() {
     const selectedList = document.getElementById('selectedProductsList');
     const selectedIds = document.getElementById('selectedProductIds');
+    const selectedCount = document.getElementById('selectedCount');
+    
+    // Update count badge
+    selectedCount.textContent = selectedMultipleProducts.length;
     
     if (selectedMultipleProducts.length === 0) {
         selectedList.innerHTML = '<div class="text-muted">Henüz ürün seçilmedi</div>';
@@ -506,9 +546,10 @@ function updateSelectedMultipleProductsDisplay() {
     selectedMultipleProducts.forEach(product => {
         ids.push(product.id);
         const productBadge = document.createElement('span');
-        productBadge.className = 'badge bg-primary me-1 mb-1';
+        productBadge.className = 'badge bg-primary me-1 mb-1 d-flex align-items-center';
+        productBadge.style.maxWidth = '200px';
         productBadge.innerHTML = `
-            ${product.product_name} 
+            <span class="text-truncate" title="${product.product_name}">${product.product_name}</span>
             <button type="button" class="btn-close btn-close-white ms-1" style="font-size:10px;" onclick="removeMultipleProduct(${product.id})"></button>
         `;
         selectedList.appendChild(productBadge);
