@@ -153,127 +153,25 @@
             <div class="col-md-3">
                 <div class="card text-center">
                     <div class="card-body">
-                        <h3 class="text-warning" id="imageStatus">
-                            <span id="imagesWithCount">-</span>/<span id="imagesTotalCount">-</span>
-                        </h3>
-                        <p class="mb-0">Product Images</p>
-                        <small class="text-muted">
-                            <span id="imageCompletionPercentage">0</span>% Complete
-                        </small>
+                        <h3 class="text-info">{{ categories_count }}</h3>
+                        <p class="mb-0">Categories</p>
                     </div>
                 </div>
             </div>
             <div class="col-md-3">
                 <div class="card text-center">
                     <div class="card-body">
-                        <h3 class="text-purple" id="descriptionStatus">
-                            <span id="descriptionsWithCount">-</span>/<span id="descriptionsTotalCount">-</span>
-                        </h3>
-                        <p class="mb-0">Product Descriptions</p>
-                        <small class="text-muted">
-                            <span id="descriptionCompletionPercentage">0</span>% Complete
-                        </small>
+                        <h3 class="text-warning">{{ uploads_count }}</h3>
+                        <p class="mb-0">Catalog Uploads</p>
                     </div>
                 </div>
             </div>
 
         </div>
 
-        <!-- Image Management -->
-        <div class="row mt-4">
-            <div class="col-12">
-                <div class="card">
-                    <div class="card-header d-flex justify-content-between align-items-center">
-                        <h5 class="mb-0"><i class="fas fa-images me-2"></i>Product Images</h5>
-                        <div>
-                            <button class="btn btn-primary btn-sm" onclick="scrapeAllImages()" id="scrapeImagesBtn">
-                                <i class="fas fa-download me-1"></i>Scrape All Images
-                            </button>
-                        </div>
-                    </div>
-                    <div class="card-body">
-                        <div class="row">
-                            <div class="col-md-8">
-                                <p class="text-muted mb-2">Automatically scrape product images from Karaca UK website using og:image meta tags from product page links.</p>
-                                <div class="progress mb-3" style="height: 25px;">
-                                    <div class="progress-bar bg-success" role="progressbar" 
-                                         id="imageProgressBar"
-                                         style="width: 0%">
-                                        <span id="imageProgressText">0%</span>
-                                    </div>
-                                </div>
-                                <div id="imageScrapingStatus" class="alert alert-info d-none">
-                                    <div id="imageScrapingMessage"></div>
-                                </div>
-                            </div>
-                            <div class="col-md-4 text-center">
-                                <div class="border rounded p-3">
-                                    <h6 class="text-muted">Current Status</h6>
-                                    <div class="row">
-                                        <div class="col-6">
-                                            <small class="text-muted">With Images</small>
-                                            <h5 class="text-success mb-0" id="statusWithImages">-</h5>
-                                        </div>
-                                        <div class="col-6">
-                                            <small class="text-muted">Missing</small>
-                                            <h5 class="text-warning mb-0" id="statusMissingImages">-</h5>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
 
-        <!-- Description Management -->
-        <div class="row mt-4">
-            <div class="col-12">
-                <div class="card">
-                    <div class="card-header d-flex justify-content-between align-items-center">
-                        <h5 class="mb-0"><i class="fas fa-file-text me-2"></i>Product Descriptions</h5>
-                        <div>
-                            <button class="btn btn-success btn-sm" onclick="scrapeAllDescriptions()" id="scrapeDescriptionsBtn">
-                                <i class="fas fa-download me-1"></i>Scrape All Descriptions
-                            </button>
-                        </div>
-                    </div>
-                    <div class="card-body">
-                        <div class="row">
-                            <div class="col-md-8">
-                                <p class="text-muted mb-2">Automatically scrape detailed product descriptions from Karaca UK product pages for the AI chatbot assistant.</p>
-                                <div class="progress mb-3" style="height: 25px;">
-                                    <div class="progress-bar bg-success" role="progressbar" 
-                                         id="descriptionProgressBar"
-                                         style="width: 0%">
-                                        <span id="descriptionProgressText">0%</span>
-                                    </div>
-                                </div>
-                                <div id="descriptionScrapingStatus" class="alert alert-info d-none">
-                                    <div id="descriptionScrapingMessage"></div>
-                                </div>
-                            </div>
-                            <div class="col-md-4 text-center">
-                                <div class="border rounded p-3">
-                                    <h6 class="text-muted">Current Status</h6>
-                                    <div class="row">
-                                        <div class="col-6">
-                                            <small class="text-muted">With Descriptions</small>
-                                            <h5 class="text-success mb-0" id="statusWithDescriptions">-</h5>
-                                        </div>
-                                        <div class="col-6">
-                                            <small class="text-muted">Missing</small>
-                                            <h5 class="text-warning mb-0" id="statusMissingDescriptions">-</h5>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
+
+
 
         <!-- Data Management -->
         <div class="row mt-4">

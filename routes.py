@@ -336,9 +336,8 @@ def admin_dashboard():
                              total_products=total_products,
                              total_orders=total_orders,
                              total_customers=total_customers,
-                             products_with_images=products_with_images,
-                             products_with_prices=products_with_prices,
-                             unique_categories=unique_categories,
+                             categories_count=unique_categories,
+                             uploads_count=len(uploads),
                              recent_orders=recent_orders,
                              uploads=uploads)
     except Exception as e:
@@ -915,19 +914,6 @@ def admin_add_product():
         db.session.commit()
         
         flash(f'Product "{product_name}" added successfully!', 'success')
-        
-        # If product link provided, try to scrape image
-        if product_link:
-            try:
-                from image_scraper import ImageScraper
-                scraper = ImageScraper()
-                image_url = scraper.scrape_product_image(product_link)
-                if image_url:
-                    new_product.image_url = image_url
-                    db.session.commit()
-                    flash('Product image scraped successfully!', 'success')
-            except Exception as img_error:
-                logging.warning(f"Could not scrape image for new product: {img_error}")
         
         return redirect(url_for('admin_products'))
         
