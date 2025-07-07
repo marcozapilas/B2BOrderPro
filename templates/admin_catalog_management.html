@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Katalog ve Müşteri Yönetimi - Homend B2B</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        .catalog-card {
+            border: 1px solid #e3e6f0;
+            border-radius: 10px;
+            transition: all 0.3s ease;
+        }
+        .catalog-card:hover {
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            transform: translateY(-2px);
+        }
+        .customer-tag {
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+            color: white;
+            padding: 2px 8px;
+            border-radius: 15px;
+            font-size: 0.75rem;
+            margin: 2px;
+            display: inline-block;
+        }
+        .assign-btn {
+            background: linear-gradient(135deg, #10b981, #059669);
+            border: none;
+            transition: all 0.3s ease;
+        }
+        .assign-btn:hover {
+            background: linear-gradient(135deg, #059669, #047857);
+            transform: scale(1.05);
+        }
+        .catalog-stats {
+            background: linear-gradient(135deg, #f8fafc, #e2e8f0);
+            border-radius: 8px;
+            padding: 1rem;
+        }
+    </style>
+</head>
+
+<body>
+
+<!-- Navigation -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+    <div class="container">
+        <a class="navbar-brand" href="{{ url_for('admin_dashboard') }}">
+            <i class="fas fa-home me-2"></i>Admin Panel
+        </a>
+        <div class="navbar-nav ms-auto">
+            <a class="nav-link" href="{{ url_for('admin_dashboard') }}">Dashboard</a>
+            <a class="nav-link" href="{{ url_for('admin_products') }}">Products</a>
+            <a class="nav-link" href="{{ url_for('admin_banners') }}">Banners</a>
+            <a class="nav-link active" href="{{ url_for('admin_catalog_management') }}">Katalog Yönetimi</a>
+            <a class="nav-link" href="{{ url_for('logout') }}">Logout</a>
+        </div>
+    </div>
+</nav>
+
+<div class="container-fluid mt-4">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2><i class="fas fa-layer-group me-2"></i>Müşteri-Katalog Yönetimi</h2>
+                <div>
+                    <button class="btn btn-success me-2" data-bs-toggle="modal" data-bs-target="#uploadCatalogModal">
+                        <i class="fas fa-upload me-1"></i>Yeni Katalog Yükle
+                    </button>
+                    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#assignModal">
+                        <i class="fas fa-users me-1"></i>Müşteri Ataması
+                    </button>
+                </div>
+            </div>
+
+            <!-- Statistics -->
+            <div class="row mb-4">
+                <div class="col-md-3">
+                    <div class="catalog-stats text-center">
+                        <h4>{{ catalogs|length }}</h4>
+                        <small class="text-muted">Toplam Katalog</small>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="catalog-stats text-center">
+                        <h4>{{ customers|length }}</h4>
+                        <small class="text-muted">Toplam Müşteri</small>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="catalog-stats text-center">
+                        <h4>{{ assignments|length }}</h4>
+                        <small class="text-muted">Aktif Atama</small>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="catalog-stats text-center">
+                        <h4>{{ total_products }}</h4>
+                        <small class="text-muted">Toplam Ürün</small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Catalogs Grid -->
+            <div class="row">
+                {% for catalog in catalogs %}
+                <div class="col-lg-4 col-md-6 mb-4">
+                    <div class="card catalog-card h-100">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0">{{ catalog.catalog_name }}</h5>
+                            <span class="badge {% if catalog.is_active %}bg-success{% else %}bg-danger{% endif %}">
+                                {% if catalog.is_active %}Aktif{% else %}Pasif{% endif %}
+                            </span>
+                        </div>
+                        <div class="card-body">
+                            <div class="mb-3">
+                                <small class="text-muted">Dosya:</small> {{ catalog.filename }}<br>
+                                <small class="text-muted">Ürün Sayısı:</small> <strong>{{ catalog.products_count }}</strong><br>
+                                <small class="text-muted">Yükleme:</small> {{ catalog.upload_date.strftime('%d.%m.%Y %H:%M') }}<br>
+                                <small class="text-muted">Yükleyen:</small> {{ catalog.uploaded_by }}
+                            </div>
+                            
+                            <!-- Assigned Customers -->
+                            <div class="mb-3">
+                                <small class="text-muted d-block mb-2">Atanmış Müşteriler:</small>
+                                {% for assignment in catalog.customer_assignments %}
+                                    {% if assignment.is_active %}
+                                    <span class="customer-tag">
+                                        {{ assignment.customer.company_name }}
+                                        <button class="btn btn-sm ms-1 p-0" style="color: white; background: none; border: none;" 
+                                                onclick="removeAssignment({{ assignment.id }})" title="Atamayı Kaldır">
+                                            <i class="fas fa-times" style="font-size: 10px;"></i>
+                                        </button>
+                                    </span>
+                                    {% endif %}
+                                {% endfor %}
+                                {% if not catalog.customer_assignments or not catalog.customer_assignments|selectattr('is_active')|list %}
+                                <span class="text-muted">Henüz müşteri atanmamış</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="card-footer">
+                            <button class="btn assign-btn btn-success btn-sm me-2" 
+                                    onclick="openAssignModal({{ catalog.id }}, '{{ catalog.catalog_name }}')">
+                                <i class="fas fa-user-plus me-1"></i>Müşteri Ata
+                            </button>
+                            <button class="btn btn-outline-primary btn-sm me-2" 
+                                    onclick="editCatalog({{ catalog.id }})">
+                                <i class="fas fa-edit me-1"></i>Düzenle
+                            </button>
+                            <button class="btn btn-outline-danger btn-sm" 
+                                    onclick="deleteCatalog({{ catalog.id }})">
+                                <i class="fas fa-trash me-1"></i>Sil
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Upload Catalog Modal -->
+<div class="modal fade" id="uploadCatalogModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Yeni Katalog Yükle</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form action="{{ url_for('upload_catalog_with_name') }}" method="post" enctype="multipart/form-data">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="catalogName" class="form-label">Katalog Adı</label>
+                        <input type="text" class="form-control" id="catalogName" name="catalog_name" required
+                               placeholder="Örn: Homend Ürünleri 2025">
+                    </div>
+                    <div class="mb-3">
+                        <label for="catalogFile" class="form-label">Excel Dosyası</label>
+                        <input type="file" class="form-control" id="catalogFile" name="file" accept=".xlsx,.xls" required>
+                        <div class="form-text">Excel dosyası seçin (maksimum 10MB)</div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="catalogNotes" class="form-label">Notlar (Opsiyonel)</label>
+                        <textarea class="form-control" id="catalogNotes" name="notes" rows="3" 
+                                  placeholder="Bu katalog hakkında notlar..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">İptal</button>
+                    <button type="submit" class="btn btn-success">
+                        <i class="fas fa-upload me-1"></i>Yükle
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Assign Customer Modal -->
+<div class="modal fade" id="assignModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Müşteri Ataması</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="assignForm" action="{{ url_for('assign_catalog_to_customer') }}" method="post">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="selectedCatalog" class="form-label">Katalog</label>
+                        <select class="form-select" id="selectedCatalog" name="catalog_id" required>
+                            <option value="">Katalog seçin...</option>
+                            {% for catalog in catalogs %}
+                            <option value="{{ catalog.id }}">{{ catalog.catalog_name }} ({{ catalog.products_count }} ürün)</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="selectedCustomer" class="form-label">Müşteri</label>
+                        <select class="form-select" id="selectedCustomer" name="customer_id" required>
+                            <option value="">Müşteri seçin...</option>
+                            {% for customer in customers %}
+                            <option value="{{ customer.id }}">{{ customer.company_name }} - {{ customer.contact_person }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="assignmentNotes" class="form-label">Atama Notları (Opsiyonel)</label>
+                        <textarea class="form-control" id="assignmentNotes" name="notes" rows="2" 
+                                  placeholder="Bu atama hakkında notlar..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">İptal</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-check me-1"></i>Atama Yap
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+function openAssignModal(catalogId, catalogName) {
+    document.getElementById('selectedCatalog').value = catalogId;
+    document.querySelector('#assignModal .modal-title').textContent = catalogName + ' - Müşteri Ataması';
+    new bootstrap.Modal(document.getElementById('assignModal')).show();
+}
+
+function removeAssignment(assignmentId) {
+    if (confirm('Bu müşteri atamasını kaldırmak istediğinizden emin misiniz?')) {
+        fetch(`/admin/catalog/assignment/${assignmentId}/remove`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            } else {
+                alert('Hata: ' + data.error);
+            }
+        });
+    }
+}
+
+function editCatalog(catalogId) {
+    // TODO: Implement catalog editing
+    alert('Katalog düzenleme özelliği yakında eklenecek');
+}
+
+function deleteCatalog(catalogId) {
+    if (confirm('Bu katalogu ve tüm ürünlerini silmek istediğinizden emin misiniz? Bu işlem geri alınamaz!')) {
+        fetch(`/admin/catalog/${catalogId}/delete`, {
+            method: 'DELETE',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            } else {
+                alert('Hata: ' + data.error);
+            }
+        });
+    }
+}
+</script>
+
+</body>
+</html>

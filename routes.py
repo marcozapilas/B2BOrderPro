@@ -12,7 +12,7 @@ from utils import load_products, process_excel_file, calculate_cart_total, save_
 from karaca_image_scraper import scrape_images_for_all_products, get_image_scraping_status
 from admin_auth import admin_required, is_admin_logged_in, admin_login_route, admin_logout_route
 import tempfile
-from models import db, Product, Order, Customer, CatalogUpload, OrderStatusHistory, OrderItem, Banner
+from models import db, Product, Order, Customer, CatalogUpload, OrderStatusHistory, OrderItem, Banner, CustomerCatalogAssignment
 from sqlalchemy import func
 
 # Configure upload folder
@@ -1367,6 +1367,212 @@ def download_banner_template():
         logging.error(f"Error creating banner template: {e}")
         flash('Template oluşturulurken hata oluştu', 'error')
         return redirect(url_for('admin_banners_excel'))
+
+# Customer-Catalog Management Routes
+@app.route('/admin/catalog-management')
+def admin_catalog_management():
+    """Customer-Catalog assignment management page"""
+    if not session.get('admin_logged_in'):
+        flash('Katalog yönetimi için admin girişi gerekli', 'error')
+        return redirect(url_for('admin_login'))
+    
+    # Get all catalogs with their assignments
+    catalogs = CatalogUpload.query.order_by(CatalogUpload.upload_date.desc()).all()
+    customers = Customer.query.filter_by(is_admin=False).order_by(Customer.company_name).all()
+    assignments = CustomerCatalogAssignment.query.filter_by(is_active=True).all()
+    
+    # Calculate total products across all catalogs
+    total_products = db.session.query(db.func.count(Product.id)).scalar() or 0
+    
+    return render_template('admin_catalog_management.html', 
+                         catalogs=catalogs, 
+                         customers=customers, 
+                         assignments=assignments,
+                         total_products=total_products)
+
+@app.route('/admin/catalog/upload-with-name', methods=['POST'])
+def upload_catalog_with_name():
+    """Upload a new catalog with proper naming"""
+    if not session.get('admin_logged_in'):
+        return jsonify({'success': False, 'error': 'Admin access required'})
+    
+    try:
+        catalog_name = request.form.get('catalog_name')
+        notes = request.form.get('notes', '')
+        
+        if 'file' not in request.files:
+            flash('Dosya seçilmedi', 'error')
+            return redirect(url_for('admin_catalog_management'))
+        
+        file = request.files['file']
+        if file.filename == '':
+            flash('Dosya seçilmedi', 'error')
+            return redirect(url_for('admin_catalog_management'))
+        
+        if not catalog_name:
+            flash('Katalog adı gerekli', 'error')
+            return redirect(url_for('admin_catalog_management'))
+        
+        # Process Excel file
+        df = pd.read_excel(file)
+        
+        # Create catalog upload record
+        catalog_upload = CatalogUpload(
+            filename=file.filename,
+            catalog_name=catalog_name,
+            uploaded_by='admin',
+            products_count=len(df),
+            notes=notes
+        )
+        db.session.add(catalog_upload)
+        db.session.flush()  # Get catalog ID
+        
+        # Process products and link to catalog
+        products_added = 0
+        for _, row in df.iterrows():
+            try:
+                # Parse product data
+                sku = str(row.get('SKU NO', '')).strip()
+                product_name = str(row.get('SKU ADI', '')).strip()
+                category = str(row.get('Category', '')).strip()
+                selling_price = float(row.get('Selling Price', 0))
+                purchase_price = float(row.get('Purchase Price', 0)) if pd.notna(row.get('Purchase Price')) else None
+                product_link = str(row.get('Link', '')).strip()
+                image_url = str(row.get('Image Link', '')).strip()
+                
+                if not all([sku, product_name, category, selling_price]):
+                    continue
+                
+                # Calculate markup
+                markup_percentage = 0
+                if purchase_price and purchase_price > 0:
+                    markup_percentage = ((selling_price / purchase_price) - 1) * 100
+                
+                # Create product linked to catalog
+                product = Product(
+                    sku=sku + f"_{catalog_upload.id}",  # Ensure unique SKU per catalog
+                    product_name=product_name,
+                    category=category,
+                    sheet_name='Import',
+                    suggested_selling_price=selling_price,
+                    purchase_price=purchase_price,
+                    markup_percentage=markup_percentage,
+                    product_link=product_link,
+                    image_url=image_url,
+                    catalog_id=catalog_upload.id
+                )
+                
+                db.session.add(product)
+                products_added += 1
+                
+            except Exception as e:
+                logging.error(f"Error processing product {sku}: {e}")
+                continue
+        
+        catalog_upload.products_count = products_added
+        db.session.commit()
+        
+        flash(f'Katalog "{catalog_name}" başarıyla yüklendi. {products_added} ürün eklendi.', 'success')
+        return redirect(url_for('admin_catalog_management'))
+        
+    except Exception as e:
+        db.session.rollback()
+        logging.error(f"Error uploading catalog: {e}")
+        flash(f'Katalog yüklenirken hata oluştu: {str(e)}', 'error')
+        return redirect(url_for('admin_catalog_management'))
+
+@app.route('/admin/catalog/assign', methods=['POST'])
+def assign_catalog_to_customer():
+    """Assign a catalog to a customer"""
+    if not session.get('admin_logged_in'):
+        return jsonify({'success': False, 'error': 'Admin access required'})
+    
+    try:
+        catalog_id = request.form.get('catalog_id')
+        customer_id = request.form.get('customer_id')
+        notes = request.form.get('notes', '')
+        
+        if not catalog_id or not customer_id:
+            flash('Katalog ve müşteri seçimi gerekli', 'error')
+            return redirect(url_for('admin_catalog_management'))
+        
+        # Check if assignment already exists
+        existing = CustomerCatalogAssignment.query.filter_by(
+            customer_id=customer_id, 
+            catalog_id=catalog_id
+        ).first()
+        
+        if existing:
+            if existing.is_active:
+                flash('Bu müşteri-katalog ataması zaten mevcut', 'warning')
+            else:
+                existing.is_active = True
+                existing.assigned_date = datetime.utcnow()
+                existing.notes = notes
+                db.session.commit()
+                flash('Mevcut atama yeniden aktifleştirildi', 'success')
+        else:
+            assignment = CustomerCatalogAssignment(
+                customer_id=customer_id,
+                catalog_id=catalog_id,
+                assigned_by='admin',
+                notes=notes
+            )
+            db.session.add(assignment)
+            db.session.commit()
+            flash('Katalog müşteriye başarıyla atandı', 'success')
+        
+        return redirect(url_for('admin_catalog_management'))
+        
+    except Exception as e:
+        db.session.rollback()
+        logging.error(f"Error assigning catalog: {e}")
+        flash(f'Atama yapılırken hata oluştu: {str(e)}', 'error')
+        return redirect(url_for('admin_catalog_management'))
+
+@app.route('/admin/catalog/assignment/<int:assignment_id>/remove', methods=['POST'])
+def remove_catalog_assignment(assignment_id):
+    """Remove catalog assignment from customer"""
+    if not session.get('admin_logged_in'):
+        return jsonify({'success': False, 'error': 'Admin access required'})
+    
+    try:
+        assignment = CustomerCatalogAssignment.query.get_or_404(assignment_id)
+        assignment.is_active = False
+        db.session.commit()
+        
+        return jsonify({'success': True, 'message': 'Atama başarıyla kaldırıldı'})
+        
+    except Exception as e:
+        db.session.rollback()
+        logging.error(f"Error removing assignment: {e}")
+        return jsonify({'success': False, 'error': str(e)})
+
+@app.route('/admin/catalog/<int:catalog_id>/delete', methods=['DELETE'])
+def delete_catalog(catalog_id):
+    """Delete catalog and all its products"""
+    if not session.get('admin_logged_in'):
+        return jsonify({'success': False, 'error': 'Admin access required'})
+    
+    try:
+        catalog = CatalogUpload.query.get_or_404(catalog_id)
+        
+        # Delete all products belonging to this catalog
+        Product.query.filter_by(catalog_id=catalog_id).delete()
+        
+        # Delete all assignments for this catalog
+        CustomerCatalogAssignment.query.filter_by(catalog_id=catalog_id).delete()
+        
+        # Delete the catalog itself
+        db.session.delete(catalog)
+        db.session.commit()
+        
+        return jsonify({'success': True, 'message': 'Katalog ve tüm ürünleri başarıyla silindi'})
+        
+    except Exception as e:
+        db.session.rollback()
+        logging.error(f"Error deleting catalog: {e}")
+        return jsonify({'success': False, 'error': str(e)})
 
 @app.route('/admin/banners/upload', methods=['POST'])
 @login_required

@@ -23,6 +23,7 @@ class Product(db.Model):
     sheet_name = db.Column(db.String(50), nullable=False)  # 'General Products' or 'Textiles'
     is_best_seller = db.Column(db.Boolean, default=False, nullable=False)  # Best seller status
     description_raw = db.Column(db.Text)  # Scraped product description from Karaca UK
+    catalog_id = db.Column(db.Integer, db.ForeignKey('catalog_uploads.id'), nullable=True)  # Link to catalog
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     
@@ -185,9 +186,35 @@ class CatalogUpload(db.Model):
     filename = db.Column(db.String(255), nullable=False)
     products_count = db.Column(db.Integer, nullable=False)
     upload_date = db.Column(db.DateTime, default=datetime.utcnow)
+    catalog_name = db.Column(db.String(200), nullable=False)  # Display name for catalog
+    uploaded_by = db.Column(db.String(100), nullable=False)
+    is_active = db.Column(db.Boolean, default=True)
+    notes = db.Column(db.Text)
+    
+    # Relationships
+    customer_assignments = db.relationship('CustomerCatalogAssignment', backref='catalog', lazy=True)
+    products = db.relationship('Product', backref='catalog_upload', lazy=True)
     
     def __repr__(self):
         return f'<CatalogUpload {self.filename}: {self.products_count} products>'
+
+class CustomerCatalogAssignment(db.Model):
+    """Assign specific catalogs to specific customers"""
+    __tablename__ = 'customer_catalog_assignments'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    customer_id = db.Column(db.Integer, db.ForeignKey('customers.id'), nullable=False)
+    catalog_id = db.Column(db.Integer, db.ForeignKey('catalog_uploads.id'), nullable=False)
+    assigned_date = db.Column(db.DateTime, default=datetime.utcnow)
+    assigned_by = db.Column(db.String(100), nullable=False)  # admin who made assignment
+    is_active = db.Column(db.Boolean, default=True)
+    notes = db.Column(db.Text)
+    
+    # Ensure unique customer-catalog combinations
+    __table_args__ = (db.UniqueConstraint('customer_id', 'catalog_id', name='unique_customer_catalog'),)
+    
+    def __repr__(self):
+        return f'<CustomerCatalogAssignment {self.customer_id}-{self.catalog_id}>'
 
 
 class Banner(db.Model):
