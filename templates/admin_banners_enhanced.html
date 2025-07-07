@@ -328,18 +328,31 @@ document.getElementById('addBannerModal').addEventListener('show.bs.modal', func
 });
 
 function loadProducts() {
+    console.log('Loading products...');
     fetch('/admin/products/search')
-        .then(response => response.json())
+        .then(response => {
+            console.log('Products fetch response status:', response.status);
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            return response.json();
+        })
         .then(data => {
-            if (data.success) {
+            console.log('Products API response:', data);
+            if (data.success && data.products) {
                 products = data.products;
+                console.log(`Loaded ${products.length} products for banner selection`);
                 displayProducts(products);
                 displayMultipleProducts(products);
             } else {
                 console.error('Error loading products:', data.error);
+                alert('Ürünler yüklenirken hata oluştu: ' + (data.error || 'Bilinmeyen hata'));
             }
         })
-        .catch(error => console.error('Error loading products:', error));
+        .catch(error => {
+            console.error('Error loading products:', error);
+            alert('Ürünler yüklenirken ağ hatası oluştu');
+        });
 }
 
 function displayProducts(productList) {
@@ -400,13 +413,23 @@ document.getElementById('productSearch').addEventListener('input', function() {
     displayProducts(filteredProducts);
 });
 
-// Multiple product search functionality
+// Multiple product search functionality  
 document.getElementById('multipleProductSearch').addEventListener('input', function() {
-    const searchTerm = this.value.toLowerCase();
+    const searchTerm = this.value.toLowerCase().trim();
+    console.log('Searching for:', searchTerm);
+    console.log('Total products available:', products.length);
+    
+    if (searchTerm === '') {
+        displayMultipleProducts(products);
+        return;
+    }
+    
     const filteredProducts = products.filter(product => 
         product.product_name.toLowerCase().includes(searchTerm) ||
         product.sku.toLowerCase().includes(searchTerm)
     );
+    
+    console.log(`Found ${filteredProducts.length} products matching "${searchTerm}"`);
     displayMultipleProducts(filteredProducts);
 });
 

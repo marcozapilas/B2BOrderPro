@@ -1360,10 +1360,10 @@ def upload_banner_excel():
 
 # Add products search API for banner management
 @app.route('/admin/products/search')
-@login_required
 def admin_products_search():
     """API endpoint for product search in banner management"""
-    if not current_user.is_admin:
+    # Check admin session
+    if not session.get('admin_logged_in'):
         return jsonify({'success': False, 'error': 'Admin access required'})
         
     try:
