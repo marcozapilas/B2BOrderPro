@@ -214,7 +214,7 @@
                                                         <small class="text-muted">{{ order.customer.contact_person }}</small>
                                                     </td>
                                                     <td><strong>£{{ "%.2f"|format(order.total_value) }}</strong></td>
-                                                    <td>{{ order.updated_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                                                    <td>{{ order.updated_at.strftime('%Y-%m-%d %H:%M') if order.updated_at else order.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
                                                     <td>
                                                         <a href="{{ url_for('admin_review_order', order_id=order.order_id) }}" class="btn btn-warning btn-sm">
                                                             <i class="fas fa-edit me-1"></i>Continue Review
@@ -261,7 +261,7 @@
                                                         <small class="text-muted">{{ order.customer.contact_person }}</small>
                                                     </td>
                                                     <td><strong>£{{ "%.2f"|format(order.total_value) }}</strong></td>
-                                                    <td>{{ order.updated_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                                                    <td>{{ order.updated_at.strftime('%Y-%m-%d %H:%M') if order.updated_at else order.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
                                                     <td>
                                                         <span class="badge bg-primary">Waiting Customer Response</span>
                                                     </td>
@@ -305,7 +305,7 @@
                                                         <small class="text-muted">{{ order.customer.contact_person }}</small>
                                                     </td>
                                                     <td><strong>£{{ "%.2f"|format(order.total_value) }}</strong></td>
-                                                    <td>{{ order.updated_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                                                    <td>{{ order.updated_at.strftime('%Y-%m-%d %H:%M') if order.updated_at else order.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
                                                     <td>
                                                         <button class="btn btn-success btn-sm" onclick="uploadProforma('{{ order.order_id }}')">
                                                             <i class="fas fa-upload me-1"></i>Upload Proforma
