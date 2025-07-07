@@ -371,6 +371,16 @@ This is a Flask-based B2B product catalog and ordering application for Homend. T
 - ✓ Fixed return_credit_balance database field for checkout compatibility
 - ✓ Email system successfully tested and operational
 
+### Chatbot Restriction and System Cleanup (July 7, 2025)
+- ✓ Restricted chatbot to only appear on customer catalog pages (index route)
+- ✓ Chatbot hidden from all admin pages and admin users
+- ✓ Removed image scraping functionality completely from admin dashboard
+- ✓ Updated Excel template to use direct "Image Link" column for Shopify CDN URLs
+- ✓ Added order history protection - only products deleted, never order data
+- ✓ Fixed JavaScript syntax errors in base template
+- ✓ Resolved order subtotal calculation issues with proper order items
+- ✓ Enhanced null value handling in customer authentication data
+
 ### Database Schema
 - **Products**: SKU, name, pricing, category, stock with sheet classification
 - **Customers**: Company details, contact information with order history
