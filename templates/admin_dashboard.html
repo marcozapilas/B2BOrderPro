@@ -633,33 +633,33 @@
     document.addEventListener('DOMContentLoaded', function() {
         console.log('DOM loaded');
         
-        // Add click handler directly
+        // Force dropdown visibility toggle
         var managementDropdown = document.getElementById('managementDropdown');
-        if (managementDropdown) {
+        var dropdownMenu = document.querySelector('.dropdown-menu');
+        
+        if (managementDropdown && dropdownMenu) {
             managementDropdown.addEventListener('click', function(e) {
                 e.preventDefault();
-                var dropdownMenu = this.nextElementSibling;
-                if (dropdownMenu.style.display === 'none' || dropdownMenu.style.display === '') {
-                    dropdownMenu.style.display = 'block';
-                    dropdownMenu.classList.add('show');
+                e.stopPropagation();
+                
+                if (dropdownMenu.classList.contains('show')) {
+                    dropdownMenu.classList.remove('show');
                 } else {
-                    dropdownMenu.style.display = 'none';
+                    dropdownMenu.classList.add('show');
+                }
+            });
+            
+            // Close dropdown when clicking outside
+            document.addEventListener('click', function(e) {
+                if (!managementDropdown.contains(e.target)) {
                     dropdownMenu.classList.remove('show');
                 }
             });
-            console.log('Management dropdown click handler added');
+            
+            console.log('Dropdown handler ready');
         }
         
-        // Close dropdown when clicking outside
-        document.addEventListener('click', function(e) {
-            if (managementDropdown && !managementDropdown.contains(e.target)) {
-                var dropdownMenu = managementDropdown.nextElementSibling;
-                if (dropdownMenu) {
-                    dropdownMenu.style.display = 'none';
-                    dropdownMenu.classList.remove('show');
-                }
-            }
-        });
+
     });
     </script>
 
