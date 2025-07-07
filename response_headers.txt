@@ -1,0 +1,10 @@
+HTTP/1.1 302 FOUND
+Server: gunicorn
+Date: Mon, 07 Jul 2025 10:45:58 GMT
+Connection: close
+Content-Type: text/html; charset=utf-8
+Content-Length: 199
+Location: /login
+Vary: Cookie
+Set-Cookie: session=eyJjYXJ0Ijp7fX0.aGulZg.-f6sj7DOPMqcC3n96Ef4oliyJ0g; HttpOnly; Path=/
+

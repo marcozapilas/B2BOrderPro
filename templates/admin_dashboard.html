@@ -652,10 +652,12 @@
         
         // Close dropdown when clicking outside
         document.addEventListener('click', function(e) {
-            if (!managementDropdown.contains(e.target)) {
+            if (managementDropdown && !managementDropdown.contains(e.target)) {
                 var dropdownMenu = managementDropdown.nextElementSibling;
-                dropdownMenu.style.display = 'none';
-                dropdownMenu.classList.remove('show');
+                if (dropdownMenu) {
+                    dropdownMenu.style.display = 'none';
+                    dropdownMenu.classList.remove('show');
+                }
             }
         });
     });

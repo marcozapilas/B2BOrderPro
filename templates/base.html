@@ -251,41 +251,8 @@
     <script src="{{ url_for('static', filename='js/chatbot.js') }}"></script>
     
     <script>
-    // Global chatbot functions
-    function openGeneralChat() {
-        if (window.chatbot) {
-            chatbot.openChat();
-        } else {
-            document.getElementById('chatModal').classList.add('active');
-            document.getElementById('chatOverlay').classList.add('active');
-        }
-    }
-
-    function closeChat() {
-        if (window.chatbot) {
-            chatbot.closeChat();
-        } else {
-            document.getElementById('chatModal').classList.remove('active');
-            document.getElementById('chatOverlay').classList.remove('active');
-        }
-    }
-
-    function sendMessage() {
-        if (window.chatbot) {
-            chatbot.sendMessage();
-        }
-    }
-
-    function handleEnterKey(event) {
-        if (event.key === 'Enter' && !event.shiftKey) {
-            event.preventDefault();
-            sendMessage();
-        }
-    }
-
-    // Safe initialization
     document.addEventListener('DOMContentLoaded', function() {
-        console.log('App loaded');
+        console.log('Base template loaded');
     });
     </script>
     {% endif %}
