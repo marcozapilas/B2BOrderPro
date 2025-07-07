@@ -95,7 +95,7 @@
                                     <th>Link Türü</th>
                                     <th>Hedef</th>
                                     <th>Durum</th>
-                                    <th>Sıralama</th>
+                                    <th width="140">Sıralama</th>
                                     <th width="150">İşlemler</th>
                                 </tr>
                             </thead>
@@ -140,7 +140,29 @@
                                             {% if banner.is_active %}Aktif{% else %}Pasif{% endif %}
                                         </span>
                                     </td>
-                                    <td>{{ banner.order_position }}</td>
+                                    <td class="order-cell">
+                                        <div class="d-flex align-items-center">
+                                            <input type="number" class="form-control form-control-sm me-2" 
+                                                   style="width: 70px;" 
+                                                   value="{{ banner.order_position }}" 
+                                                   min="1" max="99"
+                                                   onchange="updateBannerOrder({{ banner.id }}, this.value)">
+                                            <div class="btn-group-vertical" style="height: 35px;">
+                                                <button class="btn btn-outline-primary btn-sm py-0" 
+                                                        style="font-size: 10px; height: 17px; line-height: 1;" 
+                                                        onclick="moveBannerUp({{ banner.id }})" 
+                                                        title="Yukarı Taşı">
+                                                    <i class="fas fa-chevron-up"></i>
+                                                </button>
+                                                <button class="btn btn-outline-primary btn-sm py-0" 
+                                                        style="font-size: 10px; height: 17px; line-height: 1;" 
+                                                        onclick="moveBannerDown({{ banner.id }})" 
+                                                        title="Aşağı Taşı">
+                                                    <i class="fas fa-chevron-down"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </td>
                                     <td>
                                         <button class="btn btn-sm btn-outline-primary me-1" 
                                                 onclick="editBanner({{ banner.id }})" title="Düzenle">
@@ -587,6 +609,86 @@ function toggleBannerStatus(bannerId) {
             alert('Hata: ' + data.error);
         }
     });
+}
+
+// Easy banner ordering functions
+function updateBannerOrder(bannerId, newOrder) {
+    fetch(`/admin/banners/${bannerId}/order`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+            order_position: parseInt(newOrder)
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Show success message briefly
+            showOrderMessage('Sıralama güncellendi!', 'success');
+            setTimeout(() => location.reload(), 1000);
+        } else {
+            alert('Hata: ' + data.error);
+        }
+    });
+}
+
+function moveBannerUp(bannerId) {
+    fetch(`/admin/banners/${bannerId}/move-up`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showOrderMessage('Banner yukarı taşındı!', 'success');
+            setTimeout(() => location.reload(), 800);
+        } else {
+            showOrderMessage(data.error || 'Hata oluştu', 'error');
+        }
+    });
+}
+
+function moveBannerDown(bannerId) {
+    fetch(`/admin/banners/${bannerId}/move-down`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showOrderMessage('Banner aşağı taşındı!', 'success');
+            setTimeout(() => location.reload(), 800);
+        } else {
+            showOrderMessage(data.error || 'Hata oluştu', 'error');
+        }
+    });
+}
+
+function showOrderMessage(message, type) {
+    // Remove existing message
+    const existing = document.querySelector('.order-message');
+    if (existing) existing.remove();
+    
+    // Create new message
+    const messageDiv = document.createElement('div');
+    messageDiv.className = `alert alert-${type === 'success' ? 'success' : 'danger'} order-message`;
+    messageDiv.style.cssText = 'position: fixed; top: 20px; right: 20px; z-index: 9999; min-width: 250px;';
+    messageDiv.innerHTML = `<i class="fas fa-${type === 'success' ? 'check' : 'exclamation-triangle'} me-2"></i>${message}`;
+    
+    document.body.appendChild(messageDiv);
+    
+    // Auto remove after 3 seconds
+    setTimeout(() => {
+        if (messageDiv.parentNode) {
+            messageDiv.remove();
+        }
+    }, 3000);
 }
 
 function deleteBanner(bannerId) {

@@ -1169,6 +1169,93 @@ def delete_banner(banner_id):
         logging.error(f"Error deleting banner: {e}")
         return jsonify({'success': False, 'error': str(e)})
 
+@app.route('/admin/banners/<int:banner_id>/order', methods=['POST'])
+def update_banner_order(banner_id):
+    """Update banner order position"""
+    if not session.get('admin_logged_in'):
+        return jsonify({'success': False, 'error': 'Admin access required'})
+    
+    try:
+        data = request.get_json()
+        new_order = data.get('order_position')
+        
+        if not new_order or new_order < 1:
+            return jsonify({'success': False, 'error': 'Geçersiz sıralama değeri'})
+        
+        banner = Banner.query.get_or_404(banner_id)
+        banner.order_position = new_order
+        db.session.commit()
+        
+        return jsonify({'success': True, 'message': 'Sıralama güncellendi'})
+    except Exception as e:
+        logging.error(f"Error updating banner order: {e}")
+        return jsonify({'success': False, 'error': str(e)})
+
+@app.route('/admin/banners/<int:banner_id>/move-up', methods=['POST'])
+def move_banner_up(banner_id):
+    """Move banner up in order"""
+    if not session.get('admin_logged_in'):
+        return jsonify({'success': False, 'error': 'Admin access required'})
+    
+    try:
+        banner = Banner.query.get_or_404(banner_id)
+        current_order = banner.order_position
+        
+        if current_order <= 1:
+            return jsonify({'success': False, 'error': 'Banner zaten en üstte'})
+        
+        # Find banner above this one
+        above_banner = Banner.query.filter_by(order_position=current_order - 1).first()
+        
+        if above_banner:
+            # Swap positions
+            above_banner.order_position = current_order
+            banner.order_position = current_order - 1
+        else:
+            # Just move up
+            banner.order_position = current_order - 1
+        
+        db.session.commit()
+        return jsonify({'success': True, 'message': 'Banner yukarı taşındı'})
+        
+    except Exception as e:
+        logging.error(f"Error moving banner up: {e}")
+        return jsonify({'success': False, 'error': str(e)})
+
+@app.route('/admin/banners/<int:banner_id>/move-down', methods=['POST'])
+def move_banner_down(banner_id):
+    """Move banner down in order"""
+    if not session.get('admin_logged_in'):
+        return jsonify({'success': False, 'error': 'Admin access required'})
+    
+    try:
+        banner = Banner.query.get_or_404(banner_id)
+        current_order = banner.order_position
+        
+        # Find max order position
+        max_order = db.session.query(db.func.max(Banner.order_position)).scalar() or 1
+        
+        if current_order >= max_order:
+            return jsonify({'success': False, 'error': 'Banner zaten en altta'})
+        
+        # Find banner below this one
+        below_banner = Banner.query.filter_by(order_position=current_order + 1).first()
+        
+        if below_banner:
+            # Swap positions
+            below_banner.order_position = current_order
+            banner.order_position = current_order + 1
+        else:
+            # Just move down
+            banner.order_position = current_order + 1
+        
+        db.session.commit()
+        return jsonify({'success': True, 'message': 'Banner aşağı taşındı'})
+        
+    except Exception as e:
+        logging.error(f"Error moving banner down: {e}")
+        return jsonify({'success': False, 'error': str(e)})
+
 # Add banner edit route
 @app.route('/admin/banners/<int:banner_id>/edit', methods=['GET', 'POST'])
 def admin_banners_edit(banner_id):
