@@ -194,8 +194,18 @@
                                     {% endfor %}
                                 </tbody>
                                 <tfoot class="table-light">
+                                    {% set vat_excluded_total = order_data.total_value / 1.2 %}
+                                    {% set vat_amount = order_data.total_value - vat_excluded_total %}
                                     <tr>
-                                        <th colspan="4" class="text-end">Total Order Value:</th>
+                                        <th colspan="4" class="text-end">Subtotal (excl. VAT):</th>
+                                        <th class="text-muted">£{{ "%.2f"|format(vat_excluded_total) }}</th>
+                                    </tr>
+                                    <tr>
+                                        <th colspan="4" class="text-end">VAT (20%):</th>
+                                        <th class="text-muted">£{{ "%.2f"|format(vat_amount) }}</th>
+                                    </tr>
+                                    <tr>
+                                        <th colspan="4" class="text-end">Total (incl. VAT):</th>
                                         <th class="text-primary h5">£{{ "%.2f"|format(order_data.total_value) }}</th>
                                     </tr>
                                 </tfoot>

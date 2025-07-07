@@ -108,8 +108,20 @@
                             <span>{{ cart_items|sum(attribute='quantity') }}</span>
                         </div>
                         <hr>
+                        {% set vat_excluded_total = total / 1.2 %}
+                        {% set vat_amount = total - vat_excluded_total %}
+                        
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Subtotal (excl. VAT):</span>
+                            <span>£{{ "%.2f"|format(vat_excluded_total) }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2 text-muted">
+                            <span>VAT (20%):</span>
+                            <span>£{{ "%.2f"|format(vat_amount) }}</span>
+                        </div>
+                        <hr>
                         <div class="d-flex justify-content-between mb-3">
-                            <strong>Total Amount:</strong>
+                            <strong>Total (incl. VAT):</strong>
                             <strong class="text-primary h4">£{{ "%.2f"|format(total) }}</strong>
                         </div>
                         

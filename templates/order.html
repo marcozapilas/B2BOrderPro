@@ -55,9 +55,16 @@
                     
 
                     
+                    {% set vat_excluded_total = cart_total / 1.2 %}
+                    {% set vat_amount = cart_total - vat_excluded_total %}
+                    
                     <div class="d-flex justify-content-between mb-2">
-                        <span>Subtotal:</span>
-                        <span>£{{ "%.2f"|format(cart_total) }}</span>
+                        <span>Subtotal (excl. VAT):</span>
+                        <span>£{{ "%.2f"|format(vat_excluded_total) }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2 text-muted">
+                        <span>VAT (20%):</span>
+                        <span>£{{ "%.2f"|format(vat_amount) }}</span>
                     </div>
                     
                     {% if current_user and current_user.return_credit_balance > 0 %}
@@ -69,7 +76,7 @@
                     
                     <hr>
                     <div class="d-flex justify-content-between mb-3">
-                        <strong>Total Amount:</strong>
+                        <strong>Total Amount (incl. VAT):</strong>
                         <strong class="text-primary h4" id="finalTotal">£{{ "%.2f"|format(cart_total) }}</strong>
                     </div>
                     

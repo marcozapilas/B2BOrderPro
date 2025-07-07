@@ -46,8 +46,18 @@
                             <td><strong>Order ID:</strong></td>
                             <td>{{ order.order_id }}</td>
                         </tr>
+                        {% set vat_excluded_total = purchase_total / 1.2 %}
+                        {% set vat_amount = purchase_total - vat_excluded_total %}
                         <tr>
-                            <td><strong>Total:</strong></td>
+                            <td><strong>Subtotal (excl. VAT):</strong></td>
+                            <td>£{{ "%.2f"|format(vat_excluded_total) }}</td>
+                        </tr>
+                        <tr>
+                            <td><strong>VAT (20%):</strong></td>
+                            <td class="text-muted">£{{ "%.2f"|format(vat_amount) }}</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Total (incl. VAT):</strong></td>
                             <td class="fw-bold text-primary">£{{ "%.2f"|format(purchase_total) }}</td>
                         </tr>
                         <tr>

@@ -530,7 +530,9 @@ def admin_order_details(order_id):
                     <p><strong>Status:</strong> 
                         <span class="badge bg-{'success' if order.status == 'confirmed' else 'warning'}">{order.status.title()}</span>
                     </p>
-                    <p><strong>Total:</strong> £{order.total_value:.2f}</p>
+                    <p><strong>Subtotal (excl. VAT):</strong> £{(order.total_value / 1.2):.2f}</p>
+                    <p><strong>VAT (20%):</strong> £{(order.total_value - (order.total_value / 1.2)):.2f}</p>
+                    <p><strong>Total (incl. VAT):</strong> £{order.total_value:.2f}</p>
                 </div>
                 <div class="col-md-6">
                     <h6>Customer Information</h6>
