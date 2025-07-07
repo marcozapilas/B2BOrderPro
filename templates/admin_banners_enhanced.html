@@ -109,8 +109,8 @@
                                             <span class="badge bg-warning">Kategori</span>
                                         {% elif banner.link_type == 'bestsellers' %}
                                             <span class="badge bg-success">Best Sellers</span>
-                                        {% elif banner.link_type == 'custom' %}
-                                            <span class="badge bg-secondary">Özel Link</span>
+                                        {% elif banner.link_type == 'multiple' %}
+                                            <span class="badge bg-info">Çoklu Ürün</span>
                                         {% endif %}
                                     </td>
                                     <td>
@@ -126,8 +126,8 @@
                                             Kategori: {{ banner.filter_value }}
                                         {% elif banner.link_type == 'bestsellers' %}
                                             En Çok Satan Ürünler
-                                        {% elif banner.link_type == 'custom' %}
-                                            {{ banner.custom_url[:50] }}...
+                                        {% elif banner.link_type == 'multiple' %}
+                                            Çoklu Ürün ({{ banner.selected_products.split(',')|length if banner.selected_products else 0 }} ürün)
                                         {% endif %}
                                     </td>
                                     <td>
@@ -197,28 +197,28 @@
                     <div class="mb-3">
                         <label class="form-label">Banner Link Türü</label>
                         <div class="row">
-                            <div class="col-6 col-md-3">
+                            <div class="col-6 col-md-4">
                                 <input type="radio" class="btn-check" name="link_type" id="linkProduct" value="product" checked>
                                 <label class="btn btn-outline-primary w-100" for="linkProduct">
                                     <i class="fas fa-box me-1"></i><br>Tekli Ürün
                                 </label>
                             </div>
-                            <div class="col-6 col-md-3">
+                            <div class="col-6 col-md-4">
                                 <input type="radio" class="btn-check" name="link_type" id="linkCategory" value="category">
                                 <label class="btn btn-outline-warning w-100" for="linkCategory">
                                     <i class="fas fa-tags me-1"></i><br>Kategori
                                 </label>
                             </div>
-                            <div class="col-6 col-md-3">
+                            <div class="col-6 col-md-4">
                                 <input type="radio" class="btn-check" name="link_type" id="linkBestsellers" value="bestsellers">
                                 <label class="btn btn-outline-success w-100" for="linkBestsellers">
                                     <i class="fas fa-star me-1"></i><br>Best Sellers
                                 </label>
                             </div>
-                            <div class="col-6 col-md-3">
-                                <input type="radio" class="btn-check" name="link_type" id="linkCustom" value="custom">
-                                <label class="btn btn-outline-secondary w-100" for="linkCustom">
-                                    <i class="fas fa-link me-1"></i><br>Özel Link
+                            <div class="col-12 mt-2">
+                                <input type="radio" class="btn-check" name="link_type" id="linkMultiple" value="multiple">
+                                <label class="btn btn-outline-info w-100" for="linkMultiple">
+                                    <i class="fas fa-layer-group me-1"></i> Çoklu Ürün Seçimi (Homend gibi)
                                 </label>
                             </div>
                         </div>
@@ -257,11 +257,21 @@
                         </div>
                     </div>
 
-                    <!-- Custom URL Section -->
-                    <div id="customSection" class="link-type-section">
-                        <h6>Özel Link</h6>
-                        <input type="url" class="form-control" name="custom_url" id="customUrl"
-                               placeholder="https://example.com">
+                    <!-- Multiple Products Section -->
+                    <div id="multipleSection" class="link-type-section">
+                        <h6>Çoklu Ürün Seçimi</h6>
+                        <div class="mb-3">
+                            <input type="text" class="form-control" id="multipleProductSearch" 
+                                   placeholder="Ürün adı veya SKU ile arayın... (Homend için 'homend' yazın)">
+                        </div>
+                        <div class="product-selector" id="multipleProductList">
+                            <!-- Products will be loaded here -->
+                        </div>
+                        <div id="selectedMultipleProducts" class="mt-2">
+                            <h6>Seçilen Ürünler:</h6>
+                            <div id="selectedProductsList"></div>
+                        </div>
+                        <input type="hidden" name="selected_products" id="selectedProductIds">
                     </div>
 
                     <!-- Order Position -->
@@ -291,14 +301,21 @@ document.querySelectorAll('input[name="link_type"]').forEach(radio => {
         });
         
         // Show selected section
-        const sectionId = this.value + 'Section';
-        document.getElementById(sectionId).classList.add('active');
+        let sectionId = this.value + 'Section';
+        if (this.value === 'bestsellers') {
+            sectionId = 'bestsellersSection';
+        }
+        const section = document.getElementById(sectionId);
+        if (section) {
+            section.classList.add('active');
+        }
     });
 });
 
 // Product search and selection
 let products = [];
 let selectedProduct = null;
+let selectedMultipleProducts = [];
 
 // Load products on modal open
 document.getElementById('addBannerModal').addEventListener('show.bs.modal', function() {
@@ -309,8 +326,13 @@ function loadProducts() {
     fetch('/admin/products/search')
         .then(response => response.json())
         .then(data => {
-            products = data.products;
-            displayProducts(products);
+            if (data.success) {
+                products = data.products;
+                displayProducts(products);
+                displayMultipleProducts(products);
+            } else {
+                console.error('Error loading products:', data.error);
+            }
         })
         .catch(error => console.error('Error loading products:', error));
 }
@@ -373,6 +395,102 @@ document.getElementById('productSearch').addEventListener('input', function() {
     displayProducts(filteredProducts);
 });
 
+// Multiple product search functionality
+document.getElementById('multipleProductSearch').addEventListener('input', function() {
+    const searchTerm = this.value.toLowerCase();
+    const filteredProducts = products.filter(product => 
+        product.product_name.toLowerCase().includes(searchTerm) ||
+        product.sku.toLowerCase().includes(searchTerm)
+    );
+    displayMultipleProducts(filteredProducts);
+});
+
+function displayMultipleProducts(productList) {
+    const productListElement = document.getElementById('multipleProductList');
+    productListElement.innerHTML = '';
+    
+    productList.forEach(product => {
+        const productItem = document.createElement('div');
+        productItem.className = 'product-item';
+        const isSelected = selectedMultipleProducts.some(p => p.id === product.id);
+        if (isSelected) {
+            productItem.classList.add('selected');
+        }
+        
+        productItem.innerHTML = `
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <strong>${product.product_name}</strong><br>
+                    <small class="text-muted">SKU: ${product.sku}</small>
+                </div>
+                <div class="text-end">
+                    <span class="badge bg-success">£${product.suggested_selling_price}</span>
+                    ${product.markup_percentage ? `<br><small class="text-muted">+${Math.round(product.markup_percentage)}%</small>` : ''}
+                </div>
+            </div>
+        `;
+        
+        productItem.addEventListener('click', () => toggleMultipleProduct(product, productItem));
+        productListElement.appendChild(productItem);
+    });
+}
+
+function toggleMultipleProduct(product, element) {
+    const existingIndex = selectedMultipleProducts.findIndex(p => p.id === product.id);
+    
+    if (existingIndex > -1) {
+        // Remove product
+        selectedMultipleProducts.splice(existingIndex, 1);
+        element.classList.remove('selected');
+    } else {
+        // Add product
+        selectedMultipleProducts.push(product);
+        element.classList.add('selected');
+    }
+    
+    updateSelectedMultipleProductsDisplay();
+}
+
+function updateSelectedMultipleProductsDisplay() {
+    const selectedList = document.getElementById('selectedProductsList');
+    const selectedIds = document.getElementById('selectedProductIds');
+    
+    if (selectedMultipleProducts.length === 0) {
+        selectedList.innerHTML = '<div class="text-muted">Henüz ürün seçilmedi</div>';
+        selectedIds.value = '';
+        return;
+    }
+    
+    selectedList.innerHTML = '';
+    const ids = [];
+    
+    selectedMultipleProducts.forEach(product => {
+        ids.push(product.id);
+        const productBadge = document.createElement('span');
+        productBadge.className = 'badge bg-primary me-1 mb-1';
+        productBadge.innerHTML = `
+            ${product.product_name} 
+            <button type="button" class="btn-close btn-close-white ms-1" style="font-size:10px;" onclick="removeMultipleProduct(${product.id})"></button>
+        `;
+        selectedList.appendChild(productBadge);
+    });
+    
+    selectedIds.value = ids.join(',');
+}
+
+function removeMultipleProduct(productId) {
+    selectedMultipleProducts = selectedMultipleProducts.filter(p => p.id !== productId);
+    updateSelectedMultipleProductsDisplay();
+    
+    // Update visual in product list
+    const searchTerm = document.getElementById('multipleProductSearch').value.toLowerCase();
+    const filteredProducts = products.filter(product => 
+        product.product_name.toLowerCase().includes(searchTerm) ||
+        product.sku.toLowerCase().includes(searchTerm)
+    );
+    displayMultipleProducts(filteredProducts);
+}
+
 // Banner management functions
 function toggleBannerStatus(bannerId) {
     fetch(`/admin/banners/${bannerId}/toggle`, {
@@ -408,8 +526,58 @@ function deleteBanner(bannerId) {
 }
 
 function editBanner(bannerId) {
-    // Edit functionality will be implemented next
-    alert('Düzenleme özelliği yakında eklenecek!');
+    fetch(`/admin/banners/${bannerId}/edit`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                const banner = data.banner;
+                
+                // Fill edit modal
+                document.getElementById('bannerTitle').value = banner.title;
+                document.getElementById('bannerImageUrl').value = banner.banner_image_url;
+                document.getElementById('orderPosition').value = banner.order_position;
+                
+                // Set link type
+                document.querySelector(`input[name="link_type"][value="${banner.link_type}"]`).checked = true;
+                
+                // Show appropriate section
+                document.querySelectorAll('.link-type-section').forEach(section => {
+                    section.classList.remove('active');
+                });
+                
+                let sectionId = banner.link_type + 'Section';
+                if (banner.link_type === 'bestsellers') {
+                    sectionId = 'bestsellersSection';
+                }
+                const section = document.getElementById(sectionId);
+                if (section) {
+                    section.classList.add('active');
+                }
+                
+                // Set specific values
+                if (banner.link_type === 'product' && banner.product_id) {
+                    document.getElementById('selectedProductId').value = banner.product_id;
+                } else if (banner.link_type === 'category' && banner.filter_value) {
+                    document.getElementById('categorySelect').value = banner.filter_value;
+                } else if (banner.link_type === 'multiple' && banner.selected_products) {
+                    document.getElementById('selectedProductIds').value = banner.selected_products;
+                }
+                
+                // Change modal title and form action
+                document.querySelector('#addBannerModal .modal-title').textContent = 'Banner Düzenle';
+                document.getElementById('addBannerForm').action = `/admin/banners/${bannerId}/edit`;
+                
+                // Show modal
+                new bootstrap.Modal(document.getElementById('addBannerModal')).show();
+                
+            } else {
+                alert('Banner bilgileri alınamadı: ' + data.error);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Banner düzenleme sırasında hata oluştu');
+        });
 }
 </script>
 

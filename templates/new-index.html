@@ -99,8 +99,8 @@
                             window.location.href = '/?category={{ banner.filter_value }}'
                         {% elif banner.link_type == 'bestsellers' %}
                             window.location.href = '/?type=best_seller'
-                        {% elif banner.link_type == 'custom' and banner.custom_url %}
-                            window.open('{{ banner.custom_url }}', '_blank')
+                        {% elif banner.link_type == 'multiple' %}
+                            window.location.href = '/?search=homend'
                         {% endif %}
                     ">
                         <img src="{{ banner.banner_image_url }}" class="d-block w-100" alt="{{ banner.title }}">

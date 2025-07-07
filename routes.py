@@ -1061,28 +1061,59 @@ def add_banner():
         return jsonify({'success': False, 'error': 'Admin access required'})
     
     try:
-        data = request.get_json()
+        title = request.form.get('title')
+        link_type = request.form.get('link_type', 'product')
+        banner_image_url = request.form.get('banner_image_url')
+        order_position = int(request.form.get('order_position', 1))
         
-        # Get next order position
-        max_position = db.session.query(func.max(Banner.order_position)).scalar() or 0
+        # Handle different link types
+        product_id = None
+        filter_value = None
+        selected_products = None
         
+        if link_type == 'product':
+            product_id = request.form.get('product_id')
+            if not product_id:
+                flash('Ürün seçimi gerekli', 'error')
+                return redirect(url_for('admin_banners'))
+        elif link_type == 'category':
+            filter_value = request.form.get('filter_value')
+            if not filter_value:
+                flash('Kategori seçimi gerekli', 'error')
+                return redirect(url_for('admin_banners'))
+        elif link_type == 'multiple':
+            selected_products = request.form.get('selected_products')
+            if not selected_products:
+                flash('En az bir ürün seçimi gerekli', 'error')
+                return redirect(url_for('admin_banners'))
+        
+        if not all([title, banner_image_url]):
+            flash('Başlık ve görsel URL gerekli', 'error')
+            return redirect(url_for('admin_banners'))
+        
+        # Create new banner
         banner = Banner(
-            title=data['title'],
-            product_id=data['product_id'],
-            banner_image_url=data['banner_image_url'],
-            is_active=data.get('is_active', True),
-            order_position=max_position + 1
+            title=title,
+            link_type=link_type,
+            product_id=product_id,
+            filter_value=filter_value,
+            selected_products=selected_products,
+            banner_image_url=banner_image_url,
+            order_position=order_position,
+            is_active=True
         )
         
         db.session.add(banner)
         db.session.commit()
         
-        return jsonify({'success': True, 'banner': banner.to_dict()})
+        flash('Banner başarıyla eklendi', 'success')
+        return redirect(url_for('admin_banners'))
         
     except Exception as e:
         db.session.rollback()
         logging.error(f"Error adding banner: {e}")
-        return jsonify({'success': False, 'error': str(e)})
+        flash(f'Banner eklenirken hata oluştu: {str(e)}', 'error')
+        return redirect(url_for('admin_banners'))
 
 @app.route('/admin/banners/<int:banner_id>/toggle', methods=['POST'])
 @login_required
@@ -1123,6 +1154,109 @@ def delete_banner(banner_id):
         db.session.rollback()
         logging.error(f"Error deleting banner: {e}")
         return jsonify({'success': False, 'error': str(e)})
+
+# Add banner edit route
+@app.route('/admin/banners/<int:banner_id>/edit', methods=['GET', 'POST'])
+@login_required
+def admin_banners_edit(banner_id):
+    """Edit banner"""
+    if not current_user.is_admin:
+        return jsonify({'success': False, 'error': 'Admin access required'})
+    
+    banner = Banner.query.get_or_404(banner_id)
+    
+    if request.method == 'GET':
+        # Return banner data for editing
+        return jsonify({
+            'success': True,
+            'banner': {
+                'id': banner.id,
+                'title': banner.title,
+                'link_type': banner.link_type,
+                'product_id': banner.product_id,
+                'filter_value': banner.filter_value,
+                'selected_products': banner.selected_products,
+                'banner_image_url': banner.banner_image_url,
+                'order_position': banner.order_position,
+                'is_active': banner.is_active
+            }
+        })
+    
+    elif request.method == 'POST':
+        # Update banner
+        try:
+            banner.title = request.form.get('title')
+            banner.link_type = request.form.get('link_type', 'product')
+            banner.banner_image_url = request.form.get('banner_image_url')
+            banner.order_position = int(request.form.get('order_position', 1))
+            
+            # Handle different link types
+            banner.product_id = None
+            banner.filter_value = None
+            banner.selected_products = None
+            
+            if banner.link_type == 'product':
+                banner.product_id = request.form.get('product_id')
+            elif banner.link_type == 'category':
+                banner.filter_value = request.form.get('filter_value')
+            elif banner.link_type == 'multiple':
+                banner.selected_products = request.form.get('selected_products')
+            
+            db.session.commit()
+            
+            flash('Banner başarıyla güncellendi', 'success')
+            return redirect(url_for('admin_banners'))
+            
+        except Exception as e:
+            db.session.rollback()
+            logging.error(f"Error updating banner: {e}")
+            flash(f'Banner güncellenirken hata oluştu: {str(e)}', 'error')
+            return redirect(url_for('admin_banners'))
+
+# Add products search API for banner management
+@app.route('/admin/products/search')
+@login_required
+def admin_products_search():
+    """API endpoint for product search in banner management"""
+    if not current_user.is_admin:
+        return jsonify({'success': False, 'error': 'Admin access required'})
+        
+    try:
+        search = request.args.get('search', '')
+        query = Product.query
+        
+        if search:
+            query = query.filter(
+                db.or_(
+                    Product.product_name.ilike(f'%{search}%'),
+                    Product.sku.ilike(f'%{search}%')
+                )
+            )
+        else:
+            query = query.limit(50)  # Limit when no search to prevent overload
+        
+        products = query.all()
+        products_data = []
+        
+        for product in products:
+            products_data.append({
+                'id': product.id,
+                'product_name': product.product_name,
+                'sku': product.sku,
+                'suggested_selling_price': float(product.suggested_selling_price) if product.suggested_selling_price else 0,
+                'markup_percentage': float(product.markup_percentage) if product.markup_percentage else 0
+            })
+        
+        return jsonify({
+            'success': True,
+            'products': products_data
+        })
+        
+    except Exception as e:
+        return jsonify({
+            'success': False,
+            'error': str(e)
+        })
 
 @app.route('/admin/products/<int:product_id>/toggle-bestseller', methods=['POST'])
 @login_required
