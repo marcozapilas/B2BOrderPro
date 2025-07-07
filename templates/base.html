@@ -173,7 +173,8 @@
 
 
 
-    <!-- Simple B2B Chatbot System - For All Users -->
+    <!-- Simple B2B Chatbot System - Only for Customer Catalog Pages -->
+    {% if request.endpoint == 'index' and not (current_user.is_authenticated and current_user.is_admin) %}
     <!-- Chatbot CSS -->
     <link href="{{ url_for('static', filename='css/simple-chatbot.css') }}" rel="stylesheet">
     
@@ -181,7 +182,7 @@
     <button class="general-chat-button" onclick="openGeneralChat()" title="B2B Sales Assistant">
         <i class="fas fa-comments"></i>
     </button>
-
+    
     <!-- Chat Overlay -->
     <div class="chat-overlay" id="chatOverlay" onclick="closeChat()"></div>
 
@@ -300,6 +301,7 @@
         console.log('Simple chatbot loaded');
     });
     </script>
+    {% endif %}
     
     {% block extra_scripts %}{% endblock %}
 </body>

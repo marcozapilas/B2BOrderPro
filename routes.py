@@ -818,20 +818,20 @@ def delete_upload(upload_id):
 @app.route('/admin/delete-all-products', methods=['DELETE'])
 @login_required
 def delete_all_products():
-    """Delete all products and upload records"""
+    """Delete only products and upload records - preserve orders"""
     try:
-        # Delete all products
+        # Only delete products - preserve orders and order history
         products_count = Product.query.count()
         Product.query.delete()
         
-        # Delete all upload records
+        # Delete upload records
         CatalogUpload.query.delete()
         
         db.session.commit()
         
         return jsonify({
             'success': True,
-            'message': f'Deleted all {products_count} products and upload records'
+            'message': f'Deleted all {products_count} products and upload records (orders preserved)'
         })
         
     except Exception as e:
