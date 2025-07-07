@@ -288,10 +288,10 @@
         try {
             {% if current_user.is_authenticated %}
             window.currentUser = {
-                id: "{{ current_user.id if current_user.id else 'guest' }}",
-                name: "{{ current_user.contact_person if current_user.contact_person else 'User' }}",
-                company: "{{ current_user.company_name if current_user.company_name else 'Company' }}",
-                email: "{{ current_user.email if current_user.email else 'user@example.com' }}"
+                id: {{ current_user.id if current_user.id else 0 }},
+                name: {{ current_user.contact_person|default('User')|tojson }},
+                company: {{ current_user.company_name|default('Company')|tojson }},
+                email: {{ current_user.email|default('user@example.com')|tojson }}
             };
             {% endif %}
             
