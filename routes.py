@@ -288,11 +288,23 @@ def checkout():
 @app.route('/submit_order', methods=['POST'])
 @login_required
 def submit_order():
-    """Process order submission"""
+    """Process order submission with duplicate prevention"""
     try:
         if not session.get('cart'):
             flash('Your cart is empty', 'warning')
             return redirect(url_for('index'))
+        
+        # Check for recent orders to prevent duplicates (within last 30 seconds)
+        from datetime import timedelta
+        recent_cutoff = datetime.now() - timedelta(seconds=30)
+        recent_order = Order.query.filter_by(customer_id=current_user.id).filter(
+            Order.created_at > recent_cutoff,
+            Order.status == 'pending'
+        ).first()
+        
+        if recent_order:
+            flash('Duplicate order detected. Please wait before submitting another order.', 'warning')
+            return redirect(url_for('cart'))
         
         # Get order notes
         notes = request.form.get('notes', '')

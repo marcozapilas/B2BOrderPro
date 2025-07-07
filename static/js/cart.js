@@ -33,11 +33,35 @@ class CartManager {
             }
         });
 
-        // Checkout form validation
+        // Checkout form validation with double-click prevention
         const checkoutForm = document.getElementById('checkout-form');
         if (checkoutForm) {
+            let isSubmitting = false;
             checkoutForm.addEventListener('submit', (e) => {
+                // Prevent double submission
+                if (isSubmitting) {
+                    e.preventDefault();
+                    return false;
+                }
+                isSubmitting = true;
+                
+                // Disable submit button
+                const submitBtn = checkoutForm.querySelector('button[type="submit"]');
+                if (submitBtn) {
+                    submitBtn.disabled = true;
+                    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Processing...';
+                }
+                
                 this.validateCheckoutForm(e);
+                
+                // Re-enable after 5 seconds if submission fails
+                setTimeout(() => {
+                    isSubmitting = false;
+                    if (submitBtn) {
+                        submitBtn.disabled = false;
+                        submitBtn.innerHTML = '<i class="fas fa-credit-card me-2"></i>Submit Order';
+                    }
+                }, 5000);
             });
         }
     }
