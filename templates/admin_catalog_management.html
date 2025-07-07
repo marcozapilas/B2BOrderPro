@@ -274,13 +274,43 @@ function removeAssignment(assignmentId) {
             } else {
                 alert('Hata: ' + data.error);
             }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Ağ hatası oluştu');
         });
     }
 }
 
 function editCatalog(catalogId) {
-    // TODO: Implement catalog editing
-    alert('Katalog düzenleme özelliği yakında eklenecek');
+    // Create edit modal dynamically
+    const catalogCard = document.querySelector(`button[onclick="editCatalog(${catalogId})"]`).closest('.card');
+    const catalogName = catalogCard.querySelector('h5').textContent;
+    
+    const newName = prompt('Yeni katalog adını girin:', catalogName);
+    if (newName && newName.trim() !== '' && newName !== catalogName) {
+        fetch(`/admin/catalog/${catalogId}/edit`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                catalog_name: newName.trim()
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            } else {
+                alert('Hata: ' + data.error);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Ağ hatası oluştu');
+        });
+    }
 }
 
 function deleteCatalog(catalogId) {

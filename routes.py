@@ -1591,6 +1591,30 @@ def delete_catalog(catalog_id):
         logging.error(f"Error deleting catalog: {e}")
         return jsonify({'success': False, 'error': str(e)})
 
+@app.route('/admin/catalog/<int:catalog_id>/edit', methods=['POST'])
+def edit_catalog(catalog_id):
+    """Edit catalog name"""
+    if not session.get('admin_logged_in'):
+        return jsonify({'success': False, 'error': 'Admin access required'})
+    
+    try:
+        data = request.get_json()
+        catalog_name = data.get('catalog_name', '').strip()
+        
+        if not catalog_name:
+            return jsonify({'success': False, 'error': 'Katalog adı gerekli'})
+        
+        catalog = CatalogUpload.query.get_or_404(catalog_id)
+        catalog.catalog_name = catalog_name
+        db.session.commit()
+        
+        return jsonify({'success': True, 'message': 'Katalog adı güncellendi'})
+        
+    except Exception as e:
+        db.session.rollback()
+        logging.error(f"Error editing catalog: {e}")
+        return jsonify({'success': False, 'error': str(e)})
+
 @app.route('/admin/banners/upload', methods=['POST'])
 @login_required
 def upload_banner_excel():
