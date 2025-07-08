@@ -129,6 +129,12 @@
                                     Advanced Stages
                                 </a>
                             </li>
+                            <li class="nav-item">
+                                <a class="nav-link" data-bs-toggle="tab" href="#cancelled" role="tab">
+                                    <span class="badge bg-danger me-2">{{ orders_by_status.cancelled|length }}</span>
+                                    Cancelled
+                                </a>
+                            </li>
                         </ul>
                     </div>
                     <div class="card-body">
@@ -167,8 +173,11 @@
                                                     <td><strong>£{{ "%.2f"|format(order.total_value) }}</strong></td>
                                                     <td>{{ order.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
                                                     <td>
-                                                        <button class="btn btn-primary btn-sm" onclick="startReview('{{ order.order_id }}')">
+                                                        <button class="btn btn-primary btn-sm me-1" onclick="startReview('{{ order.order_id }}')">
                                                             <i class="fas fa-eye me-1"></i>Review Order
+                                                        </button>
+                                                        <button class="btn btn-danger btn-sm" onclick="quickCancelOrder('{{ order.order_id }}')" title="Cancel Order">
+                                                            <i class="fas fa-times"></i>
                                                         </button>
                                                     </td>
                                                 </tr>
@@ -216,9 +225,12 @@
                                                     <td><strong>£{{ "%.2f"|format(order.total_value) }}</strong></td>
                                                     <td>{{ order.updated_at.strftime('%Y-%m-%d %H:%M') if order.updated_at else order.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
                                                     <td>
-                                                        <a href="{{ url_for('admin_review_order', order_id=order.order_id) }}" class="btn btn-warning btn-sm">
+                                                        <a href="{{ url_for('admin_review_order', order_id=order.order_id) }}" class="btn btn-warning btn-sm me-1">
                                                             <i class="fas fa-edit me-1"></i>Continue Review
                                                         </a>
+                                                        <button class="btn btn-danger btn-sm" onclick="quickCancelOrder('{{ order.order_id }}')" title="Cancel Order">
+                                                            <i class="fas fa-times"></i>
+                                                        </button>
                                                     </td>
                                                 </tr>
                                                 {% endfor %}
@@ -415,6 +427,58 @@
                                     </div>
                                 </div>
                             </div>
+                            
+                            <!-- Cancelled Orders Tab -->
+                            <div class="tab-pane" id="cancelled" role="tabpanel">
+                                <h5 class="text-danger mb-3">Cancelled Orders</h5>
+                                {% if orders_by_status.cancelled %}
+                                    <div class="table-responsive">
+                                        <table class="table table-hover">
+                                            <thead>
+                                                <tr>
+                                                    <th>Order ID</th>
+                                                    <th>Customer</th>
+                                                    <th>Total Value</th>
+                                                    <th>Cancelled Date</th>
+                                                    <th>Reason</th>
+                                                    <th>Actions</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {% for order in orders_by_status.cancelled %}
+                                                <tr>
+                                                    <td>
+                                                        <a href="{{ url_for('admin_review_order', order_id=order.order_id) }}" class="text-decoration-none">
+                                                            <strong>{{ order.order_id }}</strong>
+                                                        </a>
+                                                        <span class="badge bg-danger">CANCELLED</span>
+                                                    </td>
+                                                    <td>
+                                                        <div>{{ order.customer.company_name }}</div>
+                                                        <small class="text-muted">{{ order.customer.contact_person }}</small>
+                                                    </td>
+                                                    <td><strong>£{{ "%.2f"|format(order.total_value) }}</strong></td>
+                                                    <td>{{ order.updated_at.strftime('%Y-%m-%d %H:%M') if order.updated_at else order.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                                                    <td>
+                                                        <small class="text-muted">{{ order.admin_notes or 'No reason provided' }}</small>
+                                                    </td>
+                                                    <td>
+                                                        <a href="{{ url_for('admin_review_order', order_id=order.order_id) }}" class="btn btn-outline-secondary btn-sm">
+                                                            <i class="fas fa-eye me-1"></i>View Details
+                                                        </a>
+                                                    </td>
+                                                </tr>
+                                                {% endfor %}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                {% else %}
+                                    <div class="alert alert-info">
+                                        <i class="fas fa-info-circle me-2"></i>No cancelled orders.
+                                    </div>
+                                {% endif %}
+                            </div>
+                            
                         </div>
                     </div>
                 </div>
@@ -546,6 +610,39 @@
                 console.error('Error:', error);
                 alert('Error dispatching order');
             });
+        }
+        
+        function quickCancelOrder(orderId) {
+            const reason = prompt('Enter cancellation reason:');
+            if (!reason || reason.trim() === '') {
+                alert('Cancellation reason is required.');
+                return;
+            }
+            
+            if (confirm('Cancel order ' + orderId + '?\n\nReason: ' + reason + '\n\nCustomer will be notified via email.')) {
+                fetch(`/admin/order/${orderId}/cancel`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        cancel_reason: reason.trim()
+                    })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert('Order cancelled successfully!');
+                        location.reload(); // Refresh the page to update the table
+                    } else {
+                        alert('Error: ' + data.error);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('Error cancelling order');
+                });
+            }
         }
     </script>
 </body>

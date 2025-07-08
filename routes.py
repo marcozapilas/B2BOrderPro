@@ -2043,7 +2043,8 @@ def admin_order_management():
             'admin_approved': [],
             'proforma_uploaded': [],
             'payment_received': [],
-            'dispatched': []
+            'dispatched': [],
+            'cancelled': []
         }
         
         for order in orders:
@@ -2140,6 +2141,53 @@ def admin_update_order_status(order_id):
         
     except Exception as e:
         logging.error(f"Error updating order status: {e}")
+        db.session.rollback()
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/admin/order/<order_id>/cancel', methods=['POST'])
+@login_required
+def admin_cancel_order(order_id):
+    """Admin cancel order functionality"""
+    try:
+        order = Order.query.filter_by(order_id=order_id).first()
+        if not order:
+            return jsonify({'error': 'Order not found'}), 404
+        
+        # Check if order can be cancelled (not already dispatched)
+        if order.status == 'dispatched':
+            return jsonify({'error': 'Cannot cancel dispatched orders'}), 400
+        
+        data = request.get_json()
+        cancel_reason = data.get('cancel_reason', 'Cancelled by admin')
+        
+        # Record status change in history
+        status_history = OrderStatusHistory(
+            order_id=order.id,
+            previous_status=order.status,
+            new_status='cancelled',
+            changed_by='admin',
+            change_reason=cancel_reason
+        )
+        
+        # Update order status
+        order.status = 'cancelled'
+        order.admin_notes = f"CANCELLED: {cancel_reason}"
+        order.updated_at = datetime.utcnow()
+        
+        db.session.add(status_history)
+        db.session.commit()
+        
+        # Send email notification to customer about cancellation
+        try:
+            from brevo_email_service import send_order_status_notification
+            send_order_status_notification(order, cancel_reason)
+        except Exception as email_error:
+            logging.error(f"Failed to send cancellation email: {email_error}")
+        
+        return jsonify({'success': True, 'message': 'Order cancelled successfully'})
+        
+    except Exception as e:
+        logging.error(f"Error cancelling order: {e}")
         db.session.rollback()
         return jsonify({'error': str(e)}), 500
 

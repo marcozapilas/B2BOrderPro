@@ -241,6 +241,25 @@
                                 </div>
                             </div>
                         </div>
+                        
+                        <!-- Cancel Order Option -->
+                        <div class="row mt-3">
+                            <div class="col-12">
+                                <div class="d-grid">
+                                    <button class="btn btn-danger btn-lg" onclick="cancelOrder()" 
+                                            {% if order.status == 'dispatched' %}disabled{% endif %}>
+                                        <i class="fas fa-times me-2"></i>Cancel Order
+                                    </button>
+                                    <small class="text-muted mt-1">
+                                        {% if order.status == 'dispatched' %}
+                                            Cannot cancel dispatched orders
+                                        {% else %}
+                                            Cancel this order and notify customer
+                                        {% endif %}
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -684,6 +703,39 @@
             setTimeout(() => {
                 URL.revokeObjectURL(fileURL);
             }, 1000);
+        }
+        
+        function cancelOrder() {
+            const reason = prompt('Enter cancellation reason:');
+            if (!reason || reason.trim() === '') {
+                alert('Cancellation reason is required.');
+                return;
+            }
+            
+            if (confirm('Are you sure you want to cancel this order?\n\nReason: ' + reason + '\n\nThis action cannot be undone and the customer will be notified.')) {
+                fetch(`/admin/order/{{ order.order_id }}/cancel`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        cancel_reason: reason.trim()
+                    })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert('Order cancelled successfully! Customer has been notified.');
+                        window.location.href = '/admin/order_management';
+                    } else {
+                        alert('Error cancelling order: ' + data.error);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('Error cancelling order');
+                });
+            }
         }
     </script>
 </body>
