@@ -220,12 +220,15 @@ def cart():
         for sku, quantity in cart_data.items():
             product = Product.query.filter_by(sku=sku).first()
             if product:
+                # Use purchase_price for customer cart (buy price)
+                price = float(product.purchase_price) if product.purchase_price else 0.0
                 item = {
                     'sku': sku,
                     'name': product.product_name,
-                    'price': float(product.suggested_selling_price),
+                    'price': price,
                     'quantity': quantity,
-                    'subtotal': float(product.suggested_selling_price) * quantity
+                    'subtotal': price * quantity,
+                    'category': product.category or 'General'
                 }
                 cart_items.append(item)
                 total += item['subtotal']

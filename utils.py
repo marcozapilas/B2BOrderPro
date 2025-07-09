@@ -321,15 +321,16 @@ def process_simple_excel_file(file_path):
         raise e
 
 def calculate_cart_total():
-    """Calculate total cart value"""
+    """Calculate total cart value using purchase prices (buy prices)"""
     try:
-        products = load_products()
+        cart_data = session.get('cart', {})
         total = 0
         
-        for sku, quantity in session.get('cart', {}).items():
-            product = products[products['SKU'] == sku]
-            if not product.empty:
-                price = product.iloc[0]['Suggested Selling Price']
+        for sku, quantity in cart_data.items():
+            product = Product.query.filter_by(sku=sku).first()
+            if product:
+                # Use purchase_price for customer calculations
+                price = float(product.purchase_price) if product.purchase_price else 0.0
                 total += price * quantity
         
         return total
@@ -362,11 +363,13 @@ def save_order(customer_info, cart_data):
         for sku, quantity in cart_data.items():
             product = Product.query.filter_by(sku=sku).first()
             if product:
-                subtotal = product.suggested_selling_price * quantity
+                # Use purchase_price for customer order calculations
+                unit_price = float(product.purchase_price) if product.purchase_price else 0.0
+                subtotal = unit_price * quantity
                 order_items_data.append({
                     'product': product,
                     'quantity': quantity,
-                    'unit_price': product.suggested_selling_price,
+                    'unit_price': unit_price,
                     'subtotal': subtotal
                 })
                 total_value += subtotal
@@ -415,11 +418,13 @@ def save_order_for_user(user, notes, cart_data):
         for sku, quantity in cart_data.items():
             product = Product.query.filter_by(sku=sku).first()
             if product:
-                subtotal = product.suggested_selling_price * quantity
+                # Use purchase_price for customer order calculations
+                unit_price = float(product.purchase_price) if product.purchase_price else 0.0
+                subtotal = unit_price * quantity
                 order_items_data.append({
                     'product': product,
                     'quantity': quantity,
-                    'unit_price': product.suggested_selling_price,
+                    'unit_price': unit_price,
                     'subtotal': subtotal
                 })
                 total_value += subtotal
