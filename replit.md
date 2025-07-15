@@ -313,6 +313,14 @@ This is a Flask-based B2B product catalog and ordering application for Homend. T
 - ✓ Enhanced order management interface with payment receipt visibility
 - ✓ Complete 7-stage order workflow: pending → admin_reviewing → customer_approval → admin_approved → proforma_uploaded → payment_received → dispatched
 
+### Order Pricing System Fix (July 15, 2025)
+- ✓ Fixed customer cart to display purchase prices (buy prices) instead of selling prices
+- ✓ Updated cart display, checkout calculations, and order submission to use purchase_price
+- ✓ Corrected all existing order totals in database to reflect purchase prices
+- ✓ Fixed order_items table to store correct unit_price and subtotal using purchase_price
+- ✓ Updated 69 order items and 13 orders with correct pricing
+- ✓ Customer and admin order views now show accurate buy price totals
+
 ### BREVO Email Service Integration (June 29, 2025)
 - ✓ Replaced SendGrid with BREVO API for all email notifications
 - ✓ Integrated sib-api-v3-sdk package for BREVO communication
