@@ -671,10 +671,84 @@ def admin_customer_details(customer_id):
         </div>
         """
         
-        return jsonify({'success': True, 'html': html})
+        # Customer data for editing
+        customer_data = {
+            'company_name': customer.company_name,
+            'contact_person': customer.contact_person,
+            'email': customer.email,
+            'phone': customer.phone,
+            'vat_number': customer.vat_number,
+            'address': customer.address,
+            'city': customer.city,
+            'postal_code': customer.postal_code,
+            'country': customer.country,
+            'company_registration_no': customer.company_registration_no,
+            'tax_id': customer.tax_id,
+            'is_active': customer.is_active
+        }
+        
+        return jsonify({'success': True, 'html': html, 'customer': customer_data})
     except Exception as e:
         logging.error(f"Error loading customer details: {e}")
         return jsonify({'success': False, 'message': 'Error loading customer details'})
+
+@app.route('/admin/customer/<int:customer_id>/update', methods=['POST'])
+@login_required
+def admin_customer_update(customer_id):
+    """Update customer information"""
+    try:
+        if not current_user.is_admin:
+            return jsonify({'success': False, 'message': 'Admin access required'})
+        
+        customer = Customer.query.get(customer_id)
+        if not customer:
+            return jsonify({'success': False, 'message': 'Customer not found'})
+        
+        # Update customer fields
+        customer.company_name = request.form.get('company_name', '').strip()
+        customer.contact_person = request.form.get('contact_person', '').strip()
+        customer.email = request.form.get('email', '').strip()
+        customer.phone = request.form.get('phone', '').strip()
+        customer.vat_number = request.form.get('vat_number', '').strip()
+        customer.address = request.form.get('address', '').strip()
+        customer.city = request.form.get('city', '').strip()
+        customer.postal_code = request.form.get('postal_code', '').strip()
+        customer.country = request.form.get('country', '').strip()
+        customer.company_registration_no = request.form.get('company_registration_no', '').strip()
+        customer.tax_id = request.form.get('tax_id', '').strip()
+        customer.is_active = bool(request.form.get('is_active'))
+        
+        # Validate required fields
+        if not customer.company_name or not customer.contact_person or not customer.email:
+            return jsonify({'success': False, 'message': 'Company name, contact person, and email are required'})
+        
+        # Check email uniqueness (excluding current customer)
+        existing_customer = Customer.query.filter(
+            Customer.email == customer.email,
+            Customer.id != customer_id
+        ).first()
+        
+        if existing_customer:
+            return jsonify({'success': False, 'message': 'Email already exists for another customer'})
+        
+        db.session.commit()
+        
+        return jsonify({
+            'success': True, 
+            'message': 'Customer updated successfully',
+            'customer': {
+                'company_name': customer.company_name,
+                'contact_person': customer.contact_person,
+                'email': customer.email,
+                'phone': customer.phone,
+                'is_active': customer.is_active
+            }
+        })
+        
+    except Exception as e:
+        db.session.rollback()
+        logging.error(f"Error updating customer: {e}")
+        return jsonify({'success': False, 'message': f'Error updating customer: {str(e)}'})
 
 @app.route('/admin/customer/<int:customer_id>/orders')
 @login_required
