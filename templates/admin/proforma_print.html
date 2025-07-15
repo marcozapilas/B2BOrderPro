@@ -250,11 +250,6 @@
             <h4>Due Date:</h4>
             {{ (order.created_at + timedelta(days=30)).strftime('%d %B %Y') }}
         </div>
-        
-        <div class="order-info">
-            <h4>Payment Terms:</h4>
-            Net 30 Days
-        </div>
     </div>
     
     <!-- Items Table -->
@@ -265,12 +260,15 @@
                 <th>Description</th>
                 <th style="width: 100px;">SKU</th>
                 <th style="width: 80px;" class="text-center">Qty</th>
-                <th style="width: 100px;" class="text-right">Unit Price</th>
+                <th style="width: 100px;" class="text-right">Unit Price (Excl. VAT)</th>
+                <th style="width: 100px;" class="text-right">Unit Price (Incl. VAT)</th>
                 <th style="width: 120px;" class="text-right">Total</th>
             </tr>
         </thead>
         <tbody>
             {% for item in order.order_items %}
+            {% set unit_price_excl_vat = item.unit_price / 1.2 %}
+            {% set unit_price_incl_vat = item.unit_price %}
             <tr>
                 <td class="text-center">{{ loop.index }}</td>
                 <td>
@@ -279,7 +277,8 @@
                 </td>
                 <td>{{ item.product.sku }}</td>
                 <td class="text-center">{{ item.quantity }}</td>
-                <td class="text-right">£{{ "%.2f"|format(item.unit_price) }}</td>
+                <td class="text-right">£{{ "%.2f"|format(unit_price_excl_vat) }}</td>
+                <td class="text-right">£{{ "%.2f"|format(unit_price_incl_vat) }}</td>
                 <td class="text-right">£{{ "%.2f"|format(item.subtotal) }}</td>
             </tr>
             {% endfor %}
@@ -321,8 +320,6 @@
         <h4>Terms & Conditions:</h4>
         <ul style="font-size: 11px; margin: 0; padding-left: 20px;">
             <li>Payment is due within 30 days of invoice date</li>
-            <li>Late payments may be subject to a 1.5% monthly service charge</li>
-            <li>Goods remain the property of Homend UK until payment is received in full</li>
             <li>Returns must be authorized and in original condition</li>
             <li>This proforma invoice is valid for 30 days from the date of issue</li>
         </ul>

@@ -321,6 +321,16 @@ This is a Flask-based B2B product catalog and ordering application for Homend. T
 - ✓ Updated 69 order items and 13 orders with correct pricing
 - ✓ Customer and admin order views now show accurate buy price totals
 
+### Professional Proforma Invoice System (July 15, 2025)
+- ✓ Created professional proforma invoice template with Homend UK company details
+- ✓ Company information: Unit 10B, Viscount Way, Swindon SN3 4TN, VAT NR GB431756496, Tel 0 8000 448181
+- ✓ Classic proforma format: company info, customer details, product list, VAT breakdown
+- ✓ Added Print Proforma buttons to admin order management and order review pages
+- ✓ Dual unit price columns: Unit Price (Excl. VAT) and Unit Price (Incl. VAT) with 20% VAT calculation
+- ✓ Customized Terms & Conditions per user requirements
+- ✓ Fixed Decimal/float conversion issues for proper template rendering
+- ✓ Professional print-ready layout with proper styling and branding
+
 ### BREVO Email Service Integration (June 29, 2025)
 - ✓ Replaced SendGrid with BREVO API for all email notifications
 - ✓ Integrated sib-api-v3-sdk package for BREVO communication
