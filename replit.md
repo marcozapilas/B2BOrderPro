@@ -331,6 +331,15 @@ This is a Flask-based B2B product catalog and ordering application for Homend. T
 - ✓ Fixed Decimal/float conversion issues for proper template rendering
 - ✓ Professional print-ready layout with proper styling and branding
 
+### Customer Profile Enhancement System (July 15, 2025)
+- ✓ Extended Customer model with company information fields (VAT number, address, city, country, registration no, tax ID)
+- ✓ Added 7 new database columns to customers table via SQL migration
+- ✓ Enhanced customer profile view to display all company information
+- ✓ Created customer profile edit page with form validation and country dropdown
+- ✓ Added Edit Profile buttons to customer dashboard and navigation dropdown
+- ✓ Updated proforma invoice to include customer company details (VAT, address, registration info)
+- ✓ Implemented complete customer profile management workflow
+
 ### BREVO Email Service Integration (June 29, 2025)
 - ✓ Replaced SendGrid with BREVO API for all email notifications
 - ✓ Integrated sib-api-v3-sdk package for BREVO communication
