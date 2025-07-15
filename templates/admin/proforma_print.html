@@ -223,11 +223,15 @@
                 {{ order.customer.contact_person }}<br>
                 {% if order.customer.address %}{{ order.customer.address }}<br>{% endif %}
                 {% if order.customer.city %}{{ order.customer.city }}{% endif %}
-                {% if order.customer.postal_code %} {{ order.customer.postal_code }}{% endif %}<br>
+                {% if order.customer.postal_code %} {{ order.customer.postal_code }}{% endif %}
+                {% if order.customer.city or order.customer.postal_code %}<br>{% endif %}
                 {% if order.customer.country %}{{ order.customer.country }}<br>{% endif %}
                 <br>
                 <strong>Email:</strong> {{ order.customer.email }}<br>
-                {% if order.customer.phone %}<strong>Phone:</strong> {{ order.customer.phone }}{% endif %}
+                {% if order.customer.phone %}<strong>Phone:</strong> {{ order.customer.phone }}<br>{% endif %}
+                {% if order.customer.vat_number %}<strong>VAT Number:</strong> {{ order.customer.vat_number }}<br>{% endif %}
+                {% if order.customer.company_registration_no %}<strong>Company Reg. No:</strong> {{ order.customer.company_registration_no }}<br>{% endif %}
+                {% if order.customer.tax_id %}<strong>Tax ID:</strong> {{ order.customer.tax_id }}<br>{% endif %}
             </div>
         </div>
         

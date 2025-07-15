@@ -160,6 +160,77 @@ def register_auth_routes(app):
         
         return render_template('customer/profile.html', customer=current_user)
     
+    @app.route('/customer/profile/edit', methods=['GET', 'POST'])
+    @login_required
+    def customer_profile_edit():
+        """Customer profile edit page"""
+        if current_user.is_admin:
+            return redirect(url_for('admin_dashboard'))
+        
+        if request.method == 'POST':
+            try:
+                # Get form data
+                company_name = request.form.get('company_name', '').strip()
+                contact_person = request.form.get('contact_person', '').strip()
+                email = request.form.get('email', '').strip().lower()
+                phone = request.form.get('phone', '').strip()
+                vat_number = request.form.get('vat_number', '').strip()
+                company_registration_no = request.form.get('company_registration_no', '').strip()
+                tax_id = request.form.get('tax_id', '').strip()
+                country = request.form.get('country', '').strip()
+                city = request.form.get('city', '').strip()
+                postal_code = request.form.get('postal_code', '').strip()
+                address = request.form.get('address', '').strip()
+                
+                # Validation
+                errors = []
+                
+                if not company_name:
+                    errors.append('Company name is required')
+                if not contact_person:
+                    errors.append('Contact person is required')
+                if not email:
+                    errors.append('Email is required')
+                elif not validate_email(email):
+                    errors.append('Invalid email format')
+                
+                # Check if email already exists (excluding current user)
+                existing_customer = Customer.query.filter(
+                    Customer.email == email,
+                    Customer.id != current_user.id
+                ).first()
+                if existing_customer:
+                    errors.append('Email already exists')
+                
+                if errors:
+                    for error in errors:
+                        flash(error, 'error')
+                    return render_template('customer/profile_edit.html', customer=current_user)
+                
+                # Update customer
+                current_user.company_name = company_name
+                current_user.contact_person = contact_person
+                current_user.email = email
+                current_user.phone = phone or None
+                current_user.vat_number = vat_number or None
+                current_user.company_registration_no = company_registration_no or None
+                current_user.tax_id = tax_id or None
+                current_user.country = country or None
+                current_user.city = city or None
+                current_user.postal_code = postal_code or None
+                current_user.address = address or None
+                
+                db.session.commit()
+                flash('Profile updated successfully!', 'success')
+                return redirect(url_for('customer_profile'))
+                
+            except Exception as e:
+                db.session.rollback()
+                flash(f'Error updating profile: {str(e)}', 'error')
+                return render_template('customer/profile_edit.html', customer=current_user)
+        
+        return render_template('customer/profile_edit.html', customer=current_user)
+    
     @app.route('/customer/orders')
     @login_required
     def customer_orders():

@@ -61,6 +61,15 @@ class Customer(UserMixin, db.Model):
     profile_completed = db.Column(db.Boolean, default=False, nullable=False)  # Admin creates, customer completes
     return_credit_balance = db.Column(db.Numeric(10, 2), default=0.0, nullable=False)
     
+    # Company details for proforma invoice
+    vat_number = db.Column(db.String(50))  # VAT registration number
+    address = db.Column(db.Text)  # Company address
+    city = db.Column(db.String(100))  # City
+    postal_code = db.Column(db.String(20))  # Postal/ZIP code
+    country = db.Column(db.String(100))  # Country
+    company_registration_no = db.Column(db.String(100))  # Company registration number
+    tax_id = db.Column(db.String(50))  # Tax identification number
+    
     
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
