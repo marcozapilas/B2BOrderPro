@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Proforma Invoice - {{ order.order_id }}</title>
+    
+    <style>
+        @media print {
+            .no-print { display: none !important; }
+            body { margin: 0; padding: 15px; }
+        }
+        
+        body {
+            font-family: Arial, sans-serif;
+            line-height: 1.4;
+            color: #333;
+            max-width: 210mm;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .proforma-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 30px;
+            border-bottom: 2px solid #007bff;
+            padding-bottom: 20px;
+        }
+        
+        .company-info {
+            flex: 1;
+        }
+        
+        .company-logo {
+            width: 120px;
+            height: auto;
+            margin-bottom: 10px;
+        }
+        
+        .company-details {
+            font-size: 12px;
+            line-height: 1.6;
+        }
+        
+        .proforma-title {
+            flex: 1;
+            text-align: right;
+        }
+        
+        .proforma-title h1 {
+            margin: 0;
+            color: #007bff;
+            font-size: 28px;
+            font-weight: bold;
+        }
+        
+        .proforma-number {
+            font-size: 14px;
+            margin-top: 5px;
+            color: #666;
+        }
+        
+        .billing-section {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 30px;
+        }
+        
+        .bill-to, .ship-to {
+            flex: 1;
+            margin-right: 20px;
+        }
+        
+        .bill-to h3, .ship-to h3 {
+            margin: 0 0 10px 0;
+            color: #007bff;
+            border-bottom: 1px solid #ddd;
+            padding-bottom: 5px;
+        }
+        
+        .customer-details {
+            font-size: 14px;
+            line-height: 1.6;
+        }
+        
+        .order-details {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 30px;
+            background-color: #f8f9fa;
+            padding: 15px;
+            border-radius: 5px;
+        }
+        
+        .order-info {
+            flex: 1;
+        }
+        
+        .order-info h4 {
+            margin: 0 0 8px 0;
+            color: #007bff;
+        }
+        
+        .items-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+        }
+        
+        .items-table th,
+        .items-table td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: left;
+        }
+        
+        .items-table th {
+            background-color: #007bff;
+            color: white;
+            font-weight: bold;
+        }
+        
+        .items-table .text-right {
+            text-align: right;
+        }
+        
+        .items-table .text-center {
+            text-align: center;
+        }
+        
+        .totals-section {
+            float: right;
+            width: 300px;
+            margin-top: 20px;
+        }
+        
+        .totals-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        .totals-table td {
+            padding: 8px 12px;
+            border-bottom: 1px solid #ddd;
+        }
+        
+        .totals-table .total-row {
+            background-color: #007bff;
+            color: white;
+            font-weight: bold;
+        }
+        
+        .footer-notes {
+            clear: both;
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 1px solid #ddd;
+            font-size: 12px;
+        }
+        
+        .print-button {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+        }
+        
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+        
+        .status-pending { background-color: #ffeaa7; color: #d63031; }
+        .status-approved { background-color: #00b894; color: white; }
+        .status-dispatched { background-color: #0984e3; color: white; }
+    </style>
+</head>
+<body>
+    
+    <!-- Print Button -->
+    <button class="btn btn-primary print-button no-print" onclick="window.print()">
+        <i class="fas fa-print me-1"></i>Print Proforma
+    </button>
+    
+    <!-- Proforma Header -->
+    <div class="proforma-header">
+        <div class="company-info">
+            <img src="{{ url_for('static', filename='images/homend-logo.png') }}" alt="Homend UK" class="company-logo"
+                 onerror="this.style.display='none';">
+            <div class="company-details">
+                <strong>Homend UK</strong><br>
+                Unit 10B, Viscount Way<br>
+                South Marston Park<br>
+                Swindon SN3 4TN<br>
+                United Kingdom<br><br>
+                <strong>VAT NR:</strong> GB431756496<br>
+                <strong>Tel:</strong> 0 8000 448181<br>
+                <strong>Web:</strong> homend.uk
+            </div>
+        </div>
+        
+        <div class="proforma-title">
+            <h1>PROFORMA INVOICE</h1>
+            <div class="proforma-number">
+                No: {{ order.order_id }}<br>
+                <span class="status-badge status-{{ order.status }}">{{ order.status|upper }}</span>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Billing Information -->
+    <div class="billing-section">
+        <div class="bill-to">
+            <h3>Bill To:</h3>
+            <div class="customer-details">
+                <strong>{{ order.customer.company_name }}</strong><br>
+                {{ order.customer.contact_person }}<br>
+                {% if order.customer.address %}{{ order.customer.address }}<br>{% endif %}
+                {% if order.customer.city %}{{ order.customer.city }}{% endif %}
+                {% if order.customer.postal_code %} {{ order.customer.postal_code }}{% endif %}<br>
+                {% if order.customer.country %}{{ order.customer.country }}<br>{% endif %}
+                <br>
+                <strong>Email:</strong> {{ order.customer.email }}<br>
+                {% if order.customer.phone %}<strong>Phone:</strong> {{ order.customer.phone }}{% endif %}
+            </div>
+        </div>
+        
+        <div class="ship-to">
+            <h3>Ship To:</h3>
+            <div class="customer-details">
+                Same as billing address
+            </div>
+        </div>
+    </div>
+    
+    <!-- Order Details -->
+    <div class="order-details">
+        <div class="order-info">
+            <h4>Order Date:</h4>
+            {{ order.created_at.strftime('%d %B %Y') }}
+        </div>
+        
+        <div class="order-info">
+            <h4>Due Date:</h4>
+            {{ (order.created_at + timedelta(days=30)).strftime('%d %B %Y') }}
+        </div>
+        
+        <div class="order-info">
+            <h4>Payment Terms:</h4>
+            Net 30 Days
+        </div>
+    </div>
+    
+    <!-- Items Table -->
+    <table class="items-table">
+        <thead>
+            <tr>
+                <th style="width: 50px;">#</th>
+                <th>Description</th>
+                <th style="width: 100px;">SKU</th>
+                <th style="width: 80px;" class="text-center">Qty</th>
+                <th style="width: 100px;" class="text-right">Unit Price</th>
+                <th style="width: 120px;" class="text-right">Total</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in order.order_items %}
+            <tr>
+                <td class="text-center">{{ loop.index }}</td>
+                <td>
+                    <strong>{{ item.product.product_name }}</strong><br>
+                    <small class="text-muted">{{ item.product.category }}</small>
+                </td>
+                <td>{{ item.product.sku }}</td>
+                <td class="text-center">{{ item.quantity }}</td>
+                <td class="text-right">£{{ "%.2f"|format(item.unit_price) }}</td>
+                <td class="text-right">£{{ "%.2f"|format(item.subtotal) }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    
+    <!-- Totals Section -->
+    <div class="totals-section">
+        <table class="totals-table">
+            {% set subtotal_excl_vat = order.total_value / 1.2 %}
+            {% set vat_amount = order.total_value - subtotal_excl_vat %}
+            
+            <tr>
+                <td>Subtotal (Excl. VAT):</td>
+                <td class="text-right">£{{ "%.2f"|format(subtotal_excl_vat) }}</td>
+            </tr>
+            <tr>
+                <td>VAT (20%):</td>
+                <td class="text-right">£{{ "%.2f"|format(vat_amount) }}</td>
+            </tr>
+            <tr class="total-row">
+                <td><strong>Total Amount (Inc. VAT):</strong></td>
+                <td class="text-right"><strong>£{{ "%.2f"|format(order.total_value) }}</strong></td>
+            </tr>
+        </table>
+    </div>
+    
+    <!-- Footer Notes -->
+    <div class="footer-notes">
+        <h4>Notes:</h4>
+        {% if order.notes %}
+        <p>{{ order.notes }}</p>
+        {% else %}
+        <p>Thank you for your business!</p>
+        {% endif %}
+        
+        <hr style="margin: 20px 0;">
+        
+        <h4>Terms & Conditions:</h4>
+        <ul style="font-size: 11px; margin: 0; padding-left: 20px;">
+            <li>Payment is due within 30 days of invoice date</li>
+            <li>Late payments may be subject to a 1.5% monthly service charge</li>
+            <li>Goods remain the property of Homend UK until payment is received in full</li>
+            <li>Returns must be authorized and in original condition</li>
+            <li>This proforma invoice is valid for 30 days from the date of issue</li>
+        </ul>
+        
+        <div style="text-align: center; margin-top: 30px; font-size: 11px; color: #666;">
+            Generated on {{ now().strftime('%d %B %Y at %H:%M') }} | Homend UK - Professional Kitchen Solutions
+        </div>
+    </div>
+    
+    <!-- Bootstrap JS for print button -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" class="no-print">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet" class="no-print">
+    
+</body>
+</html>

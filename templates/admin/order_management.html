@@ -176,6 +176,9 @@
                                                         <button class="btn btn-primary btn-sm me-1" onclick="startReview('{{ order.order_id }}')">
                                                             <i class="fas fa-eye me-1"></i>Review Order
                                                         </button>
+                                                        <a href="{{ url_for('admin_proforma_print', order_id=order.order_id) }}" class="btn btn-success btn-sm me-1" target="_blank" title="Print Proforma">
+                                                            <i class="fas fa-print"></i>
+                                                        </a>
                                                         <button class="btn btn-danger btn-sm" onclick="quickCancelOrder('{{ order.order_id }}')" title="Cancel Order">
                                                             <i class="fas fa-times"></i>
                                                         </button>
@@ -227,6 +230,9 @@
                                                     <td>
                                                         <a href="{{ url_for('admin_review_order', order_id=order.order_id) }}" class="btn btn-warning btn-sm me-1">
                                                             <i class="fas fa-edit me-1"></i>Continue Review
+                                                        </a>
+                                                        <a href="{{ url_for('admin_proforma_print', order_id=order.order_id) }}" class="btn btn-success btn-sm me-1" target="_blank" title="Print Proforma">
+                                                            <i class="fas fa-print"></i>
                                                         </a>
                                                         <button class="btn btn-danger btn-sm" onclick="quickCancelOrder('{{ order.order_id }}')" title="Cancel Order">
                                                             <i class="fas fa-times"></i>
@@ -319,6 +325,9 @@
                                                     <td><strong>£{{ "%.2f"|format(order.total_value) }}</strong></td>
                                                     <td>{{ order.updated_at.strftime('%Y-%m-%d %H:%M') if order.updated_at else order.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
                                                     <td>
+                                                        <a href="{{ url_for('admin_proforma_print', order_id=order.order_id) }}" class="btn btn-info btn-sm me-1" target="_blank" title="Print Proforma">
+                                                            <i class="fas fa-print"></i>
+                                                        </a>
                                                         <button class="btn btn-success btn-sm" onclick="uploadProforma('{{ order.order_id }}')">
                                                             <i class="fas fa-upload me-1"></i>Upload Proforma
                                                         </button>

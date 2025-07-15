@@ -56,9 +56,14 @@
                         <h2><i class="fas fa-edit me-2"></i>Review Order: {{ order.order_id }}</h2>
                         <p class="text-muted">Edit quantities, add/remove products, and manage order approval</p>
                     </div>
-                    <a href="{{ url_for('admin_order_management') }}" class="btn btn-outline-secondary">
-                        <i class="fas fa-arrow-left me-1"></i>Back to Management
-                    </a>
+                    <div class="d-flex gap-2">
+                        <a href="{{ url_for('admin_proforma_print', order_id=order.order_id) }}" class="btn btn-success" target="_blank">
+                            <i class="fas fa-print me-1"></i>Print Proforma
+                        </a>
+                        <a href="{{ url_for('admin_order_management') }}" class="btn btn-outline-secondary">
+                            <i class="fas fa-arrow-left me-1"></i>Back to Management
+                        </a>
+                    </div>
                 </div>
             </div>
         </div>

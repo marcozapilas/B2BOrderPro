@@ -2101,6 +2101,35 @@ def admin_review_order(order_id):
         flash('Error loading order', 'error')
         return redirect(url_for('admin_order_management'))
 
+@app.route('/admin/order/<order_id>/proforma')
+@login_required
+def admin_proforma_print(order_id):
+    """Generate printable proforma invoice"""
+    try:
+        # Check admin access
+        if not current_user.is_admin:
+            flash('Admin access required', 'error')
+            return redirect(url_for('index'))
+        
+        # Get order details
+        order = Order.query.filter_by(order_id=order_id).first()
+        if not order:
+            flash('Order not found', 'error')
+            return redirect(url_for('admin_order_management'))
+        
+        # Import timedelta for template
+        from datetime import timedelta
+        
+        return render_template('admin/proforma_print.html', 
+                             order=order, 
+                             timedelta=timedelta,
+                             now=datetime.now)
+        
+    except Exception as e:
+        logging.error(f"Error generating proforma: {e}")
+        flash('Error generating proforma invoice', 'error')
+        return redirect(url_for('admin_order_management'))
+
 
 @app.route('/admin/order/<order_id>/update_status', methods=['POST'])
 @login_required
