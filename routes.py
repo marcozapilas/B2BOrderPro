@@ -2117,6 +2117,14 @@ def admin_proforma_print(order_id):
             flash('Order not found', 'error')
             return redirect(url_for('admin_order_management'))
         
+        # Convert Decimal to float for template calculations
+        order.total_value = float(order.total_value) if order.total_value else 0.0
+        
+        # Convert order item prices to float
+        for item in order.order_items:
+            item.unit_price = float(item.unit_price) if item.unit_price else 0.0
+            item.subtotal = float(item.subtotal) if item.subtotal else 0.0
+        
         # Import timedelta for template
         from datetime import timedelta
         
