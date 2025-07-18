@@ -724,24 +724,29 @@
             new bootstrap.Modal(document.getElementById('addProductModal')).show();
         }
 
-        // Product search functionality
-        document.getElementById('productSearch').addEventListener('input', function() {
-            const searchTerm = this.value.trim();
-            if (searchTerm.length < 2) {
-                document.getElementById('productSearchResults').innerHTML = '';
-                return;
-            }
-            
-            fetch(`/admin/products/search?q=${encodeURIComponent(searchTerm)}`)
-                .then(response => response.json())
-                .then(data => {
-                    if (data.success) {
-                        renderProductSearchResults(data.products);
+        // Product search functionality - wrapped in DOMContentLoaded
+        document.addEventListener('DOMContentLoaded', function() {
+            const productSearch = document.getElementById('productSearch');
+            if (productSearch) {
+                productSearch.addEventListener('input', function() {
+                    const searchTerm = this.value.trim();
+                    if (searchTerm.length < 2) {
+                        document.getElementById('productSearchResults').innerHTML = '';
+                        return;
                     }
-                })
-                .catch(error => {
-                    console.error('Error:', error);
+                    
+                    fetch(`/admin/products/search?q=${encodeURIComponent(searchTerm)}`)
+                        .then(response => response.json())
+                        .then(data => {
+                            if (data.success) {
+                                renderProductSearchResults(data.products);
+                            }
+                        })
+                        .catch(error => {
+                            console.error('Error:', error);
+                        });
                 });
+            }
         });
 
         function renderProductSearchResults(products) {
