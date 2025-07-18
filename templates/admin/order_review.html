@@ -668,11 +668,13 @@
             document.querySelectorAll('#orderItemsBody tr').forEach(row => {
                 const productId = row.getAttribute('data-product-id');
                 const quantity = row.querySelector('.quantity-input').value;
+                const unitPrice = row.querySelector('.quantity-input').getAttribute('data-unit-price');
                 
                 if (productId && quantity > 0) {
                     items.push({
                         product_id: parseInt(productId),
-                        quantity: parseInt(quantity)
+                        quantity: parseInt(quantity),
+                        unit_price: parseFloat(unitPrice)
                     });
                 }
             });

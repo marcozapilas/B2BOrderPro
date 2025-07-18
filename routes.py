@@ -2278,15 +2278,18 @@ def admin_update_order_items(order_id):
             if not product:
                 continue
                 
+            # Use product purchase_price if unit_price not provided
+            unit_price = item_data.get('unit_price', product.purchase_price)
+            
             order_item = OrderItem(
                 order_id=order.id,
                 product_id=product.id,
                 quantity=int(item_data['quantity']),
-                unit_price=float(item_data['unit_price'])
+                unit_price=float(unit_price)
             )
             
             # Calculate subtotal
-            subtotal = float(item_data['unit_price']) * int(item_data['quantity'])
+            subtotal = float(unit_price) * int(item_data['quantity'])
             order_item.subtotal = subtotal
             total_value += subtotal
             
@@ -2295,7 +2298,7 @@ def admin_update_order_items(order_id):
         # Update order total
         order.total_value = total_value
         order.updated_at = datetime.now()
-        order.status = 'admin_reviewing'  # Reset to admin reviewing after edit
+        order.status = 'customer_approval'  # Send to customer for approval
         
         db.session.commit()
         
