@@ -212,8 +212,8 @@
             </div>
         </div>
 
-        <!-- Action Buttons - Only show for orders that can be reviewed -->
-        {% if order.status in ['pending', 'admin_reviewing'] %}
+        <!-- Action Buttons - Show for orders that can be reviewed or modified -->
+        {% if order.status in ['pending', 'admin_reviewing', 'customer_approval'] %}
         <div class="row mt-4 mb-5">
             <div class="col-12">
                 <div class="card">
@@ -222,6 +222,7 @@
                     </div>
                     <div class="card-body">
                         <div class="row">
+                            {% if order.status in ['pending', 'admin_reviewing'] %}
                             <div class="col-md-4">
                                 <div class="d-grid">
                                     <button class="btn btn-success btn-lg" onclick="approveOrder()">
@@ -230,14 +231,32 @@
                                     <small class="text-muted mt-1">Approve without changes - order goes to proforma stage</small>
                                 </div>
                             </div>
+                            {% endif %}
+                            
                             <div class="col-md-4">
                                 <div class="d-grid">
                                     <button class="btn btn-primary btn-lg" id="saveChangesBtn" onclick="saveChangesAndSendToCustomer()">
-                                        <i class="fas fa-edit me-2"></i>Save Changes & Send to Customer
+                                        <i class="fas fa-edit me-2"></i>
+                                        {% if order.status == 'customer_approval' %}
+                                            Update & Resend to Customer
+                                        {% else %}
+                                            Save Changes & Send to Customer
+                                        {% endif %}
                                     </button>
                                     <small class="text-muted mt-1">Save modifications and request customer approval</small>
                                 </div>
                             </div>
+                            
+                            {% if order.status == 'customer_approval' %}
+                            <div class="col-md-4">
+                                <div class="d-grid">
+                                    <button class="btn btn-warning btn-lg" onclick="pullBackToReview()">
+                                        <i class="fas fa-undo me-2"></i>Pull Back to Admin Review
+                                    </button>
+                                    <small class="text-muted mt-1">Move order back to admin review stage</small>
+                                </div>
+                            </div>
+                            {% else %}
                             <div class="col-md-4">
                                 <div class="d-grid">
                                     <button class="btn btn-warning btn-lg" onclick="saveAsDraft()">
@@ -246,6 +265,7 @@
                                     <small class="text-muted mt-1">Save changes but keep in admin review status</small>
                                 </div>
                             </div>
+                            {% endif %}
                         </div>
                         
                         <!-- Cancel Order Option -->
@@ -750,6 +770,36 @@
                 console.error('Error:', error);
                 alert('Error saving draft');
             });
+        }
+        
+        function pullBackToReview() {
+            const adminNotes = document.getElementById('adminNotes').value.trim();
+            
+            if (confirm('Pull this order back to admin review stage? Customer will be notified that the order is being re-reviewed.')) {
+                fetch(`/admin/order/{{ order.order_id }}/update_status`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        status: 'admin_reviewing',
+                        admin_notes: adminNotes || 'Order pulled back for additional review'
+                    })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert('Order pulled back to admin review!');
+                        location.reload();
+                    } else {
+                        alert('Error: ' + (data.error || 'Unknown error'));
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('Error pulling back order');
+                });
+            }
         }
         
         function previewProforma() {
