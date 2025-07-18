@@ -616,10 +616,8 @@
                     // Close modal
                     bootstrap.Modal.getInstance(document.getElementById('customerEditModal')).hide();
                     
-                    // Show success message
+                    // Show success message and reload
                     alert('Customer updated successfully!');
-                    
-                    // Reload page to show updates
                     window.location.reload();
                 } else {
                     alert('Error updating customer: ' + (data.message || 'Unknown error'));
