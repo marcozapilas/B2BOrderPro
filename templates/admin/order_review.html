@@ -234,7 +234,7 @@
                             </div>
                             <div class="col-md-4">
                                 <div class="d-grid">
-                                    <button class="btn btn-primary btn-lg" onclick="saveChangesAndSendToCustomer()">
+                                    <button class="btn btn-primary btn-lg" onclick="saveOrderChangesAndSend()">
                                         <i class="fas fa-edit me-2"></i>Save Changes & Send to Customer
                                     </button>
                                     <small class="text-muted mt-1">Save modifications and request customer approval</small>
@@ -486,7 +486,102 @@
             });
             
             document.getElementById('orderTotal').textContent = '£' + total.toFixed(2);
-            document.getElementById('tableTotal').textContent = '£' + total.toFixed(2);
+            if (document.getElementById('tableTotal')) {
+                document.getElementById('tableTotal').textContent = '£' + total.toFixed(2);
+            }
+            
+            // Update VAT calculations in footer
+            const vatExcluded = total / 1.2;
+            const vatAmount = total - vatExcluded;
+            
+            const footerRows = document.querySelectorAll('#orderItemsTable tfoot tr');
+            if (footerRows.length >= 3) {
+                footerRows[0].querySelector('th:nth-child(5)').textContent = `£${vatExcluded.toFixed(2)}`;
+                footerRows[1].querySelector('th:nth-child(5)').textContent = `£${vatAmount.toFixed(2)}`;
+                footerRows[2].querySelector('#tableTotal').textContent = `£${total.toFixed(2)}`;
+            }
+        }
+        
+        // Save order changes function
+        function saveOrderChangesAndSend() {
+            const orderItems = [];
+            document.querySelectorAll('#orderItemsBody tr').forEach(row => {
+                const productId = row.getAttribute('data-product-id');
+                const quantity = row.querySelector('.quantity-input').value;
+                
+                if (productId && quantity > 0) {
+                    orderItems.push({
+                        product_id: parseInt(productId),
+                        quantity: parseInt(quantity)
+                    });
+                }
+            });
+            
+            if (orderItems.length === 0) {
+                alert('Order must have at least one item.');
+                return;
+            }
+            
+            const adminNotes = document.getElementById('adminNotes').value.trim();
+            
+            if (confirm('Save changes and send to customer for approval?')) {
+                fetch(`/admin/order/{{ order.order_id }}/update-items`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        order_items: orderItems,
+                        admin_notes: adminNotes || 'Order modified by admin'
+                    })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert('Order updated successfully and sent to customer!');
+                        window.location.href = '/admin/order_management';
+                    } else {
+                        alert('Error updating order: ' + (data.message || 'Unknown error'));
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('Error updating order');
+                });
+            }
+        }
+
+        // Additional functions from original template
+        function saveChangesAndSendToCustomer() {
+            // This is now handled by saveOrderChangesAndSend()
+            saveOrderChangesAndSend();
+        }
+
+        function saveAsDraft() {
+            const adminNotes = document.getElementById('adminNotes').value.trim();
+            
+            fetch(`/admin/order/{{ order.order_id }}/update_status`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    status: 'admin_reviewing',
+                    admin_notes: adminNotes || 'Saved as draft - review in progress'
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('Order saved as draft!');
+                } else {
+                    alert('Error: ' + data.error);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Error saving draft');
+            });
         }
         
         function removeItem(button) {
