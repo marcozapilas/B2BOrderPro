@@ -57,6 +57,9 @@
                         <p class="text-muted">Edit quantities, add/remove products, and manage order approval</p>
                     </div>
                     <div class="d-flex gap-2">
+                        <button class="btn btn-warning" onclick="editOrderContentReview('{{ order.order_id }}')">
+                            <i class="fas fa-edit me-1"></i>Edit Order Content
+                        </button>
                         <a href="{{ url_for('admin_proforma_print', order_id=order.order_id) }}" class="btn btn-success" target="_blank">
                             <i class="fas fa-print me-1"></i>Print Proforma
                         </a>
@@ -742,6 +745,291 @@
                 });
             }
         }
+
+        // Order Edit Functions for Review Page
+        let currentOrderIdReview = null;
+        let orderItemsReview = [];
+
+        function editOrderContentReview(orderId) {
+            currentOrderIdReview = orderId;
+            document.getElementById('edit_order_id_review').textContent = orderId;
+            
+            // Load order details
+            fetch(`/admin/order/${orderId}/details`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        orderItemsReview = data.order_items || [];
+                        renderOrderItemsReview();
+                        calculateOrderTotalReview();
+                        new bootstrap.Modal(document.getElementById('orderEditModalReview')).show();
+                    } else {
+                        alert('Error loading order details');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('Error loading order details');
+                });
+        }
+
+        function renderOrderItemsReview() {
+            const tbody = document.getElementById('orderItemsTableReview');
+            tbody.innerHTML = '';
+            
+            orderItemsReview.forEach((item, index) => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>
+                        <div><strong>${item.product_name}</strong></div>
+                        <small class="text-muted">${item.category || ''}</small>
+                    </td>
+                    <td><code>${item.sku}</code></td>
+                    <td>£${parseFloat(item.unit_price).toFixed(2)}</td>
+                    <td>
+                        <input type="number" class="form-control form-control-sm" 
+                               value="${item.quantity}" min="1" 
+                               onchange="updateQuantityReview(${index}, this.value)"
+                               style="width: 80px;">
+                    </td>
+                    <td><strong>£${(parseFloat(item.unit_price) * parseInt(item.quantity)).toFixed(2)}</strong></td>
+                    <td>
+                        <button class="btn btn-danger btn-sm" onclick="removeOrderItemReview(${index})">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        function updateQuantityReview(index, newQuantity) {
+            if (newQuantity < 1) {
+                alert('Quantity must be at least 1');
+                renderOrderItemsReview();
+                return;
+            }
+            orderItemsReview[index].quantity = parseInt(newQuantity);
+            calculateOrderTotalReview();
+        }
+
+        function removeOrderItemReview(index) {
+            if (confirm('Remove this item from the order?')) {
+                orderItemsReview.splice(index, 1);
+                renderOrderItemsReview();
+                calculateOrderTotalReview();
+            }
+        }
+
+        function calculateOrderTotalReview() {
+            const total = orderItemsReview.reduce((sum, item) => {
+                return sum + (parseFloat(item.unit_price) * parseInt(item.quantity));
+            }, 0);
+            document.getElementById('orderTotalReview').textContent = `£${total.toFixed(2)}`;
+        }
+
+        function addProductToOrderReview() {
+            new bootstrap.Modal(document.getElementById('addProductModalReview')).show();
+        }
+
+        // Product search functionality for review page
+        document.addEventListener('DOMContentLoaded', function() {
+            const productSearchReview = document.getElementById('productSearchReview');
+            if (productSearchReview) {
+                productSearchReview.addEventListener('input', function() {
+                    const searchTerm = this.value.trim();
+                    if (searchTerm.length < 2) {
+                        document.getElementById('productSearchResultsReview').innerHTML = '';
+                        return;
+                    }
+                    
+                    fetch(`/admin/products/search?q=${encodeURIComponent(searchTerm)}`)
+                        .then(response => response.json())
+                        .then(data => {
+                            if (data.success) {
+                                renderProductSearchResultsReview(data.products);
+                            }
+                        })
+                        .catch(error => {
+                            console.error('Error:', error);
+                        });
+                });
+            }
+        });
+
+        function renderProductSearchResultsReview(products) {
+            const container = document.getElementById('productSearchResultsReview');
+            container.innerHTML = '';
+            
+            if (products.length === 0) {
+                container.innerHTML = '<p class="text-muted">No products found</p>';
+                return;
+            }
+            
+            products.forEach(product => {
+                const productDiv = document.createElement('div');
+                productDiv.className = 'border rounded p-2 mb-2 product-search-item';
+                productDiv.style.cursor = 'pointer';
+                productDiv.innerHTML = `
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong>${product.product_name}</strong><br>
+                            <small class="text-muted">SKU: ${product.sku} | Category: ${product.category}</small>
+                        </div>
+                        <div class="text-end">
+                            <div><strong>£${parseFloat(product.purchase_price).toFixed(2)}</strong></div>
+                            <small class="text-muted">Stock: ${product.stock || 0}</small>
+                        </div>
+                    </div>
+                `;
+                
+                productDiv.addEventListener('click', () => addProductToOrderItemsReview(product));
+                container.appendChild(productDiv);
+            });
+        }
+
+        function addProductToOrderItemsReview(product) {
+            // Check if product already exists in order
+            const existingIndex = orderItemsReview.findIndex(item => item.sku === product.sku);
+            
+            if (existingIndex !== -1) {
+                // Increase quantity if product already exists
+                orderItemsReview[existingIndex].quantity += 1;
+            } else {
+                // Add new product to order
+                orderItemsReview.push({
+                    product_id: product.id,
+                    product_name: product.product_name,
+                    sku: product.sku,
+                    category: product.category,
+                    unit_price: product.purchase_price,
+                    quantity: 1
+                });
+            }
+            
+            renderOrderItemsReview();
+            calculateOrderTotalReview();
+            bootstrap.Modal.getInstance(document.getElementById('addProductModalReview')).hide();
+        }
+
+        function saveOrderChangesReview() {
+            if (!currentOrderIdReview) {
+                alert('No order selected');
+                return;
+            }
+            
+            const orderData = {
+                order_items: orderItemsReview
+            };
+            
+            fetch(`/admin/order/${currentOrderIdReview}/update-items`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(orderData)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    bootstrap.Modal.getInstance(document.getElementById('orderEditModalReview')).hide();
+                    alert('Order updated successfully!');
+                    window.location.reload();
+                } else {
+                    alert('Error updating order: ' + (data.message || 'Unknown error'));
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Error updating order');
+            });
+        }
     </script>
+
+    <!-- Order Edit Modal for Review Page -->
+    <div class="modal fade" id="orderEditModalReview" tabindex="-1">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <div class="modal-header bg-warning text-dark">
+                    <h5 class="modal-title">
+                        <i class="fas fa-edit me-2"></i>Edit Order Content
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row mb-3">
+                        <div class="col-md-8">
+                            <h6 class="text-muted">Order ID: <span id="edit_order_id_review"></span></h6>
+                        </div>
+                        <div class="col-md-4 text-end">
+                            <button type="button" class="btn btn-primary btn-sm" onclick="addProductToOrderReview()">
+                                <i class="fas fa-plus me-1"></i>Add Product
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Product</th>
+                                    <th>SKU</th>
+                                    <th>Unit Price</th>
+                                    <th>Quantity</th>
+                                    <th>Subtotal</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="orderItemsTableReview">
+                                <!-- Order items will be loaded here -->
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-8"></div>
+                        <div class="col-md-4">
+                            <div class="card bg-light">
+                                <div class="card-body">
+                                    <div class="d-flex justify-content-between">
+                                        <strong>Total:</strong>
+                                        <strong id="orderTotalReview">£0.00</strong>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-warning" onclick="saveOrderChangesReview()">
+                        <i class="fas fa-save me-1"></i>Save Changes
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Product Modal for Review Page -->
+    <div class="modal fade" id="addProductModalReview" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Add Product to Order</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="productSearchReview" class="form-label">Search Products</label>
+                        <input type="text" class="form-control" id="productSearchReview" placeholder="Type product name or SKU...">
+                    </div>
+                    <div id="productSearchResultsReview">
+                        <!-- Search results will appear here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
 </body>
 </html>
