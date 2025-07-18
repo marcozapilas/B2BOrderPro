@@ -1815,60 +1815,7 @@ def upload_banner_excel():
         flash(f'Excel yükleme hatası: {str(e)}', 'error')
         return redirect(url_for('admin_banners_excel'))
 
-# Add products search API for banner management
-@app.route('/admin/products/search')
-def admin_products_search():
-    """API endpoint for product search in banner management"""
-    # Debug session info
-    print(f"Session contents: {dict(session)}")
-    print(f"Admin logged in: {session.get('admin_logged_in')}")
-    
-    # MORE FLEXIBLE CHECK - Accept both session types
-    is_admin = (session.get('admin_logged_in') == True or 
-                (hasattr(current_user, 'is_authenticated') and 
-                 current_user.is_authenticated and 
-                 getattr(current_user, 'is_admin', False)))
-    
-    if not is_admin:
-        return jsonify({'success': False, 'error': 'Admin access required', 'session_debug': dict(session)})
-        
-    try:
-        search = request.args.get('search', '')
-        query = Product.query
-        
-        if search:
-            query = query.filter(
-                db.or_(
-                    Product.product_name.ilike(f'%{search}%'),
-                    Product.sku.ilike(f'%{search}%')
-                )
-            )
-        
-        # REMOVE LIMIT - Get ALL products for banner management
-        # No limit for complete product access in banner system
-        
-        products = query.all()
-        products_data = []
-        
-        for product in products:
-            products_data.append({
-                'id': product.id,
-                'product_name': product.product_name,
-                'sku': product.sku,
-                'suggested_selling_price': float(product.suggested_selling_price) if product.suggested_selling_price else 0,
-                'markup_percentage': float(product.markup_percentage) if product.markup_percentage else 0
-            })
-        
-        return jsonify({
-            'success': True,
-            'products': products_data
-        })
-        
-    except Exception as e:
-        return jsonify({
-            'success': False,
-            'error': str(e)
-        })
+# Products search API for both banner and order management
 
 @app.route('/admin/catalog/<int:catalog_id>/toggle-public', methods=['POST'])
 def toggle_catalog_public_status(catalog_id):
@@ -2257,6 +2204,104 @@ def admin_update_order_status(order_id):
         logging.error(f"Error updating order status: {e}")
         db.session.rollback()
         return jsonify({'error': str(e)}), 500
+
+@app.route('/admin/products/search')
+def admin_products_search():
+    """Unified API endpoint for product search in admin panels"""
+    # Check admin access
+    is_admin = (session.get('admin_logged_in') == True or 
+                (hasattr(current_user, 'is_authenticated') and 
+                 current_user.is_authenticated and 
+                 getattr(current_user, 'is_admin', False)))
+    
+    if not is_admin:
+        return jsonify({'success': False, 'error': 'Admin access required'})
+    
+    try:
+        # Support both 'q' and 'search' parameters for different use cases
+        query_param = request.args.get('q', request.args.get('search', '')).strip()
+        
+        if len(query_param) < 2:
+            return jsonify({'success': True, 'products': []})
+        
+        # Search products by name or SKU
+        products = Product.query.filter(
+            db.or_(
+                Product.product_name.ilike(f'%{query_param}%'),
+                Product.sku.ilike(f'%{query_param}%')
+            )
+        ).limit(50).all()
+        
+        products_data = []
+        for product in products:
+            products_data.append({
+                'id': product.id,
+                'product_name': product.product_name,
+                'sku': product.sku,
+                'category': product.category,
+                'purchase_price': float(product.purchase_price) if product.purchase_price else 0.0,
+                'suggested_selling_price': float(product.suggested_selling_price) if product.suggested_selling_price else 0,
+                'markup_percentage': float(product.markup_percentage) if product.markup_percentage else 0,
+                'stock': product.stock
+            })
+        
+        return jsonify({'success': True, 'products': products_data})
+    except Exception as e:
+        print(f"Error searching products: {e}")
+        return jsonify({'success': False, 'error': 'Search failed'})
+
+@app.route('/admin/order/<order_id>/update-items', methods=['POST'])
+def admin_update_order_items():
+    if not session.get('admin_logged_in'):
+        return jsonify({'success': False, 'error': 'Access denied'})
+    
+    try:
+        data = request.get_json()
+        order_items_data = data.get('order_items', [])
+        
+        # Get the order
+        order = Order.query.filter_by(order_id=order_id).first()
+        if not order:
+            return jsonify({'success': False, 'error': 'Order not found'})
+        
+        # Delete existing order items
+        OrderItem.query.filter_by(order_id=order.id).delete()
+        
+        # Add new order items
+        total_value = 0
+        for item_data in order_items_data:
+            # Get product details
+            product = Product.query.get(item_data['product_id'])
+            if not product:
+                continue
+                
+            order_item = OrderItem(
+                order_id=order.id,
+                product_id=product.id,
+                quantity=int(item_data['quantity']),
+                unit_price=float(item_data['unit_price'])
+            )
+            
+            # Calculate subtotal
+            subtotal = float(item_data['unit_price']) * int(item_data['quantity'])
+            order_item.subtotal = subtotal
+            total_value += subtotal
+            
+            db.session.add(order_item)
+        
+        # Update order total
+        order.total_value = total_value
+        order.updated_at = datetime.now()
+        order.status = 'admin_reviewing'  # Reset to admin reviewing after edit
+        
+        db.session.commit()
+        
+        return jsonify({'success': True, 'message': 'Order updated successfully'})
+        
+    except Exception as e:
+        db.session.rollback()
+        print(f"Error updating order items: {e}")
+        return jsonify({'success': False, 'error': 'Failed to update order'})
 
 @app.route('/admin/order/<order_id>/cancel', methods=['POST'])
 @login_required
