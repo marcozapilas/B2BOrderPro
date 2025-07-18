@@ -232,7 +232,7 @@
                             </div>
                             <div class="col-md-4">
                                 <div class="d-grid">
-                                    <button class="btn btn-primary btn-lg" id="saveChangesBtn" onclick="saveOrderChangesAndSend()">
+                                    <button class="btn btn-primary btn-lg" id="saveChangesBtn" onclick="saveChangesAndSendToCustomer()">
                                         <i class="fas fa-edit me-2"></i>Save Changes & Send to Customer
                                     </button>
                                     <small class="text-muted mt-1">Save modifications and request customer approval</small>
@@ -549,38 +549,7 @@
             }
         }
 
-        // Additional functions from original template
-        function saveChangesAndSendToCustomer() {
-            // This is now handled by saveOrderChangesAndSend()
-            saveOrderChangesAndSend();
-        }
 
-        function saveAsDraft() {
-            const adminNotes = document.getElementById('adminNotes').value.trim();
-            
-            fetch(`/admin/order/{{ order.order_id }}/update_status`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({
-                    status: 'admin_reviewing',
-                    admin_notes: adminNotes || 'Saved as draft - review in progress'
-                })
-            })
-            .then(response => response.json())
-            .then(data => {
-                if (data.success) {
-                    alert('Order saved as draft!');
-                } else {
-                    alert('Error: ' + data.error);
-                }
-            })
-            .catch(error => {
-                console.error('Error:', error);
-                alert('Error saving draft');
-            });
-        }
         
         function removeItem(button) {
             if (confirm('Are you sure you want to remove this item?')) {
@@ -730,13 +699,13 @@
             }
             
             if (confirm('Save changes and send to customer for approval?')) {
-                fetch(`/admin/order/{{ order.order_id }}/edit_items`, {
+                fetch(`/admin/order/{{ order.order_id }}/update-items`, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
                     },
                     body: JSON.stringify({
-                        items: items,
+                        order_items: items,
                         admin_notes: adminNotes || 'Order modified by admin'
                     })
                 })
@@ -746,7 +715,7 @@
                         alert('Changes saved and sent to customer for approval!');
                         window.location.href = '/admin/order_management';
                     } else {
-                        alert('Error: ' + data.error);
+                        alert('Error: ' + (data.message || data.error || 'Unknown error'));
                     }
                 })
                 .catch(error => {
