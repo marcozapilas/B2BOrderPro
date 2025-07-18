@@ -2122,6 +2122,9 @@ def admin_review_order(order_id):
         flash('Error loading order', 'error')
         return redirect(url_for('admin_order_management'))
 
+
+
+
 @app.route('/admin/order/<order_id>/proforma')
 @login_required
 def admin_proforma_print(order_id):
@@ -2251,7 +2254,7 @@ def admin_products_search():
         return jsonify({'success': False, 'error': 'Search failed'})
 
 @app.route('/admin/order/<order_id>/update-items', methods=['POST'])
-def admin_update_order_items():
+def admin_update_order_items(order_id):
     if not session.get('admin_logged_in'):
         return jsonify({'success': False, 'error': 'Access denied'})
     

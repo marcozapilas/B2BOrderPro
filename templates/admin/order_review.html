@@ -57,9 +57,7 @@
                         <p class="text-muted">Edit quantities, add/remove products, and manage order approval</p>
                     </div>
                     <div class="d-flex gap-2">
-                        <button class="btn btn-warning" onclick="editOrderContentReview('{{ order.order_id }}')">
-                            <i class="fas fa-edit me-1"></i>Edit Order Content
-                        </button>
+                        <span class="badge bg-info">Direct editing enabled below</span>
                         <a href="{{ url_for('admin_proforma_print', order_id=order.order_id) }}" class="btn btn-success" target="_blank">
                             <i class="fas fa-print me-1"></i>Print Proforma
                         </a>
@@ -234,7 +232,7 @@
                             </div>
                             <div class="col-md-4">
                                 <div class="d-grid">
-                                    <button class="btn btn-primary btn-lg" onclick="saveOrderChangesAndSend()">
+                                    <button class="btn btn-primary btn-lg" id="saveChangesBtn" onclick="saveOrderChangesAndSend()">
                                         <i class="fas fa-edit me-2"></i>Save Changes & Send to Customer
                                     </button>
                                     <small class="text-muted mt-1">Save modifications and request customer approval</small>
