@@ -543,7 +543,7 @@
             const adminNotes = document.getElementById('adminNotes').value.trim();
             
             if (confirm('Save changes and send to customer for approval?')) {
-                fetch(`/admin/order/{{ order.order_id }}/update-items`, {
+                fetch("/admin/order/{{ order.order_id }}/update-items", {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -700,7 +700,7 @@
             const adminNotes = document.getElementById('adminNotes').value.trim();
             
             if (confirm('Approve this order without changes? It will proceed to proforma stage.')) {
-                fetch(`/admin/order/{{ order.order_id }}/update_status`, {
+                fetch("/admin/order/{{ order.order_id }}/update_status", {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -744,7 +744,7 @@
             }
             
             if (confirm('Save changes and send to customer for approval?')) {
-                fetch(`/admin/order/{{ order.order_id }}/update-items`, {
+                fetch("/admin/order/{{ order.order_id }}/update-items", {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -773,7 +773,7 @@
         function saveAsDraft() {
             const adminNotes = document.getElementById('adminNotes').value.trim();
             
-            fetch(`/admin/order/{{ order.order_id }}/update_status`, {
+            fetch("/admin/order/{{ order.order_id }}/update_status", {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -801,7 +801,7 @@
             const adminNotes = document.getElementById('adminNotes').value.trim();
             
             if (confirm('Pull this order back to admin review stage? Customer will be notified that the order is being re-reviewed.')) {
-                fetch(`/admin/order/{{ order.order_id }}/update_status`, {
+                fetch("/admin/order/{{ order.order_id }}/update_status", {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -858,7 +858,7 @@
             }
             
             if (confirm('Are you sure you want to cancel this order?\n\nReason: ' + reason + '\n\nThis action cannot be undone and the customer will be notified.')) {
-                fetch(`/admin/order/{{ order.order_id }}/cancel`, {
+                fetch('/admin/order/{{ order.order_id }}/cancel', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',

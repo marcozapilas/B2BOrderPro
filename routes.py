@@ -2269,8 +2269,10 @@ def admin_update_order_items(order_id):
             return jsonify({'success': False, 'error': 'Order not found'})
         
         try:
-            # Delete existing order items
-            OrderItem.query.filter_by(order_id=order.id).delete()
+            # Delete existing order items with more efficient approach
+            existing_items = db.session.query(OrderItem).filter_by(order_id=order.id).all()
+            for item in existing_items:
+                db.session.delete(item)
             db.session.flush()  # Ensure deletion is processed
             
             # Add new order items
@@ -2312,25 +2314,28 @@ def admin_update_order_items(order_id):
         except Exception as delete_error:
             logging.error(f"Error deleting existing items: {delete_error}")
             db.session.rollback()
-            return jsonify({'success': False, 'error': 'Failed to update order items'})
+            return jsonify({'success': False, 'error': f'Delete failed: {str(delete_error)}'})
         
-        # Update order total
+        # Update order metadata BEFORE commit
         order.total_value = Decimal(str(total_value))
         order.updated_at = datetime.now()
         order.status = 'customer_approval'  # Send to customer for approval
         
         try:
+            
+            # Commit all changes
             db.session.commit()
+            logging.info(f"Order {order_id} successfully updated with {len(order_items_data)} items")
             return jsonify({'success': True, 'message': 'Order updated and sent to customer for approval'})
         except Exception as commit_error:
             logging.error(f"Database commit error: {commit_error}")
             db.session.rollback()
-            return jsonify({'success': False, 'error': 'Database error occurred'})
+            return jsonify({'success': False, 'error': f'Database error: {str(commit_error)}'})
         
     except Exception as e:
         db.session.rollback()
-        print(f"Error updating order items: {e}")
-        return jsonify({'success': False, 'error': 'Failed to update order'})
+        logging.error(f"Critical error updating order items: {e}")
+        return jsonify({'success': False, 'error': f'Update failed: {str(e)}'})
 
 @app.route('/admin/order/<order_id>/cancel', methods=['POST'])
 @login_required
