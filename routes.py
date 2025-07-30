@@ -4,6 +4,7 @@ import json
 import logging
 import time
 from datetime import datetime
+from decimal import Decimal
 from flask import render_template, request, session, redirect, url_for, flash, jsonify, send_file
 from flask_login import login_required, current_user
 from werkzeug.utils import secure_filename
@@ -2273,36 +2274,48 @@ def admin_update_order_items(order_id):
         # Add new order items
         total_value = 0
         for item_data in order_items_data:
-            # Get product details
-            product = Product.query.get(item_data['product_id'])
-            if not product:
-                continue
+            try:
+                # Get product details
+                product = Product.query.filter_by(id=item_data['product_id']).first()
+                if not product:
+                    logging.error(f"Product not found: {item_data['product_id']}")
+                    continue
+                    
+                # Use product purchase_price if unit_price not provided
+                unit_price = item_data.get('unit_price', product.purchase_price)
+                if not unit_price:
+                    unit_price = product.purchase_price
                 
-            # Use product purchase_price if unit_price not provided
-            unit_price = item_data.get('unit_price', product.purchase_price)
-            
-            order_item = OrderItem(
-                order_id=order.id,
-                product_id=product.id,
-                quantity=int(item_data['quantity']),
-                unit_price=float(unit_price)
-            )
-            
-            # Calculate subtotal
-            subtotal = float(unit_price) * int(item_data['quantity'])
-            order_item.subtotal = subtotal
-            total_value += subtotal
-            
-            db.session.add(order_item)
+                quantity = int(item_data['quantity'])
+                subtotal = float(unit_price) * quantity
+                
+                order_item = OrderItem(
+                    order_id=order.id,
+                    product_id=product.id,
+                    quantity=quantity,
+                    unit_price=float(unit_price),
+                    subtotal=subtotal
+                )
+                
+                total_value += subtotal
+                db.session.add(order_item)
+                
+            except Exception as item_error:
+                logging.error(f"Error processing item {item_data}: {item_error}")
+                continue
         
         # Update order total
-        order.total_value = total_value
+        order.total_value = Decimal(str(total_value))
         order.updated_at = datetime.now()
         order.status = 'customer_approval'  # Send to customer for approval
         
-        db.session.commit()
-        
-        return jsonify({'success': True, 'message': 'Order updated successfully'})
+        try:
+            db.session.commit()
+            return jsonify({'success': True, 'message': 'Order updated and sent to customer for approval'})
+        except Exception as commit_error:
+            logging.error(f"Database commit error: {commit_error}")
+            db.session.rollback()
+            return jsonify({'success': False, 'error': 'Database error occurred'})
         
     except Exception as e:
         db.session.rollback()
