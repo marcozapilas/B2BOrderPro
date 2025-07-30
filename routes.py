@@ -2295,12 +2295,13 @@ def admin_update_order_items(order_id):
                     subtotal = float(unit_price) * quantity
                     
                     # Create new order item
-                    order_item = OrderItem()
-                    order_item.order_id = order.id
-                    order_item.product_id = product.id
-                    order_item.quantity = quantity
-                    order_item.unit_price = Decimal(str(unit_price))
-                    order_item.subtotal = Decimal(str(subtotal))
+                    order_item = OrderItem(
+                        order_id=order.id,
+                        product_id=product.id,
+                        quantity=quantity,
+                        unit_price=Decimal(str(unit_price)),
+                        subtotal=Decimal(str(subtotal))
+                    )
                     
                     total_value += subtotal
                     db.session.add(order_item)
