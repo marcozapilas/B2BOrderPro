@@ -571,6 +571,20 @@
 
 
         
+        function updateOrderTotal() {
+            let total = 0;
+            document.querySelectorAll('#orderItemsBody tr').forEach(row => {
+                const quantity = parseFloat(row.querySelector('.quantity-input').value) || 0;
+                const unitPrice = parseFloat(row.querySelector('td:nth-child(3)').textContent.replace('£', '').trim()) || 0;
+                total += quantity * unitPrice;
+            });
+            
+            const totalElement = document.querySelector('.order-total .fw-bold');
+            if (totalElement) {
+                totalElement.textContent = '£' + total.toFixed(2);
+            }
+        }
+        
         function removeItem(button) {
             if (confirm('Are you sure you want to remove this item?')) {
                 button.closest('tr').remove();
@@ -753,8 +767,6 @@
                     console.error('Error:', error);
                     alert('Error saving changes');
                 });
-            }
-        }
             }
         }
         
