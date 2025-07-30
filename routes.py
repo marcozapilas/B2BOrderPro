@@ -2268,41 +2268,50 @@ def admin_update_order_items(order_id):
         if not order:
             return jsonify({'success': False, 'error': 'Order not found'})
         
-        # Delete existing order items
-        OrderItem.query.filter_by(order_id=order.id).delete()
-        
-        # Add new order items
-        total_value = 0
-        for item_data in order_items_data:
-            try:
-                # Get product details
-                product = Product.query.filter_by(id=item_data['product_id']).first()
-                if not product:
-                    logging.error(f"Product not found: {item_data['product_id']}")
-                    continue
+        try:
+            # Delete existing order items
+            OrderItem.query.filter_by(order_id=order.id).delete()
+            db.session.flush()  # Ensure deletion is processed
+            
+            # Add new order items
+            total_value = 0
+            for item_data in order_items_data:
+                try:
+                    # Get product details
+                    product = Product.query.filter_by(id=item_data['product_id']).first()
+                    if not product:
+                        logging.error(f"Product not found: {item_data['product_id']}")
+                        continue
+                        
+                    # Use product purchase_price if unit_price not provided
+                    unit_price = item_data.get('unit_price')
+                    if not unit_price or unit_price <= 0:
+                        unit_price = product.purchase_price
                     
-                # Use product purchase_price if unit_price not provided
-                unit_price = item_data.get('unit_price', product.purchase_price)
-                if not unit_price:
-                    unit_price = product.purchase_price
-                
-                quantity = int(item_data['quantity'])
-                subtotal = float(unit_price) * quantity
-                
-                order_item = OrderItem(
-                    order_id=order.id,
-                    product_id=product.id,
-                    quantity=quantity,
-                    unit_price=float(unit_price),
-                    subtotal=subtotal
-                )
-                
-                total_value += subtotal
-                db.session.add(order_item)
-                
-            except Exception as item_error:
-                logging.error(f"Error processing item {item_data}: {item_error}")
-                continue
+                    quantity = int(item_data['quantity'])
+                    if quantity <= 0:
+                        continue
+                        
+                    subtotal = float(unit_price) * quantity
+                    
+                    # Create new order item
+                    order_item = OrderItem()
+                    order_item.order_id = order.id
+                    order_item.product_id = product.id
+                    order_item.quantity = quantity
+                    order_item.unit_price = Decimal(str(unit_price))
+                    order_item.subtotal = Decimal(str(subtotal))
+                    
+                    total_value += subtotal
+                    db.session.add(order_item)
+                    
+                except (ValueError, TypeError) as item_error:
+                    logging.error(f"Error processing item {item_data}: {item_error}")
+                    continue
+        except Exception as delete_error:
+            logging.error(f"Error deleting existing items: {delete_error}")
+            db.session.rollback()
+            return jsonify({'success': False, 'error': 'Failed to update order items'})
         
         # Update order total
         order.total_value = Decimal(str(total_value))
