@@ -668,7 +668,8 @@
             document.querySelectorAll('#orderItemsBody tr').forEach(row => {
                 const productId = row.getAttribute('data-product-id');
                 const quantity = row.querySelector('.quantity-input').value;
-                const unitPrice = row.querySelector('.quantity-input').getAttribute('data-unit-price');
+                const unitPrice = row.querySelector('.quantity-input').getAttribute('data-unit-price') || 
+                                 row.querySelector('td:nth-child(3)').textContent.replace('£', '').trim();
                 
                 if (productId && quantity > 0) {
                     items.push({
@@ -711,6 +712,14 @@
             }
         }
         
+        function removeItem(button) {
+            if (confirm('Remove this item from the order?')) {
+                const row = button.closest('tr');
+                row.remove();
+                updateOrderTotal();
+            }
+        }
+        
         function saveChangesAndSendToCustomer() {
             const items = collectOrderItems();
             const adminNotes = document.getElementById('adminNotes').value.trim();
@@ -744,7 +753,8 @@
                     console.error('Error:', error);
                     alert('Error saving changes');
                 });
-                });
+            }
+        }
             }
         }
         
