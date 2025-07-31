@@ -300,14 +300,16 @@
             });
         }
 
-        function viewOrderDetails(orderId) {
+        function viewOrderDetails(orderId, page = 1) {
             currentOrderId = orderId;
-            fetch('/admin/order/' + orderId + '/details')
+            fetch('/admin/order/' + orderId + '/details?page=' + page)
                 .then(response => response.json())
                 .then(data => {
                     if (data.success) {
                         document.getElementById('orderDetailsContent').innerHTML = data.html;
-                        new bootstrap.Modal(document.getElementById('orderDetailsModal')).show();
+                        if (page === 1) {
+                            new bootstrap.Modal(document.getElementById('orderDetailsModal')).show();
+                        }
                     } else {
                         alert('Error loading order details');
                     }
@@ -316,6 +318,12 @@
                     console.error('Error:', error);
                     alert('Error loading order details');
                 });
+        }
+        
+        function loadOrderPage(page) {
+            if (currentOrderId) {
+                viewOrderDetails(currentOrderId, page);
+            }
         }
 
         function exportOrderToExcel() {

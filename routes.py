@@ -527,11 +527,25 @@ def admin_customers():
 @app.route('/admin/order/<order_id>/details')
 @login_required
 def admin_order_details(order_id):
-    """Get order details for modal"""
+    """Get order details for modal with pagination for large orders"""
     try:
         order = Order.query.filter_by(order_id=order_id).first()
         if not order:
             return jsonify({'success': False, 'message': 'Order not found'})
+        
+        # Get pagination parameters
+        page = request.args.get('page', 1, type=int)
+        per_page = 25  # Show 25 items per page for performance
+        
+        # Get total item count
+        total_items = len(order.order_items)
+        
+        # Calculate pagination
+        start_idx = (page - 1) * per_page
+        end_idx = start_idx + per_page
+        paginated_items = order.order_items[start_idx:end_idx]
+        
+        total_pages = (total_items + per_page - 1) // per_page
         
         html = f"""
         <div class="order-details">
@@ -558,7 +572,37 @@ def admin_order_details(order_id):
             
             {'<div class="mb-3"><h6>Notes</h6><p>' + order.notes + '</p></div>' if order.notes else ''}
             
-            <h6>Order Items</h6>
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6>Order Items ({total_items} total items)</h6>
+                {'<div class="text-muted">Page ' + str(page) + ' of ' + str(total_pages) + '</div>' if total_pages > 1 else ''}
+            </div>
+        """
+        
+        # Add pagination controls if needed
+        if total_pages > 1:
+            html += f"""
+            <div class="mb-3">
+                <nav>
+                    <ul class="pagination pagination-sm justify-content-center">
+                        {'<li class="page-item"><a class="page-link" href="#" onclick="loadOrderPage(' + str(page-1) + ')">Previous</a></li>' if page > 1 else '<li class="page-item disabled"><span class="page-link">Previous</span></li>'}
+            """
+            
+            # Show page numbers (limit to 5 pages around current)
+            start_page = max(1, page - 2)
+            end_page = min(total_pages, page + 2)
+            
+            for p in range(start_page, end_page + 1):
+                active_class = 'active' if p == page else ''
+                html += f'<li class="page-item {active_class}"><a class="page-link" href="#" onclick="loadOrderPage({p})">{p}</a></li>'
+            
+            html += f"""
+                        {'<li class="page-item"><a class="page-link" href="#" onclick="loadOrderPage(' + str(page+1) + ')">Next</a></li>' if page < total_pages else '<li class="page-item disabled"><span class="page-link">Next</span></li>'}
+                    </ul>
+                </nav>
+            </div>
+            """
+        
+        html += """
             <div class="table-responsive">
                 <table class="table table-sm">
                     <thead>
@@ -573,7 +617,8 @@ def admin_order_details(order_id):
                     <tbody>
         """
         
-        for item in order.order_items:
+        # Only render current page items for performance
+        for item in paginated_items:
             html += f"""
                         <tr>
                             <td>{item.product.product_name}</td>
@@ -588,8 +633,23 @@ def admin_order_details(order_id):
                     </tbody>
                 </table>
             </div>
-        </div>
         """
+        
+        # Add bottom pagination if needed
+        if total_pages > 1:
+            html += f"""
+            <div class="mt-3">
+                <nav>
+                    <ul class="pagination pagination-sm justify-content-center">
+                        {'<li class="page-item"><a class="page-link" href="#" onclick="loadOrderPage(' + str(page-1) + ')">Previous</a></li>' if page > 1 else '<li class="page-item disabled"><span class="page-link">Previous</span></li>'}
+                        <li class="page-item active"><span class="page-link">{page} of {total_pages}</span></li>
+                        {'<li class="page-item"><a class="page-link" href="#" onclick="loadOrderPage(' + str(page+1) + ')">Next</a></li>' if page < total_pages else '<li class="page-item disabled"><span class="page-link">Next</span></li>'}
+                    </ul>
+                </nav>
+            </div>
+            """
+        
+        html += "</div>"
         
         return jsonify({'success': True, 'html': html})
     except Exception as e:
