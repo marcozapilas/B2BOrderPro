@@ -671,26 +671,24 @@
             
             orderItems.forEach((item, index) => {
                 const row = document.createElement('tr');
-                row.innerHTML = `
-                    <td>
-                        <div><strong>${item.product_name}</strong></div>
-                        <small class="text-muted">${item.category || ''}</small>
-                    </td>
-                    <td><code>${item.sku}</code></td>
-                    <td>£${parseFloat(item.unit_price).toFixed(2)}</td>
-                    <td>
-                        <input type="number" class="form-control form-control-sm" 
-                               value="${item.quantity}" min="1" 
-                               onchange="updateQuantity(${index}, this.value)"
-                               style="width: 80px;">
-                    </td>
-                    <td><strong>£${(parseFloat(item.unit_price) * parseInt(item.quantity)).toFixed(2)}</strong></td>
-                    <td>
-                        <button class="btn btn-danger btn-sm" onclick="removeOrderItem(${index})">
-                            <i class="fas fa-trash"></i>
-                        </button>
-                    </td>
-                `;
+                row.innerHTML = '<td>' +
+                    '<div><strong>' + item.product_name + '</strong></div>' +
+                    '<small class="text-muted">' + (item.category || '') + '</small>' +
+                    '</td>' +
+                    '<td><code>' + item.sku + '</code></td>' +
+                    '<td>£' + parseFloat(item.unit_price).toFixed(2) + '</td>' +
+                    '<td>' +
+                    '<input type="number" class="form-control form-control-sm" ' +
+                    'value="' + item.quantity + '" min="1" ' +
+                    'onchange="updateQuantity(' + index + ', this.value)" ' +
+                    'style="width: 80px;">' +
+                    '</td>' +
+                    '<td><strong>£' + (parseFloat(item.unit_price) * parseInt(item.quantity)).toFixed(2) + '</strong></td>' +
+                    '<td>' +
+                    '<button class="btn btn-danger btn-sm" onclick="removeOrderItem(' + index + ')">' +
+                    '<i class="fas fa-trash"></i>' +
+                    '</button>' +
+                    '</td>';
                 tbody.appendChild(row);
             });
         }
@@ -762,18 +760,16 @@
                 const productDiv = document.createElement('div');
                 productDiv.className = 'border rounded p-2 mb-2 product-search-item';
                 productDiv.style.cursor = 'pointer';
-                productDiv.innerHTML = `
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div>
-                            <strong>${product.product_name}</strong><br>
-                            <small class="text-muted">SKU: ${product.sku} | Category: ${product.category}</small>
-                        </div>
-                        <div class="text-end">
-                            <div><strong>£${parseFloat(product.purchase_price).toFixed(2)}</strong></div>
-                            <small class="text-muted">Stock: ${product.stock || 0}</small>
-                        </div>
-                    </div>
-                `;
+                productDiv.innerHTML = '<div class="d-flex justify-content-between align-items-center">' +
+                    '<div>' +
+                    '<strong>' + product.product_name + '</strong><br>' +
+                    '<small class="text-muted">SKU: ' + product.sku + ' | Category: ' + product.category + '</small>' +
+                    '</div>' +
+                    '<div class="text-end">' +
+                    '<div><strong>£' + parseFloat(product.purchase_price).toFixed(2) + '</strong></div>' +
+                    '<small class="text-muted">Stock: ' + (product.stock || 0) + '</small>' +
+                    '</div>' +
+                    '</div>';
                 
                 productDiv.addEventListener('click', () => addProductToOrderItems(product));
                 container.appendChild(productDiv);

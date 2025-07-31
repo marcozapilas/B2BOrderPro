@@ -2193,11 +2193,19 @@ def admin_proforma_print(order_id):
             flash('Admin access required', 'error')
             return redirect(url_for('index'))
         
-        # Get order details
-        order = Order.query.filter_by(order_id=order_id).first()
+        # Get order details with safe database query to prevent encoding issues
+        order = db.session.query(Order).filter(Order.order_id == order_id).first()
         if not order:
             flash('Order not found', 'error')
             return redirect(url_for('admin_order_management'))
+        
+        # Force load order items and customer to prevent lazy loading issues
+        order_items = db.session.query(OrderItem).filter(OrderItem.order_id == order.id).all()
+        order.order_items = order_items
+        
+        # Force load customer data
+        customer = db.session.query(Customer).filter(Customer.id == order.customer_id).first()
+        order.customer = customer
         
         # Convert Decimal to float for template calculations
         order.total_value = float(order.total_value) if order.total_value else 0.0
