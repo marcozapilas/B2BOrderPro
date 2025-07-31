@@ -38,7 +38,16 @@
                                         <tr>
                                             <td>
                                                 <div>
-                                                    <h6 class="mb-1">{{ item.name }}</h6>
+                                                    {% if item.product_link %}
+                                                        <a href="{{ item.product_link }}" target="_blank" class="text-decoration-none">
+                                                            <h6 class="mb-1 text-primary cart-product-link">
+                                                                {{ item.name }}
+                                                                <i class="fas fa-external-link-alt ms-1 small"></i>
+                                                            </h6>
+                                                        </a>
+                                                    {% else %}
+                                                        <h6 class="mb-1">{{ item.name }}</h6>
+                                                    {% endif %}
                                                     <small class="text-muted">SKU: {{ item.sku }}</small>
                                                 </div>
                                             </td>
@@ -49,40 +58,28 @@
                                                 <strong>£{{ "%.2f"|format(item.price) }}</strong>
                                             </td>
                                             <td class="text-center">
-                                                <div class="quantity-controls">
-                                                    <form action="{{ url_for('update_cart') }}" method="post" class="d-inline">
-                                                        <input type="hidden" name="sku" value="{{ item.sku }}">
-                                                        <input type="hidden" name="action" value="decrease">
-                                                        <button type="submit" class="quantity-btn decrease">
-                                                            <i class="fas fa-minus"></i>
-                                                        </button>
-                                                    </form>
+                                                <div class="quantity-controls" data-sku="{{ item.sku }}">
+                                                    <button type="button" class="quantity-btn decrease ajax-cart-btn" data-action="decrease">
+                                                        <i class="fas fa-minus"></i>
+                                                    </button>
                                                     
-                                                    <div class="quantity-display">
+                                                    <div class="quantity-display" id="qty-{{ item.sku }}">
                                                         {{ item.quantity }}
                                                     </div>
                                                     
-                                                    <form action="{{ url_for('update_cart') }}" method="post" class="d-inline">
-                                                        <input type="hidden" name="sku" value="{{ item.sku }}">
-                                                        <input type="hidden" name="action" value="increase">
-                                                        <button type="submit" class="quantity-btn increase">
-                                                            <i class="fas fa-plus"></i>
-                                                        </button>
-                                                    </form>
+                                                    <button type="button" class="quantity-btn increase ajax-cart-btn" data-action="increase">
+                                                        <i class="fas fa-plus"></i>
+                                                    </button>
                                                 </div>
                                             </td>
                                             <td>
                                                 <strong class="text-primary">£{{ "%.2f"|format(item.subtotal) }}</strong>
                                             </td>
                                             <td>
-                                                <form action="{{ url_for('update_cart') }}" method="post" class="d-inline">
-                                                    <input type="hidden" name="sku" value="{{ item.sku }}">
-                                                    <input type="hidden" name="action" value="remove">
-                                                    <button type="submit" class="btn btn-sm btn-outline-danger" 
-                                                            onclick="return confirm('Remove this item from cart?')">
-                                                        <i class="fas fa-trash"></i>
-                                                    </button>
-                                                </form>
+                                                <button type="button" class="btn btn-sm btn-outline-danger ajax-cart-remove" 
+                                                        data-sku="{{ item.sku }}" data-action="remove">
+                                                    <i class="fas fa-trash"></i>
+                                                </button>
                                             </td>
                                         </tr>
                                     {% endfor %}
@@ -168,4 +165,54 @@
         </div>
     {% endif %}
 </div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // High-performance AJAX cart operations
+    const cartButtons = document.querySelectorAll('.ajax-cart-btn, .ajax-cart-remove');
+    
+    cartButtons.forEach(button => {
+        button.addEventListener('click', function(e) {
+            e.preventDefault();
+            
+            const sku = this.closest('[data-sku]').dataset.sku || this.dataset.sku;
+            const action = this.dataset.action;
+            
+            // Show loading state
+            const originalText = this.innerHTML;
+            this.disabled = true;
+            this.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+            
+            // Fast AJAX request
+            fetch('{{ url_for("update_cart") }}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                    'Accept': 'application/json'
+                },
+                body: 'sku=' + encodeURIComponent(sku) + '&action=' + encodeURIComponent(action)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Quick page reload for immediate visual feedback
+                    window.location.reload();
+                } else {
+                    alert('Error: ' + (data.message || 'Cart update failed'));
+                    this.innerHTML = originalText;
+                    this.disabled = false;
+                }
+            })
+            .catch(error => {
+                console.error('Cart update error:', error);
+                alert('Network error occurred');
+                this.innerHTML = originalText;
+                this.disabled = false;
+            });
+        });
+    });
+});
+</script>
 {% endblock %}

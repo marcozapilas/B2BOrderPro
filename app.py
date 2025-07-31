@@ -14,6 +14,8 @@ app.secret_key = os.environ.get("SESSION_SECRET", "homend-b2b-catalog-secret-key
 app.config['SESSION_COOKIE_SECURE'] = False
 app.config['SESSION_COOKIE_HTTPONLY'] = True
 app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
+app.config['PERMANENT_SESSION_LIFETIME'] = 2592000  # 30 days
+app.config['SESSION_PERMANENT'] = True
 app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
 
 # Configure database

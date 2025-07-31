@@ -287,4 +287,21 @@ class Banner(db.Model):
             'created_at': self.created_at.isoformat() if self.created_at else None
         }
 
+class Cart(db.Model):
+    """Persistent cart storage for customer sessions"""
+    __tablename__ = 'carts'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    customer_id = db.Column(db.Integer, db.ForeignKey('customers.id'), nullable=True)
+    session_id = db.Column(db.String(255), nullable=False, index=True)  # For anonymous users
+    product_sku = db.Column(db.String(100), nullable=False)
+    quantity = db.Column(db.Integer, nullable=False, default=1)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    
+    # Relationships
+    customer = db.relationship('Customer', backref='cart_items')
+    
+    def __repr__(self):
+        return f'<Cart {self.session_id}: {self.product_sku} x{self.quantity}>'
 

@@ -13,7 +13,8 @@ from utils import load_products, process_excel_file, calculate_cart_total, save_
 from karaca_image_scraper import scrape_images_for_all_products, get_image_scraping_status
 from admin_auth import admin_required, is_admin_logged_in, admin_login_route, admin_logout_route
 import tempfile
-from models import db, Product, Order, Customer, CatalogUpload, OrderStatusHistory, OrderItem, Banner, CustomerCatalogAssignment
+from models import db, Product, Order, Customer, CatalogUpload, OrderStatusHistory, OrderItem, Banner, CustomerCatalogAssignment, Cart
+from cart_manager import CartManager
 from sqlalchemy import func
 
 # Configure upload folder
@@ -186,18 +187,8 @@ def add_to_cart():
         if not sku or quantity <= 0:
             return jsonify({'success': False, 'message': 'Invalid product or quantity'})
         
-        # Initialize cart if not exists
-        if 'cart' not in session:
-            session['cart'] = {}
-        
-        # Add to cart or update quantity
-        if sku in session['cart']:
-            session['cart'][sku] += quantity
-        else:
-            session['cart'][sku] = quantity
-        
-        session.modified = True
-        cart_count = sum(session['cart'].values())
+        # Use CartManager for persistent cart operations
+        cart_count = CartManager.add_to_cart(sku, quantity)
         
         return jsonify({
             'success': True, 
@@ -214,25 +205,25 @@ def add_to_cart():
 def cart():
     """Display cart contents"""
     try:
-        cart_data = session.get('cart', {})
-        cart_items = []
-        total = 0
+        # Use CartManager for persistent cart loading
+        cart_items = CartManager.get_cart_items_with_products()
+        total = CartManager.get_cart_total()
         
-        for sku, quantity in cart_data.items():
-            product = Product.query.filter_by(sku=sku).first()
-            if product:
-                # Use purchase_price for customer cart (buy price)
-                price = float(product.purchase_price) if product.purchase_price else 0.0
-                item = {
-                    'sku': sku,
-                    'name': product.product_name,
-                    'price': price,
-                    'quantity': quantity,
-                    'subtotal': price * quantity,
-                    'category': product.category or 'General'
-                }
-                cart_items.append(item)
-                total += item['subtotal']
+        # Format cart items for template compatibility
+        formatted_items = []
+        for item in cart_items:
+            formatted_item = {
+                'sku': item['product'].sku,
+                'name': item['product'].product_name,
+                'price': float(item['product'].purchase_price) if item['product'].purchase_price else 0.0,
+                'quantity': item['quantity'],
+                'subtotal': item['subtotal'],
+                'category': item['product'].category or 'General',
+                'product_link': item['product'].product_link  # For clickable navigation
+            }
+            formatted_items.append(formatted_item)
+        
+        cart_items = formatted_items
         
         return render_template('cart.html', cart_items=cart_items, total=total)
     
@@ -248,33 +239,37 @@ def update_cart():
         sku = request.form.get('sku')
         action = request.form.get('action')
         
-        if 'cart' not in session:
-            session['cart'] = {}
+        # Use CartManager for all cart operations
+        current_cart = CartManager.load_cart_from_database()
+        current_quantity = current_cart.get(sku, 0)
         
         if action == 'increase':
-            session['cart'][sku] = session['cart'].get(sku, 0) + 1
+            CartManager.update_cart_item(sku, current_quantity + 1)
         elif action == 'decrease':
-            if sku in session['cart'] and session['cart'][sku] > 1:
-                session['cart'][sku] -= 1
-            elif sku in session['cart']:
-                del session['cart'][sku]
+            CartManager.update_cart_item(sku, max(0, current_quantity - 1))
         elif action == 'remove':
-            if sku in session['cart']:
-                del session['cart'][sku]
+            CartManager.remove_from_cart(sku)
         
-        session.modified = True
+        # Return JSON for AJAX requests or redirect for regular requests
+        if request.headers.get('Accept') == 'application/json':
+            return jsonify({'success': True, 'message': 'Cart updated successfully'})
+        
+        return redirect(url_for('cart'))
         
     except Exception as e:
         logging.error(f"Error updating cart: {e}")
+        if request.headers.get('Accept') == 'application/json':
+            return jsonify({'success': False, 'message': 'Error updating cart'})
         flash('Error updating cart', 'error')
-    
-    return redirect(url_for('cart'))
+        return redirect(url_for('cart'))
 
 @app.route('/checkout')
 @login_required
 def checkout():
     """Display checkout form"""
-    if not session.get('cart'):
+    # Load cart using CartManager for persistence
+    cart_data = CartManager.load_cart_from_database()
+    if not cart_data:
         flash('Your cart is empty', 'warning')
         return redirect(url_for('index'))
     
@@ -294,7 +289,9 @@ def checkout():
 def submit_order():
     """Process order submission with duplicate prevention"""
     try:
-        if not session.get('cart'):
+        # Load cart using CartManager for persistence
+        cart_data = CartManager.load_cart_from_database()
+        if not cart_data:
             flash('Your cart is empty', 'warning')
             return redirect(url_for('index'))
         
@@ -313,12 +310,12 @@ def submit_order():
         # Get order notes
         notes = request.form.get('notes', '')
         
-        # Generate order with current user info
-        order_id = save_order_for_user(current_user, notes, session['cart'])
+        # Generate order with current user info using CartManager
+        cart_data = CartManager.load_cart_from_database()
+        order_id = save_order_for_user(current_user, notes, cart_data)
         
-        # Clear cart
-        session['cart'] = {}
-        session.modified = True
+        # Clear cart using CartManager
+        CartManager.clear_cart()
         
         flash('Order submitted successfully!', 'success')
         return redirect(url_for('order_confirmation', order_id=order_id))
