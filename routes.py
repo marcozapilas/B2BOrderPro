@@ -374,12 +374,9 @@ def admin_logout():
     return admin_logout_route()
 
 @app.route('/admin/dashboard')
-@login_required
+@admin_required
 def admin_dashboard():
     """Admin dashboard"""
-    admin_check = admin_required_check()
-    if admin_check:
-        return admin_check
     try:
         # Statistics
         total_products = Product.query.count()
@@ -2053,7 +2050,7 @@ def admin_scrape_descriptions_status():
 # ================ ORDER MANAGEMENT SYSTEM ================
 
 @app.route('/admin/order_management')
-@login_required  
+@admin_required
 def admin_order_management():
     """Advanced order management dashboard"""
     try:
@@ -2085,7 +2082,7 @@ def admin_order_management():
 
 
 @app.route('/admin/order/<order_id>/review')
-@login_required
+@admin_required
 def admin_review_order(order_id):
     """Admin order review and edit page"""
     try:
