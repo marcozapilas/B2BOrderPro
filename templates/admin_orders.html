@@ -241,7 +241,7 @@
             });
             
             const currentHeader = document.querySelector(`[data-column="${column}"] i`);
-            currentHeader.className = `fas fa-sort-${isAsc ? 'up' : 'down'} text-primary`;
+            currentHeader.className = 'fas fa-sort-' + (isAsc ? 'up' : 'down') + ' text-primary';
             
             // Sort the data
             let sortedOrders = [...originalOrdersData];
@@ -302,7 +302,7 @@
 
         function viewOrderDetails(orderId) {
             currentOrderId = orderId;
-            fetch(`/admin/order/${orderId}/details`)
+            fetch('/admin/order/' + orderId + '/details')
                 .then(response => response.json())
                 .then(data => {
                     if (data.success) {
@@ -328,7 +328,7 @@
             exportBtn.disabled = true;
             exportBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Exporting...';
             
-            fetch(`/admin/order/${currentOrderId}/export-excel`)
+            fetch('/admin/order/' + currentOrderId + '/export-excel')
                 .then(response => {
                     if (response.ok) {
                         return response.blob();
@@ -340,7 +340,7 @@
                     const a = document.createElement('a');
                     a.style.display = 'none';
                     a.href = url;
-                    a.download = `order_${currentOrderId}.xlsx`;
+                    a.download = 'order_' + currentOrderId + '.xlsx';
                     document.body.appendChild(a);
                     a.click();
                     window.URL.revokeObjectURL(url);
