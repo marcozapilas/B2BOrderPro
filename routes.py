@@ -2336,10 +2336,11 @@ def admin_update_order_items(order_id):
             total_value = 0
             for item_data in order_items_data:
                 try:
-                    # Get product details
-                    product = Product.query.filter_by(id=item_data['product_id']).first()
+                    # Use safe database query with proper encoding
+                    product_id = int(item_data['product_id'])
+                    product = db.session.query(Product).filter(Product.id == product_id).first()
                     if not product:
-                        logging.error(f"Product not found: {item_data['product_id']}")
+                        logging.error(f"Product not found: {product_id}")
                         continue
                         
                     # Use product purchase_price if unit_price not provided

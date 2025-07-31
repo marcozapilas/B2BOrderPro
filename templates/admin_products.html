@@ -486,7 +486,7 @@
     }
     
     function saveProduct(productId) {
-        const row = document.querySelector(`[data-id="${productId}"]`);
+        const row = document.querySelector('[data-id="' + productId + '"]');
         const sellingPrice = parseFloat(row.querySelector('.selling-price').value);
         const purchasePrice = parseFloat(row.querySelector('.purchase-price').value);
         
@@ -500,7 +500,7 @@
             purchase_price: purchasePrice
         };
         
-        fetch(`/admin/update-product/${productId}`, {
+        fetch('/admin/update-product/' + productId, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'
@@ -537,7 +537,7 @@
         
         const updates = [];
         changedProducts.forEach(productId => {
-            const row = document.querySelector(`[data-id="${productId}"]`);
+            const row = document.querySelector('[data-id="' + productId + '"]');
             const sellingPrice = parseFloat(row.querySelector('.selling-price').value);
             const purchasePrice = parseFloat(row.querySelector('.purchase-price').value);
             
@@ -562,7 +562,7 @@
             if (result.success) {
                 // Update all original values and remove changed styling
                 changedProducts.forEach(productId => {
-                    const row = document.querySelector(`[data-id="${productId}"]`);
+                    const row = document.querySelector('[data-id="' + productId + '"]');
                     const sellingPrice = row.querySelector('.selling-price').value;
                     const purchasePrice = row.querySelector('.purchase-price').value;
                     
@@ -575,7 +575,7 @@
                 document.getElementById('changedCount').textContent = '0';
                 document.getElementById('saveAllBtn').disabled = true;
                 
-                showAlert(`Successfully updated ${result.updated} products`, 'success');
+                showAlert('Successfully updated ' + result.updated + ' products', 'success');
             } else {
                 showAlert('Error updating products: ' + result.error, 'danger');
             }
@@ -701,11 +701,8 @@
     
     function showAlert(message, type) {
         const alertDiv = document.createElement('div');
-        alertDiv.className = `alert alert-${type} alert-dismissible fade show`;
-        alertDiv.innerHTML = `
-            ${message}
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        `;
+        alertDiv.className = 'alert alert-' + type + ' alert-dismissible fade show';
+        alertDiv.innerHTML = message + '<button type="button" class="btn-close" data-bs-dismiss="alert"></button>';
         
         const container = document.querySelector('.container-fluid');
         container.insertBefore(alertDiv, container.firstChild.nextSibling);
@@ -726,7 +723,7 @@
         checkbox.disabled = true;
         
         // Send AJAX request to update best seller status
-        fetch(`/admin/products/${productId}/toggle-bestseller`, {
+        fetch('/admin/products/' + productId + '/toggle-bestseller', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -755,7 +752,7 @@
             } else {
                 // Revert checkbox on error
                 checkbox.checked = !isChecked;
-                showAlert(`Error updating Best Seller status: ${data.message}`, 'danger');
+                showAlert('Error updating Best Seller status: ' + data.message, 'danger');
             }
         })
         .catch(error => {

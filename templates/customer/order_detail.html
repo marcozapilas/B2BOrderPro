@@ -578,19 +578,17 @@ function searchProducts() {
     
     let html = '<div class="list-group">';
     filteredProducts.forEach(product => {
-        html += `
-            <div class="list-group-item list-group-item-action" style="cursor: pointer;" onclick="addProductToOrder(${product.id}, '${product.product_name}', '${product.sku}', ${product.suggested_selling_price})">
-                <div class="d-flex justify-content-between">
-                    <div>
-                        <strong>${product.product_name}</strong><br>
-                        <small class="text-muted">SKU: ${product.sku} | Category: ${product.category}</small>
-                    </div>
-                    <div class="text-end">
-                        <strong>£${product.suggested_selling_price.toFixed(2)}</strong>
-                    </div>
-                </div>
-            </div>
-        `;
+        html += '<div class="list-group-item list-group-item-action" style="cursor: pointer;" onclick="addProductToOrder(' + product.id + ', \'' + product.product_name.replace(/'/g, "&#39;") + '\', \'' + product.sku + '\', ' + product.suggested_selling_price + ')">' +
+                '<div class="d-flex justify-content-between">' +
+                '<div>' +
+                '<strong>' + product.product_name + '</strong><br>' +
+                '<small class="text-muted">SKU: ' + product.sku + ' | Category: ' + product.category + '</small>' +
+                '</div>' +
+                '<div class="text-end">' +
+                '<strong>£' + product.suggested_selling_price.toFixed(2) + '</strong>' +
+                '</div>' +
+                '</div>' +
+                '</div>';
     });
     html += '</div>';
     resultsDiv.innerHTML = html;
@@ -598,7 +596,7 @@ function searchProducts() {
 
 function addProductToOrder(productId, productName, sku, unitPrice) {
     // Check if product already exists in order
-    if (document.querySelector(`tr[data-product-id="${productId}"]`)) {
+    if (document.querySelector('tr[data-product-id="' + productId + '"]')) {
         alert('This product is already in the order. You can modify its quantity.');
         return;
     }
@@ -609,31 +607,29 @@ function addProductToOrder(productId, productName, sku, unitPrice) {
     
     const row = document.createElement('tr');
     row.setAttribute('data-product-id', productId);
-    row.innerHTML = `
-        <td>
-            <div>
-                <strong>${productName}</strong><br>
-                <small class="text-muted">New Item</small>
-            </div>
-        </td>
-        <td>${sku}</td>
-        <td>
-            <span class="quantity-display badge bg-light text-dark" style="display: none;">${quantity}</span>
-            <input type="number" class="form-control quantity-edit" 
-                   value="${quantity}" 
-                   min="1" max="999" 
-                   data-unit-price="${unitPrice}"
-                   onchange="updateSubtotal(this)"
-                   style="display: block; width: 80px;">
-        </td>
-        <td>£${unitPrice.toFixed(2)}</td>
-        <td class="subtotal">£${subtotal.toFixed(2)}</td>
-        <td class="item-actions" style="display: table-cell;">
-            <button class="btn btn-danger btn-sm" onclick="removeItem(this)">
-                <i class="fas fa-trash"></i>
-            </button>
-        </td>
-    `;
+    row.innerHTML = '<td>' +
+        '<div>' +
+        '<strong>' + productName + '</strong><br>' +
+        '<small class="text-muted">New Item</small>' +
+        '</div>' +
+        '</td>' +
+        '<td>' + sku + '</td>' +
+        '<td>' +
+        '<span class="quantity-display badge bg-light text-dark" style="display: none;">' + quantity + '</span>' +
+        '<input type="number" class="form-control quantity-edit" ' +
+        'value="' + quantity + '" ' +
+        'min="1" max="999" ' +
+        'data-unit-price="' + unitPrice + '" ' +
+        'onchange="updateSubtotal(this)" ' +
+        'style="display: block; width: 80px;">' +
+        '</td>' +
+        '<td>£' + unitPrice.toFixed(2) + '</td>' +
+        '<td class="subtotal">£' + subtotal.toFixed(2) + '</td>' +
+        '<td class="item-actions" style="display: table-cell;">' +
+        '<button class="btn btn-danger btn-sm" onclick="removeItem(this)">' +
+        '<i class="fas fa-trash"></i>' +
+        '</button>' +
+        '</td>';
     
     tbody.appendChild(row);
     updateOrderTotal();
