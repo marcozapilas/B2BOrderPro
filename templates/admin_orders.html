@@ -240,7 +240,7 @@
                 icon.className = 'fas fa-sort text-muted';
             });
             
-            const currentHeader = document.querySelector(`[data-column="${column}"] i`);
+            const currentHeader = document.querySelector('[data-column="' + column + '"] i');
             currentHeader.className = 'fas fa-sort-' + (isAsc ? 'up' : 'down') + ' text-primary';
             
             // Sort the data

@@ -530,7 +530,7 @@
     
     function deleteUpload(uploadId, filename) {
         deleteAction = () => {
-            fetch(`/admin/delete-upload/${uploadId}`, {
+            fetch('/admin/delete-upload/' + uploadId, {
                 method: 'DELETE',
                 headers: {
                     'Content-Type': 'application/json'
@@ -539,7 +539,7 @@
             .then(response => response.json())
             .then(data => {
                 if (data.success) {
-                    document.getElementById(`upload-${uploadId}`).remove();
+                    document.getElementById('upload-' + uploadId).remove();
                     location.reload(); // Refresh to update stats
                 } else {
                     alert('Error deleting upload: ' + data.error);
@@ -551,7 +551,7 @@
         };
         
         document.getElementById('deleteMessage').textContent = 
-            `Are you sure you want to delete the upload "${filename}" and all its associated products? This action cannot be undone.`;
+            'Are you sure you want to delete the upload "' + filename + '" and all its associated products? This action cannot be undone.';
         new bootstrap.Modal(document.getElementById('deleteModal')).show();
     }
     

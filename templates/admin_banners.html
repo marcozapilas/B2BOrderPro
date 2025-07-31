@@ -225,7 +225,7 @@ document.addEventListener('DOMContentLoaded', function() {
         toggle.addEventListener('change', function() {
             const bannerId = this.dataset.bannerId;
             
-            fetch(`/admin/banners/${bannerId}/toggle`, {
+            fetch('/admin/banners/' + bannerId + '/toggle', {
                 method: 'POST'
             })
             .then(response => response.json())
@@ -251,7 +251,7 @@ document.addEventListener('DOMContentLoaded', function() {
             
             const bannerId = this.dataset.bannerId;
             
-            fetch(`/admin/banners/${bannerId}/delete`, {
+            fetch('/admin/banners/' + bannerId + '/delete', {
                 method: 'POST'
             })
             .then(response => response.json())

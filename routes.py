@@ -2199,13 +2199,23 @@ def admin_proforma_print(order_id):
             flash('Order not found', 'error')
             return redirect(url_for('admin_order_management'))
         
-        # Force load order items and customer to prevent lazy loading issues
+        # Force load ALL related data to prevent lazy loading database issues
         order_items = db.session.query(OrderItem).filter(OrderItem.order_id == order.id).all()
+        
+        # For each order item, force load the product data
+        for item in order_items:
+            if item.product_id:
+                product = db.session.query(Product).filter(Product.id == item.product_id).first()
+                item.product = product
+        
         order.order_items = order_items
         
-        # Force load customer data
+        # Force load customer data completely
         customer = db.session.query(Customer).filter(Customer.id == order.customer_id).first()
         order.customer = customer
+        
+        # Close any pending database connections to prevent encoding issues
+        db.session.close()
         
         # Convert Decimal to float for template calculations
         order.total_value = float(order.total_value) if order.total_value else 0.0
