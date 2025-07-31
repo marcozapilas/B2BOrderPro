@@ -647,7 +647,7 @@
             document.getElementById('edit_order_id').textContent = orderId;
             
             // Load order details
-            fetch(`/admin/order/${orderId}/details`)
+            fetch('/admin/order/' + orderId + '/details')
                 .then(response => response.json())
                 .then(data => {
                     if (data.success) {
@@ -717,7 +717,7 @@
             const total = orderItems.reduce((sum, item) => {
                 return sum + (parseFloat(item.unit_price) * parseInt(item.quantity));
             }, 0);
-            document.getElementById('orderTotal').textContent = `£${total.toFixed(2)}`;
+            document.getElementById('orderTotal').textContent = '£' + total.toFixed(2);
         }
 
         function addProductToOrder() {
@@ -735,7 +735,7 @@
                         return;
                     }
                     
-                    fetch(`/admin/products/search?q=${encodeURIComponent(searchTerm)}`)
+                    fetch('/admin/products/search?q=' + encodeURIComponent(searchTerm))
                         .then(response => response.json())
                         .then(data => {
                             if (data.success) {
@@ -814,7 +814,7 @@
                 order_items: orderItems
             };
             
-            fetch(`/admin/order/${currentOrderId}/update-items`, {
+            fetch('/admin/order/' + currentOrderId + '/update-items', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -839,7 +839,7 @@
 
         function startReview(orderId) {
             // Update order status to admin_reviewing
-            fetch(`/admin/order/${orderId}/update_status`, {
+            fetch('/admin/order/' + orderId + '/update_status', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -853,7 +853,7 @@
             .then(data => {
                 if (data.success) {
                     // Redirect to review page
-                    window.location.href = `/admin/order/${orderId}/review`;
+                    window.location.href = '/admin/order/' + orderId + '/review';
                 } else {
                     alert('Error starting review: ' + data.error);
                 }
@@ -866,7 +866,7 @@
         
         function uploadProforma(orderId) {
             // Redirect to order review page where proforma upload form is available
-            window.location.href = `/admin/order/${orderId}/review`;
+            window.location.href = '/admin/order/' + orderId + '/review';
         }
         
         function dispatchOrder(orderId) {
@@ -888,7 +888,7 @@
                 return;
             }
             
-            fetch(`/admin/order/${orderId}/dispatch`, {
+            fetch('/admin/order/' + orderId + '/dispatch', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -921,7 +921,7 @@
             }
             
             if (confirm('Cancel order ' + orderId + '?\n\nReason: ' + reason + '\n\nCustomer will be notified via email.')) {
-                fetch(`/admin/order/${orderId}/cancel`, {
+                fetch('/admin/order/' + orderId + '/cancel', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',

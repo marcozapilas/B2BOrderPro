@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>JS Syntax Test</title>
+</head>
+<body>
+    <button onclick="testFunction()">Test</button>
+    <script>
+        function testFunction() {
+            console.log('Basic function works');
+        }
+        
+        // Test the exact JavaScript structure that's failing
+        let currentOrderId = '12345';
+        
+        function viewOrderDetails(orderId, page = 1) {
+            console.log('viewOrderDetails called with:', orderId, page);
+            fetch('/admin/order/' + orderId + '/details?page=' + page)
+                .then(response => response.json())
+                .then(data => {
+                    console.log('Success:', data);
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                });
+        }
+        
+        function loadOrderPage(page) {
+            if (currentOrderId) {
+                viewOrderDetails(currentOrderId, page);
+            }
+        }
+        
+        // Test call
+        setTimeout(() => {
+            viewOrderDetails('test123', 1);
+        }, 1000);
+    </script>
+</body>
+</html>

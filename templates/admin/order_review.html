@@ -514,9 +514,9 @@
             
             const footerRows = document.querySelectorAll('#orderItemsTable tfoot tr');
             if (footerRows.length >= 3) {
-                footerRows[0].querySelector('th:nth-child(5)').textContent = `£${vatExcluded.toFixed(2)}`;
-                footerRows[1].querySelector('th:nth-child(5)').textContent = `£${vatAmount.toFixed(2)}`;
-                footerRows[2].querySelector('#tableTotal').textContent = `£${total.toFixed(2)}`;
+                footerRows[0].querySelector('th:nth-child(5)').textContent = '£' + vatExcluded.toFixed(2);
+                footerRows[1].querySelector('th:nth-child(5)').textContent = '£' + vatAmount.toFixed(2);
+                footerRows[2].querySelector('#tableTotal').textContent = '£' + total.toFixed(2);
             }
         }
         
@@ -633,7 +633,7 @@
         
         function addProductToOrder(productId, productName, sku, unitPrice) {
             // Check if product already exists in order
-            if (document.querySelector(`tr[data-product-id="${productId}"]`)) {
+            if (document.querySelector('tr[data-product-id="' + productId + '"]')) {
                 alert('This product is already in the order. You can modify its quantity.');
                 return;
             }
