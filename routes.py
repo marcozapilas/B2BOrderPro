@@ -2326,15 +2326,16 @@ def admin_update_order_items(order_id):
             return jsonify({'success': False, 'error': 'Order not found'})
         
         try:
-            # Delete existing order items with more efficient approach
-            existing_items = db.session.query(OrderItem).filter_by(order_id=order.id).all()
-            for item in existing_items:
-                db.session.delete(item)
+            # Delete existing order items with batch delete for memory efficiency
+            db.session.query(OrderItem).filter_by(order_id=order.id).delete()
             db.session.flush()  # Ensure deletion is processed
             
-            # Add new order items
+            # Add new order items with memory optimization for large orders
             total_value = 0
-            for item_data in order_items_data:
+            batch_size = 50  # Process items in batches to prevent memory overflow
+            order_items_batch = []
+            
+            for i, item_data in enumerate(order_items_data):
                 try:
                     # Use safe database query with proper encoding
                     product_id = int(item_data['product_id'])
@@ -2364,11 +2365,24 @@ def admin_update_order_items(order_id):
                     )
                     
                     total_value += subtotal
-                    db.session.add(order_item)
+                    order_items_batch.append(order_item)
+                    
+                    # Batch commit every 50 items to prevent memory issues
+                    if len(order_items_batch) >= batch_size:
+                        db.session.add_all(order_items_batch)
+                        db.session.flush()
+                        order_items_batch = []
+                        logging.info(f"Processed batch of {batch_size} items for order {order_id}")
                     
                 except (ValueError, TypeError) as item_error:
                     logging.error(f"Error processing item {item_data}: {item_error}")
                     continue
+            
+            # Add remaining items in final batch
+            if order_items_batch:
+                db.session.add_all(order_items_batch)
+                db.session.flush()
+                logging.info(f"Processed final batch of {len(order_items_batch)} items for order {order_id}")
         except Exception as delete_error:
             logging.error(f"Error deleting existing items: {delete_error}")
             db.session.rollback()
