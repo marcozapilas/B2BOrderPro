@@ -652,7 +652,7 @@
                 messageDiv.innerHTML = `
                     <strong>Scraping Complete!</strong><br>
                     ✓ Successfully scraped: ${data.scraped} images<br>
-                    ${data.failed > 0 ? `✗ Failed: ${data.failed} images<br>` : ''}
+                    ${data.failed > 0 ? '✗ Failed: ' + data.failed + ' images<br>' : ''}
                     Total processed: ${data.total} products
                 `;
                 
