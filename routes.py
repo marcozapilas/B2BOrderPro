@@ -3052,11 +3052,11 @@ def admin_stock_upload():
     """Stock management and upload page"""
     try:
         if request.method == 'POST':
-            if 'file' not in request.files:
+            if 'stock_file' not in request.files:
                 flash('No file selected', 'error')
                 return redirect(request.url)
             
-            file = request.files['file']
+            file = request.files['stock_file']
             if file.filename == '':
                 flash('No file selected', 'error')
                 return redirect(request.url)
@@ -3089,7 +3089,16 @@ def admin_stock_upload():
         from models import Stock
         stocks = Stock.query.all()
         stock_summary = StockManager.get_stock_summary()
-        return render_template('admin/stock_management.html', stocks=stocks, stock_summary=stock_summary)
+        
+        # Get out of stock and low stock items for alerts
+        out_of_stock = Stock.query.filter_by(quantity=0).all()
+        low_stock = Stock.query.filter(Stock.quantity > 0, Stock.quantity <= 5).all()
+        
+        return render_template('admin/stock_management.html', 
+                             stocks=stocks, 
+                             stock_summary=stock_summary,
+                             out_of_stock=out_of_stock,
+                             low_stock=low_stock)
     except Exception as e:
         flash('Error loading stock management page', 'error')
         return redirect(url_for('admin_dashboard'))
