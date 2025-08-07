@@ -305,3 +305,46 @@ class Cart(db.Model):
     def __repr__(self):
         return f'<Cart {self.session_id}: {self.product_sku} x{self.quantity}>'
 
+class Stock(db.Model):
+    """Stock management for products"""
+    __tablename__ = 'stocks'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    sku = db.Column(db.String(255), unique=True, nullable=False, index=True)
+    quantity = db.Column(db.Integer, nullable=False, default=0)
+    last_updated = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    updated_by = db.Column(db.String(255), nullable=True)  # Admin who updated
+    
+    @property
+    def stock_status(self):
+        """Return stock status for display"""
+        if self.quantity == 0:
+            return 'stock_out'
+        elif self.quantity <= 5:
+            return f'last_{self.quantity}_stock'
+        else:
+            return 'in_stock'
+    
+    @property
+    def display_text(self):
+        """Return display text for stock status in Turkish"""
+        if self.quantity == 0:
+            return 'STOCK OUT'
+        elif self.quantity <= 5:
+            return f'Last {self.quantity} stock'
+        else:
+            return ''  # Don't show stock for 6+
+    
+    @property
+    def css_class(self):
+        """Return CSS class for styling"""
+        if self.quantity == 0:
+            return 'text-danger fw-bold'
+        elif self.quantity <= 5:
+            return 'text-warning fw-bold'
+        else:
+            return 'text-success'
+    
+    def __repr__(self):
+        return f'<Stock {self.sku}: {self.quantity} units>'
+

@@ -1,0 +1,217 @@
+{% extends "admin/admin_base.html" %}
+
+{% block title %}Stock Management - Admin{% endblock %}
+
+{% block extra_head %}
+<style>
+.stock-card {
+    border-left: 4px solid #007bff;
+    transition: all 0.3s ease;
+}
+.stock-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+.upload-area {
+    border: 2px dashed #007bff;
+    border-radius: 10px;
+    padding: 40px 20px;
+    text-align: center;
+    background: #f8f9fa;
+    transition: all 0.3s ease;
+}
+.upload-area:hover {
+    background: #e9ecef;
+    border-color: #0056b3;
+}
+.stock-status-out { color: #dc3545; font-weight: bold; }
+.stock-status-low { color: #fd7e14; font-weight: bold; }
+.stock-status-ok { color: #28a745; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2><i class="fas fa-boxes me-2"></i>Stock Management</h2>
+                <div>
+                    <a href="{{ url_for('admin') }}" class="btn btn-outline-secondary">
+                        <i class="fas fa-arrow-left me-1"></i>Back to Dashboard
+                    </a>
+                </div>
+            </div>
+            
+            <!-- Stock Summary Cards -->
+            <div class="row mb-4">
+                <div class="col-md-3">
+                    <div class="card stock-card text-center">
+                        <div class="card-body">
+                            <i class="fas fa-cube fa-2x text-primary mb-2"></i>
+                            <h3 class="text-primary">{{ stock_summary.total_products }}</h3>
+                            <p class="text-muted mb-0">Total Products</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card stock-card text-center">
+                        <div class="card-body">
+                            <i class="fas fa-check-circle fa-2x text-success mb-2"></i>
+                            <h3 class="text-success">{{ stock_summary.in_stock }}</h3>
+                            <p class="text-muted mb-0">In Stock (6+)</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card stock-card text-center">
+                        <div class="card-body">
+                            <i class="fas fa-exclamation-triangle fa-2x text-warning mb-2"></i>
+                            <h3 class="text-warning">{{ stock_summary.low_stock }}</h3>
+                            <p class="text-muted mb-0">Low Stock (≤5)</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card stock-card text-center">
+                        <div class="card-body">
+                            <i class="fas fa-times-circle fa-2x text-danger mb-2"></i>
+                            <h3 class="text-danger">{{ stock_summary.out_of_stock }}</h3>
+                            <p class="text-muted mb-0">Stock Out</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Stock Upload Section -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5><i class="fas fa-upload me-2"></i>Upload Stock Data</h5>
+                </div>
+                <div class="card-body">
+                    <form method="POST" enctype="multipart/form-data">
+                        <div class="upload-area">
+                            <i class="fas fa-file-excel fa-3x text-success mb-3"></i>
+                            <h5>Drop Excel File Here or Click to Browse</h5>
+                            <p class="text-muted">Excel file should contain SKU and Stock columns</p>
+                            <input type="file" name="stock_file" class="form-control" accept=".xlsx,.xls" required>
+                        </div>
+                        
+                        <div class="row mt-4">
+                            <div class="col-md-8">
+                                <div class="alert alert-info">
+                                    <strong><i class="fas fa-info-circle me-1"></i>Format Requirements:</strong>
+                                    <ul class="mb-0 mt-2">
+                                        <li>Excel file (.xlsx or .xls)</li>
+                                        <li>Must have <strong>SKU</strong> column (SKU, PRODUCT_CODE, CODE, ITEM)</li>
+                                        <li>Must have <strong>Stock</strong> column (STOCK, QUANTITY, QTY, ADET, MIKTAR)</li>
+                                        <li>Stock values should be numbers (0 for out of stock)</li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <div class="col-md-4 text-end">
+                                <button type="submit" class="btn btn-primary btn-lg">
+                                    <i class="fas fa-upload me-1"></i>Upload Stock Data
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            
+            <!-- Stock Alerts -->
+            <div class="row">
+                <!-- Out of Stock Products -->
+                {% if out_of_stock %}
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header bg-danger text-white">
+                            <h6><i class="fas fa-exclamation-circle me-1"></i>Out of Stock ({{ out_of_stock|length }})</h6>
+                        </div>
+                        <div class="card-body" style="max-height: 400px; overflow-y: auto;">
+                            {% for stock in out_of_stock %}
+                            <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+                                <div>
+                                    <strong>{{ stock.sku }}</strong>
+                                    <br><small class="text-muted">Last updated: {{ stock.last_updated.strftime('%d/%m/%Y') if stock.last_updated else 'Never' }}</small>
+                                </div>
+                                <span class="badge bg-danger">0 Stock</span>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+                
+                <!-- Low Stock Products -->
+                {% if low_stock %}
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header bg-warning text-white">
+                            <h6><i class="fas fa-exclamation-triangle me-1"></i>Low Stock ({{ low_stock|length }})</h6>
+                        </div>
+                        <div class="card-body" style="max-height: 400px; overflow-y: auto;">
+                            {% for stock in low_stock %}
+                            <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+                                <div>
+                                    <strong>{{ stock.sku }}</strong>
+                                    <br><small class="text-muted">Last updated: {{ stock.last_updated.strftime('%d/%m/%Y') if stock.last_updated else 'Never' }}</small>
+                                </div>
+                                <span class="badge bg-warning">{{ stock.quantity }} left</span>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+            
+            {% if not out_of_stock and not low_stock %}
+            <div class="text-center py-5">
+                <i class="fas fa-check-circle fa-4x text-success mb-3"></i>
+                <h4 class="text-success">All Products Have Adequate Stock!</h4>
+                <p class="text-muted">No products are currently out of stock or running low.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // File upload styling
+    const fileInput = document.querySelector('input[type="file"]');
+    const uploadArea = document.querySelector('.upload-area');
+    
+    fileInput.addEventListener('change', function() {
+        if (this.files.length > 0) {
+            uploadArea.style.borderColor = '#28a745';
+            uploadArea.style.background = '#d4edda';
+        }
+    });
+    
+    // Drag and drop
+    uploadArea.addEventListener('dragover', function(e) {
+        e.preventDefault();
+        this.style.borderColor = '#007bff';
+        this.style.background = '#e7f1ff';
+    });
+    
+    uploadArea.addEventListener('dragleave', function(e) {
+        e.preventDefault();
+        this.style.borderColor = '#007bff';
+        this.style.background = '#f8f9fa';
+    });
+    
+    uploadArea.addEventListener('drop', function(e) {
+        e.preventDefault();
+        const files = e.dataTransfer.files;
+        if (files.length > 0) {
+            fileInput.files = files;
+            this.style.borderColor = '#28a745';
+            this.style.background = '#d4edda';
+        }
+    });
+});
+</script>
+{% endblock %}

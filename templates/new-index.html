@@ -272,16 +272,37 @@
                 </div>
                 
                 <!-- Add to Cart -->
-                <form action="{{ url_for('add_to_cart') }}" method="post" class="add-to-cart-form" onclick="event.stopPropagation();">
-                    <input type="hidden" name="product_name" value="{{ product.product_name }}">
-                    <input type="hidden" name="sku" value="{{ product.sku }}">
-                    <input type="hidden" name="price" value="{{ product.suggested_selling_price }}">
-                    
-                    <input type="number" name="quantity" value="1" min="1" max="100" class="quantity-input">
-                    <button type="submit" class="add-cart-btn">
-                        <i class="fas fa-plus me-1"></i>Add to Cart
-                    </button>
-                </form>
+                <!-- Stock Status Display -->
+                {% if product.stock_info %}
+                    {% if product.stock_info.quantity == 0 %}
+                        <div class="stock-status stock-out">
+                            <i class="fas fa-times-circle me-1"></i>STOCK OUT
+                        </div>
+                    {% elif product.stock_info.quantity <= 5 %}
+                        <div class="stock-status stock-low">
+                            <i class="fas fa-exclamation-triangle me-1"></i>Last {{ product.stock_info.quantity }} stock
+                        </div>
+                    {% endif %}
+                {% endif %}
+                
+                {% if product.stock_info and product.stock_info.quantity == 0 %}
+                    <div class="out-of-stock-notice">
+                        <button class="add-cart-btn disabled" disabled>
+                            <i class="fas fa-times me-1"></i>Out of Stock
+                        </button>
+                    </div>
+                {% else %}
+                    <form action="{{ url_for('add_to_cart') }}" method="post" class="add-to-cart-form" onclick="event.stopPropagation();">
+                        <input type="hidden" name="product_name" value="{{ product.product_name }}">
+                        <input type="hidden" name="sku" value="{{ product.sku }}">
+                        <input type="hidden" name="price" value="{{ product.suggested_selling_price }}">
+                        
+                        <input type="number" name="quantity" value="1" min="1" max="100" class="quantity-input">
+                        <button type="submit" class="add-cart-btn">
+                            <i class="fas fa-plus me-1"></i>Add to Cart
+                        </button>
+                    </form>
+                {% endif %}
             </div>
         </div>
         {% endfor %}
@@ -392,6 +413,39 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 });
 </script>
+
+<style>
+/* Stock Status Styles */
+.stock-status {
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    font-weight: bold;
+    text-align: center;
+    margin-bottom: 8px;
+    display: inline-block;
+    width: 100%;
+}
+
+.stock-out {
+    background-color: #f8d7da;
+    color: #721c24;
+    border: 1px solid #f5c6cb;
+}
+
+.stock-low {
+    background-color: #fff3cd;
+    color: #856404;
+    border: 1px solid #ffeaa7;
+}
+
+.add-cart-btn.disabled {
+    background-color: #6c757d !important;
+    border-color: #6c757d !important;
+    cursor: not-allowed;
+    opacity: 0.65;
+}
+</style>
 
 </body>
 </html>

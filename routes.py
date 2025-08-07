@@ -15,6 +15,7 @@ from admin_auth import admin_required, is_admin_logged_in, admin_login_route, ad
 import tempfile
 from models import db, Product, Order, Customer, CatalogUpload, OrderStatusHistory, OrderItem, Banner, CustomerCatalogAssignment, Cart
 from cart_manager import CartManager
+from stock_manager import StockManager
 from sqlalchemy import func
 
 # Configure upload folder
@@ -136,6 +137,31 @@ def index():
         
         # Get active banners for carousel
         banners = Banner.query.filter_by(is_active=True).order_by(Banner.order_position.asc()).all()
+        
+        # Add stock information to each product
+        for product in products:
+            if hasattr(product, 'sku'):  # SQLAlchemy Product object
+                sku = product.sku
+            else:  # Dictionary product
+                sku = product.get('sku', '')
+            
+            stock_info = StockManager.get_stock_display_info(sku)
+            if hasattr(product, 'sku'):  # SQLAlchemy Product object
+                # Convert to dict for template compatibility
+                product_dict = {
+                    'id': product.id,
+                    'sku': product.sku,
+                    'product_name': product.product_name,
+                    'category': product.category,
+                    'sheet_name': product.sheet_name,
+                    'suggested_selling_price': float(product.suggested_selling_price),
+                    'price': float(product.suggested_selling_price),
+                    'stock_info': stock_info
+                }
+                # Replace product in list
+                products[products.index(product)] = product_dict
+            else:
+                product['stock_info'] = stock_info
         
         return render_template('new-index.html', 
                              products=products, 
