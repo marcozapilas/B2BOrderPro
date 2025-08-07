@@ -1,8 +1,7 @@
-<svg width="400" height="300" viewBox="0 0 400 300" fill="none" xmlns="http://www.w3.org/2000/svg">
-<rect width="400" height="300" fill="#f8fafc"/>
-<circle cx="200" cy="130" r="25" fill="#e2e8f0"/>
-<path d="M185 125h30v10h-30z" fill="#cbd5e1"/>
-<path d="M190 135l10-8 10 6 10-4v20h-30z" fill="#cbd5e1"/>
-<text x="200" y="190" text-anchor="middle" fill="#64748b" font-family="Inter, sans-serif" font-size="14" font-weight="500">No Image Available</text>
-<text x="200" y="210" text-anchor="middle" fill="#94a3b8" font-family="Inter, sans-serif" font-size="12">Product image not found</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 300 300" fill="none">
+  <rect width="300" height="300" fill="#f8f9fa"/>
+  <rect x="75" y="75" width="150" height="150" stroke="#dee2e6" stroke-width="2" fill="none"/>
+  <circle cx="110" cy="110" r="15" fill="#dee2e6"/>
+  <polyline points="75,200 125,150 175,175 225,125" stroke="#dee2e6" stroke-width="2" fill="none"/>
+  <text x="150" y="260" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#6c757d">No Image</text>
 </svg>

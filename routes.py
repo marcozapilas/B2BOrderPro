@@ -156,6 +156,11 @@ def index():
                     'sheet_name': product.sheet_name,
                     'suggested_selling_price': float(product.suggested_selling_price),
                     'price': float(product.suggested_selling_price),
+                    'purchase_price': float(product.purchase_price) if product.purchase_price else 0,
+                    'markup_percentage': product.markup_percentage if product.markup_percentage else 0,
+                    'image_url': product.image_url if product.image_url else '/static/no-image.svg',
+                    'product_link': product.product_link if product.product_link else '#',
+                    'is_best_seller': product.is_best_seller if hasattr(product, 'is_best_seller') else False,
                     'stock_info': stock_info
                 }
                 # Replace product in list
