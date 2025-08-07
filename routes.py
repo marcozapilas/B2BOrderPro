@@ -3039,3 +3039,53 @@ def complete_profile():
     
     return render_template("auth/complete_profile.html")
 
+# Stock Management Routes
+@app.route('/admin/stock-upload', methods=['GET', 'POST'])
+@login_required
+@admin_required
+def admin_stock_upload():
+    """Stock management and upload page"""
+    try:
+        if request.method == 'POST':
+            if 'file' not in request.files:
+                flash('No file selected', 'error')
+                return redirect(request.url)
+            
+            file = request.files['file']
+            if file.filename == '':
+                flash('No file selected', 'error')
+                return redirect(request.url)
+            
+            if file and file.filename.lower().endswith(('.xlsx', '.xls')):
+                try:
+                    from werkzeug.utils import secure_filename
+                    # Save uploaded file temporarily
+                    filename = secure_filename(file.filename)
+                    temp_path = os.path.join('data', filename)
+                    file.save(temp_path)
+                    
+                    # Import stock data
+                    result = StockManager.import_from_excel(temp_path, 'admin')
+                    
+                    # Clean up temp file
+                    os.remove(temp_path)
+                    
+                    flash(f'Stock data imported successfully! Updated {result["updated"]} items.', 'success')
+                    return redirect(url_for('admin_stock_upload'))
+                    
+                except Exception as e:
+                    flash(f'Error importing stock data: {str(e)}', 'error')
+                    return redirect(request.url)
+            else:
+                flash('Please upload an Excel file (.xlsx or .xls)', 'error')
+                return redirect(request.url)
+        
+        # GET request - show stock management page
+        from models import Stock
+        stocks = Stock.query.all()
+        stock_summary = StockManager.get_stock_summary()
+        return render_template('admin/stock_management.html', stocks=stocks, stock_summary=stock_summary)
+    except Exception as e:
+        flash('Error loading stock management page', 'error')
+        return redirect(url_for('admin_dashboard'))
+
