@@ -14,7 +14,7 @@ class StockManager:
     """Comprehensive stock management for B2B platform"""
     
     @staticmethod
-    def import_stock_from_excel(file_path: str, admin_name: str = "System") -> Dict:
+    def import_from_excel(file_path: str, admin_name: str = "System") -> Dict:
         """
         Import stock data from Excel file
         Expected columns: SKU, Stock (or variations)
@@ -74,13 +74,14 @@ class StockManager:
                     if stock_record:
                         stock_record.quantity = quantity
                         stock_record.updated_by = admin_name
+                        stock_record.last_updated = datetime.utcnow()
                         updated_count += 1
                     else:
-                        stock_record = Stock(
-                            sku=sku,
-                            quantity=quantity,
-                            updated_by=admin_name
-                        )
+                        stock_record = Stock()
+                        stock_record.sku = sku
+                        stock_record.quantity = quantity
+                        stock_record.updated_by = admin_name
+                        stock_record.last_updated = datetime.utcnow()
                         db.session.add(stock_record)
                         new_count += 1
                     
@@ -144,11 +145,10 @@ class StockManager:
                 stock.quantity = quantity
                 stock.updated_by = admin_name
             else:
-                stock = Stock(
-                    sku=sku,
-                    quantity=quantity,
-                    updated_by=admin_name
-                )
+                stock = Stock()
+                stock.sku = sku
+                stock.quantity = quantity
+                stock.updated_by = admin_name
                 db.session.add(stock)
             
             db.session.commit()
