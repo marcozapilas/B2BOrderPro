@@ -92,17 +92,10 @@
             <div class="carousel-inner">
                 {% for banner in banners %}
                 <div class="carousel-item {% if loop.first %}active{% endif %}">
-                    <div class="banner-slide" onclick="
-                        {% if banner.link_type == 'product' and banner.product.product_link %}
-                            window.open('{{ banner.product.product_link }}', '_blank')
-                        {% elif banner.link_type == 'category' %}
-                            window.location.href = '/?category={{ banner.filter_value }}'
-                        {% elif banner.link_type == 'bestsellers' %}
-                            window.location.href = '/?type=best_seller'
-                        {% elif banner.link_type == 'multiple' %}
-                            window.location.href = '/?search=homend'
-                        {% endif %}
-                    ">
+                    <div class="banner-slide" data-link-type="{{ banner.link_type }}" 
+                         data-product-link="{{ banner.product.product_link|e if banner.product else '' }}"
+                         data-filter-value="{{ banner.filter_value|e if banner.filter_value else '' }}"
+                         onclick="handleBannerClick(this)">
                         <img src="{{ banner.banner_image_url }}" class="d-block w-100" alt="{{ banner.title }}">
                         <!-- Desktop Caption -->
                         <div class="carousel-caption d-none d-md-block">
@@ -234,7 +227,7 @@
     {% if products %}
     <div class="products-grid">
         {% for product in products %}
-        <div class="product-card" onclick="window.open('{{ product.product_link }}', '_blank')">
+        <div class="product-card" onclick="if('{{ product.product_link }}' !== '#') window.open('{{ product.product_link|e }}', '_blank')">
             <!-- Product Image -->
             <div class="product-image-wrapper">
                 <img src="{{ product.image_url or '/static/no-image.svg' }}" 
@@ -365,6 +358,23 @@
 
 <!-- Cart Update Script -->
 <script>
+// Handle banner clicks safely
+function handleBannerClick(element) {
+    const linkType = element.dataset.linkType;
+    const productLink = element.dataset.productLink;
+    const filterValue = element.dataset.filterValue;
+    
+    if (linkType === 'product' && productLink) {
+        window.open(productLink, '_blank');
+    } else if (linkType === 'category' && filterValue) {
+        window.location.href = '/?category=' + encodeURIComponent(filterValue);
+    } else if (linkType === 'bestsellers') {
+        window.location.href = '/?type=best_seller';
+    } else if (linkType === 'multiple') {
+        window.location.href = '/?search=homend';
+    }
+}
+
 document.addEventListener('DOMContentLoaded', function() {
     // Update cart count after form submission
     const forms = document.querySelectorAll('.add-to-cart-form');
