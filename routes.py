@@ -3046,6 +3046,7 @@ def complete_profile():
 
 # Stock Management Routes
 @app.route('/admin/stock-upload', methods=['GET', 'POST'])
+@app.route('/admin/stock_management', methods=['GET', 'POST'])  # Alternative route
 @login_required
 @admin_required
 def admin_stock_upload():
