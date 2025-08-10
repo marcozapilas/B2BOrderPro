@@ -285,7 +285,7 @@
                         </button>
                     </div>
                 {% else %}
-                    <form action="{{ url_for('add_to_cart') }}" method="post" class="add-to-cart-form" onclick="event.stopPropagation();">
+                    <form action="{{ url_for('add_to_cart') }}" method="post" class="add-to-cart-form" onclick="event.stopPropagation()">
                         <input type="hidden" name="product_name" value="{{ product.product_name }}">
                         <input type="hidden" name="sku" value="{{ product.sku }}">
                         <input type="hidden" name="price" value="{{ product.suggested_selling_price }}">
