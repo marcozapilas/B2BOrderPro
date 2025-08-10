@@ -3061,24 +3061,38 @@ def admin_stock_upload():
                 flash('No file selected', 'error')
                 return redirect(request.url)
             
-            if file and file.filename.lower().endswith(('.xlsx', '.xls')):
+            if file and file.filename and file.filename.lower().endswith(('.xlsx', '.xls')):
                 try:
                     from werkzeug.utils import secure_filename
-                    # Save uploaded file temporarily
-                    filename = secure_filename(file.filename)
-                    temp_path = os.path.join('data', filename)
-                    file.save(temp_path)
+                    import tempfile
                     
-                    # Import stock data
+                    # Save to temporary file
+                    filename = secure_filename(file.filename or 'uploaded_stock.xlsx')
+                    
+                    # Create temp file
+                    with tempfile.NamedTemporaryFile(delete=False, suffix='.xlsx') as temp_file:
+                        file.save(temp_file.name)
+                        temp_path = temp_file.name
+                    
+                    # Import stock data using StockManager
+                    from stock_manager import StockManager
                     result = StockManager.import_from_excel(temp_path, 'admin')
                     
                     # Clean up temp file
-                    os.remove(temp_path)
+                    try:
+                        os.remove(temp_path)
+                    except:
+                        pass
                     
-                    flash(f'Stock data imported successfully! Updated {result["updated"]} items.', 'success')
+                    if result['success']:
+                        flash(f'Stock imported! Updated: {result["updated"]}, New: {result["new"]}, Total: {result["total_processed"]}', 'success')
+                    else:
+                        flash(f'Import failed: {result["message"]}', 'error')
+                    
                     return redirect(url_for('admin_stock_upload'))
                     
                 except Exception as e:
+                    logging.error(f'Error importing stock data: {e}')
                     flash(f'Error importing stock data: {str(e)}', 'error')
                     return redirect(request.url)
             else:
