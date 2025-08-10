@@ -3103,3 +3103,120 @@ def admin_stock_upload():
         flash('Error loading stock management page', 'error')
         return redirect(url_for('admin_dashboard'))
 
+@app.route('/admin/download-stock-template')
+@admin_required
+def download_stock_template():
+    """Download a stock template with all product SKUs and empty quantity columns"""
+    try:
+        import pandas as pd
+        from io import BytesIO
+        from flask import make_response
+        
+        # Get all unique SKUs from the products in the database
+        all_products = []
+        
+        # Get products from Excel data files
+        excel_files = ['karaca_products.xlsx', 'homend_products.xlsx', 'test_products.xlsx']
+        for file_name in excel_files:
+            file_path = os.path.join('data', file_name)
+            if os.path.exists(file_path):
+                try:
+                    df = pd.read_excel(file_path, sheet_name=None)
+                    for sheet_name, sheet_df in df.items():
+                        # Find SKU column
+                        sku_column = None
+                        for col in sheet_df.columns:
+                            if col.upper() in ['SKU', 'PRODUCT_CODE', 'CODE', 'ITEM', 'PRODUCT_ID']:
+                                sku_column = col
+                                break
+                        
+                        if sku_column:
+                            # Get product names too if available
+                            name_column = None
+                            for col in sheet_df.columns:
+                                if col.upper() in ['PRODUCT_NAME', 'NAME', 'TITLE', 'PRODUCT']:
+                                    name_column = col
+                                    break
+                            
+                            for _, row in sheet_df.iterrows():
+                                sku = str(row[sku_column]).strip()
+                                name = str(row[name_column]).strip() if name_column else ''
+                                
+                                if sku and sku != 'nan' and sku != '':
+                                    all_products.append({
+                                        'SKU': sku,
+                                        'Product Name': name,
+                                        'Quantity': ''  # Empty quantity column
+                                    })
+                except Exception as e:
+                    logging.warning(f"Could not read {file_name}: {e}")
+        
+        # Remove duplicates based on SKU
+        seen_skus = set()
+        unique_products = []
+        for product in all_products:
+            if product['SKU'] not in seen_skus:
+                seen_skus.add(product['SKU'])
+                unique_products.append(product)
+        
+        # If no products found, create a sample template
+        if not unique_products:
+            unique_products = [
+                {'SKU': 'SAMPLE-001', 'Product Name': 'Sample Product 1', 'Quantity': ''},
+                {'SKU': 'SAMPLE-002', 'Product Name': 'Sample Product 2', 'Quantity': ''},
+                {'SKU': 'SAMPLE-003', 'Product Name': 'Sample Product 3', 'Quantity': ''}
+            ]
+        
+        # Create Excel file
+        template_df = pd.DataFrame(unique_products)
+        
+        # Create a BytesIO buffer
+        output = BytesIO()
+        
+        # Write to Excel
+        with pd.ExcelWriter(output, engine='openpyxl') as writer:
+            template_df.to_excel(writer, sheet_name='Stock Template', index=False)
+            
+            # Get the workbook and worksheet for formatting
+            workbook = writer.book
+            worksheet = writer.sheets['Stock Template']
+            
+            # Auto-adjust column widths
+            for column in worksheet.columns:
+                max_length = 0
+                column_letter = column[0].column_letter
+                
+                for cell in column:
+                    try:
+                        if len(str(cell.value)) > max_length:
+                            max_length = len(str(cell.value))
+                    except:
+                        pass
+                        
+                adjusted_width = min(max_length + 2, 50)
+                worksheet.column_dimensions[column_letter].width = adjusted_width
+            
+            # Add header formatting
+            from openpyxl.styles import Font, PatternFill
+            header_font = Font(bold=True, color="FFFFFF")
+            header_fill = PatternFill(start_color="366092", end_color="366092", fill_type="solid")
+            
+            for cell in worksheet[1]:
+                cell.font = header_font
+                cell.fill = header_fill
+        
+        output.seek(0)
+        
+        # Create response
+        response = make_response(output.read())
+        response.headers['Content-Type'] = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        response.headers['Content-Disposition'] = f'attachment; filename=stock_template_{pd.Timestamp.now().strftime("%Y%m%d")}.xlsx'
+        
+        flash(f'Stock template generated with {len(unique_products)} products', 'success')
+        return response
+        
+    except Exception as e:
+        logging.error(f"Error generating stock template: {e}")
+        flash(f'Error generating template: {str(e)}', 'error')
+        return redirect(url_for('admin_stock_upload'))
+
