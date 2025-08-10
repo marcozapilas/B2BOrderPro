@@ -227,7 +227,7 @@
     {% if products %}
     <div class="products-grid">
         {% for product in products %}
-        <div class="product-card" onclick="openProductLink('{{ product.product_link|e|replace("'", "\\'") }}')">
+        <div class="product-card" onclick="openProductLink({{ product.product_link|tojson }})">
             <!-- Product Image -->
             <div class="product-image-wrapper">
                 <img src="{{ product.image_url or '/static/no-image.svg' }}" 
