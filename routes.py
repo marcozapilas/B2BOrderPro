@@ -3129,22 +3129,40 @@ def download_stock_template():
                 try:
                     df = pd.read_excel(file_path, sheet_name=None)
                     for sheet_name, sheet_df in df.items():
-                        # Find SKU column (support Turkish column names)
+                        # Find SKU column (support Turkish column names) - prioritize SKU NO over SKU ADI
                         sku_column = None
+                        name_column = None
+                        
+                        # First pass - look for SKU NO (actual SKU codes)
                         for col in sheet_df.columns:
                             col_upper = str(col).upper()
-                            if any(keyword in col_upper for keyword in ['SKU', 'PRODUCT_CODE', 'CODE', 'ITEM', 'PRODUCT_ID']):
+                            if 'SKU NO' in col_upper or 'SKU_NO' in col_upper:
                                 sku_column = col
                                 break
                         
-                        if sku_column:
-                            # Get product names too if available
-                            name_column = None
+                        # If no SKU NO found, look for other SKU patterns
+                        if not sku_column:
                             for col in sheet_df.columns:
                                 col_upper = str(col).upper()
-                                if any(keyword in col_upper for keyword in ['PRODUCT_NAME', 'NAME', 'TITLE', 'PRODUCT', 'ADI']):
+                                if any(keyword in col_upper for keyword in ['SKU', 'PRODUCT_CODE', 'CODE', 'ITEM', 'PRODUCT_ID']):
+                                    sku_column = col
+                                    break
+                        
+                        if sku_column:
+                            # Get product names - prioritize SKU ADI for product names
+                            for col in sheet_df.columns:
+                                col_upper = str(col).upper()
+                                if 'SKU ADI' in col_upper or 'SKU_ADI' in col_upper:
                                     name_column = col
                                     break
+                            
+                            # If no SKU ADI found, look for other name columns
+                            if not name_column:
+                                for col in sheet_df.columns:
+                                    col_upper = str(col).upper()
+                                    if any(keyword in col_upper for keyword in ['PRODUCT_NAME', 'NAME', 'TITLE', 'PRODUCT']):
+                                        name_column = col
+                                        break
                             
                             for _, row in sheet_df.iterrows():
                                 sku = str(row[sku_column]).strip()
