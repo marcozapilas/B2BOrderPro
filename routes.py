@@ -3115,18 +3115,25 @@ def download_stock_template():
         # Get all unique SKUs from the products in the database
         all_products = []
         
-        # Get products from Excel data files
-        excel_files = ['karaca_products.xlsx', 'homend_products.xlsx', 'test_products.xlsx']
+        # Get all Excel files from data directory
+        data_dir = 'data'
+        excel_files = []
+        if os.path.exists(data_dir):
+            for file in os.listdir(data_dir):
+                if file.endswith(('.xlsx', '.xls')):
+                    excel_files.append(file)
+        
         for file_name in excel_files:
-            file_path = os.path.join('data', file_name)
+            file_path = os.path.join(data_dir, file_name)
             if os.path.exists(file_path):
                 try:
                     df = pd.read_excel(file_path, sheet_name=None)
                     for sheet_name, sheet_df in df.items():
-                        # Find SKU column
+                        # Find SKU column (support Turkish column names)
                         sku_column = None
                         for col in sheet_df.columns:
-                            if col.upper() in ['SKU', 'PRODUCT_CODE', 'CODE', 'ITEM', 'PRODUCT_ID']:
+                            col_upper = str(col).upper()
+                            if any(keyword in col_upper for keyword in ['SKU', 'PRODUCT_CODE', 'CODE', 'ITEM', 'PRODUCT_ID']):
                                 sku_column = col
                                 break
                         
@@ -3134,7 +3141,8 @@ def download_stock_template():
                             # Get product names too if available
                             name_column = None
                             for col in sheet_df.columns:
-                                if col.upper() in ['PRODUCT_NAME', 'NAME', 'TITLE', 'PRODUCT']:
+                                col_upper = str(col).upper()
+                                if any(keyword in col_upper for keyword in ['PRODUCT_NAME', 'NAME', 'TITLE', 'PRODUCT', 'ADI']):
                                     name_column = col
                                     break
                             
@@ -3142,10 +3150,10 @@ def download_stock_template():
                                 sku = str(row[sku_column]).strip()
                                 name = str(row[name_column]).strip() if name_column else ''
                                 
-                                if sku and sku != 'nan' and sku != '':
+                                if sku and sku != 'nan' and sku != '' and len(sku) > 0:
                                     all_products.append({
                                         'SKU': sku,
-                                        'Product Name': name,
+                                        'Product Name': name if name and name != 'nan' else '',
                                         'Quantity': ''  # Empty quantity column
                                     })
                 except Exception as e:
