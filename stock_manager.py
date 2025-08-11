@@ -68,29 +68,43 @@ class StockManager:
                     if not sku or sku.lower() in ['nan', 'none', '']:
                         continue
                     
-                    # Find or create stock record
-                    stock_record = Stock.query.filter_by(sku=sku).first()
-                    
-                    if stock_record:
-                        stock_record.quantity = quantity
-                        stock_record.updated_by = admin_name
-                        stock_record.last_updated = datetime.utcnow()
-                        updated_count += 1
-                    else:
-                        stock_record = Stock()
-                        stock_record.sku = sku
-                        stock_record.quantity = quantity
-                        stock_record.updated_by = admin_name
-                        stock_record.last_updated = datetime.utcnow()
-                        db.session.add(stock_record)
-                        new_count += 1
+                    # Find or create stock record with better error handling
+                    try:
+                        stock_record = Stock.query.filter_by(sku=sku).first()
+                        
+                        if stock_record:
+                            stock_record.quantity = quantity
+                            stock_record.updated_by = admin_name
+                            stock_record.last_updated = datetime.utcnow()
+                            updated_count += 1
+                        else:
+                            stock_record = Stock(
+                                sku=sku,
+                                quantity=quantity,
+                                updated_by=admin_name,
+                                last_updated=datetime.utcnow()
+                            )
+                            db.session.add(stock_record)
+                            new_count += 1
+                            
+                    except Exception as db_error:
+                        errors.append(f"Database error for SKU {sku}: {str(db_error)}")
+                        continue
                     
                 except Exception as e:
                     errors.append(f"Row {idx}: {str(e)}")
                     continue
             
-            # Commit changes
-            db.session.commit()
+            # Commit changes with error handling
+            try:
+                db.session.commit()
+            except Exception as commit_error:
+                db.session.rollback()
+                logging.error(f"Database commit failed: {commit_error}")
+                return {
+                    'success': False,
+                    'message': f'Database commit failed: {str(commit_error)}'
+                }
             
             return {
                 'success': True,
