@@ -3074,9 +3074,9 @@ def admin_stock_upload():
                         file.save(temp_file.name)
                         temp_path = temp_file.name
                     
-                    # Import stock data using StockManager
-                    from stock_manager import StockManager
-                    result = StockManager.import_from_excel(temp_path, 'admin')
+                    # Import stock data using SIMPLE StockManager
+                    from simple_stock_manager import simple_stock_upload
+                    result = simple_stock_upload(temp_path, 'admin')
                     
                     # Clean up temp file
                     try:
