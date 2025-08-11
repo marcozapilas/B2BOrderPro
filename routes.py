@@ -3100,20 +3100,46 @@ def admin_stock_upload():
                 return redirect(request.url)
         
         # GET request - show stock management page
-        from models import Stock
-        stocks = Stock.query.all()
-        stock_summary = StockManager.get_stock_summary()
-        
-        # Get out of stock and low stock items for alerts
-        out_of_stock = Stock.query.filter_by(quantity=0).all()
-        low_stock = Stock.query.filter(Stock.quantity > 0, Stock.quantity <= 5).all()
-        
-        return render_template('admin/stock_management.html', 
-                             stocks=stocks, 
-                             stock_summary=stock_summary,
-                             out_of_stock=out_of_stock,
-                             low_stock=low_stock)
+        try:
+            from models import Stock
+            from stock_manager import StockManager
+            
+            # Get all stocks
+            stocks = Stock.query.all()
+            
+            # Get stock summary with error handling
+            try:
+                stock_summary = StockManager.get_stock_summary()
+            except Exception as e:
+                logging.warning(f'Error getting stock summary: {e}')
+                stock_summary = {
+                    'total_products': len(stocks),
+                    'in_stock': 0,
+                    'low_stock': 0,
+                    'out_of_stock': 0
+                }
+            
+            # Get out of stock and low stock items for alerts
+            out_of_stock = Stock.query.filter_by(quantity=0).all()
+            low_stock = Stock.query.filter(Stock.quantity > 0, Stock.quantity <= 5).all()
+            
+            return render_template('admin/stock_management.html', 
+                                 stocks=stocks, 
+                                 stock_summary=stock_summary,
+                                 out_of_stock=out_of_stock,
+                                 low_stock=low_stock)
+        except Exception as inner_e:
+            logging.error(f'Error preparing stock management data: {inner_e}')
+            # Provide minimal data to avoid template errors
+            return render_template('admin/stock_management.html', 
+                                 stocks=[], 
+                                 stock_summary={'total_products': 0, 'in_stock': 0, 'low_stock': 0, 'out_of_stock': 0},
+                                 out_of_stock=[],
+                                 low_stock=[])
     except Exception as e:
+        logging.error(f'Error in stock management page: {e}')
+        import traceback
+        traceback.print_exc()
         flash('Error loading stock management page', 'error')
         return redirect(url_for('admin_dashboard'))
 
