@@ -468,7 +468,9 @@ def admin_upload_catalog():
             # Save upload record
             upload_record = CatalogUpload(
                 filename=filename,
-                products_count=products_count
+                products_count=products_count,
+                catalog_name=f"Catalog-{filename}",  # Generate catalog name from filename
+                uploaded_by="admin"  # Default admin user
             )
             db.session.add(upload_record)
             db.session.commit()
