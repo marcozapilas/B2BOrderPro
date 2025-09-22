@@ -240,7 +240,7 @@
     {% if products %}
     <div class="products-grid">
         {% for product in products %}
-        <div class="product-card" onclick="openProductLink({{ product.product_link|tojson }})">
+        <div class="product-card" data-product-url="{{ product.product_link|e }}" onclick="openProductLinkSafe(this)">
             <!-- Product Image -->
             <div class="product-image-wrapper">
                 <img src="{{ product.image_url or '/static/no-image.svg' }}" 
@@ -390,6 +390,14 @@ function handleBannerClick(element) {
 
 // Handle product card clicks safely
 function openProductLink(url) {
+    if (url && url !== '#' && url !== '') {
+        window.open(url, '_blank');
+    }
+}
+
+// Handle product card clicks safely with data attribute
+function openProductLinkSafe(element) {
+    const url = element.dataset.productUrl;
     if (url && url !== '#' && url !== '') {
         window.open(url, '_blank');
     }
