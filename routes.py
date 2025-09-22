@@ -42,6 +42,7 @@ def index():
         category_filter = request.args.get('category', '')
         sheet_filter = request.args.get('sheet', '')
         type_filter = request.args.get('type', '')
+        brand_filter = request.args.get('brand', '')  # New brand filter
         search_query = request.args.get('search', '')
         bestsellers_filter = request.args.get('bestsellers', '')
         sort_by = request.args.get('sort', 'name')
@@ -88,6 +89,10 @@ def index():
         if sheet_filter:
             query = query.filter(Product.sheet_name == sheet_filter)
             
+        # Apply brand filter - first word of product name
+        if brand_filter:
+            query = query.filter(func.split_part(Product.product_name, ' ', 1).ilike(f'%{brand_filter}%'))
+            
         # Handle type filter (Best Sellers or Product Groups)
         if type_filter:
             if type_filter == 'best_seller':
@@ -132,6 +137,12 @@ def index():
         sheets = db.session.query(Product.sheet_name).distinct().order_by(Product.sheet_name).all()
         sheets = [sheet[0] for sheet in sheets if sheet[0]]
         
+        # Get unique brands (first word of product names) for filters
+        brand_query = db.session.query(func.split_part(Product.product_name, ' ', 1).label('brand')).distinct()
+        brands_raw = brand_query.all()
+        brands = sorted([brand[0] for brand in brands_raw if brand[0] and brand[0].strip()])
+        brands = [brand for brand in brands if len(brand) > 1]  # Filter out single characters
+        
         # Get cart count
         cart_count = sum(session.get('cart', {}).values())
         
@@ -173,8 +184,10 @@ def index():
                              pagination=pagination,
                              categories=categories,
                              sheets=sheets,
+                             brands=brands,  # Add brands to template
                              banners=banners,
                              current_category=category_filter,
+                             current_brand=brand_filter,  # Add current brand
                              current_sheet=sheet_filter,
                              current_type=type_filter,
                              current_search=search_query,
