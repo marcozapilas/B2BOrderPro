@@ -280,11 +280,18 @@
                                     </div>
                                 </td>
                                 <td>
-                                    <button class="btn btn-sm btn-outline-success save-btn" 
-                                            onclick="saveProduct({{ product.id }})"
-                                            title="Save changes for this product">
-                                        <i class="fas fa-save"></i>
-                                    </button>
+                                    <div class="d-flex gap-1">
+                                        <button class="btn btn-sm btn-outline-success save-btn" 
+                                                onclick="saveProduct({{ product.id }})"
+                                                title="Save changes for this product">
+                                            <i class="fas fa-save"></i>
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-danger" 
+                                                onclick="deleteProduct({{ product.id }}, '{{ product.product_name|e }}')"
+                                                title="Delete this product">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </div>
                                 </td>
                             </tr>
                             {% endfor %}
@@ -713,6 +720,53 @@
                 alertDiv.remove();
             }
         }, 5000);
+    }
+    
+    function deleteProduct(productId, productName) {
+        if (confirm(`Are you sure you want to delete "${productName}"?\n\nThis action cannot be undone.`)) {
+            const row = document.querySelector(`tr[data-id="${productId}"]`);
+            const deleteBtn = row.querySelector('.btn-outline-danger');
+            
+            // Show loading state
+            const originalContent = deleteBtn.innerHTML;
+            deleteBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+            deleteBtn.disabled = true;
+            
+            fetch(`/admin/delete-product/${productId}`, {
+                method: 'DELETE',
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Remove the row from the table
+                    row.remove();
+                    
+                    // Update product count
+                    const totalProductsElement = document.querySelector('.text-primary');
+                    if (totalProductsElement) {
+                        const currentCount = parseInt(totalProductsElement.textContent);
+                        totalProductsElement.textContent = currentCount - 1;
+                    }
+                    
+                    // Update displayed products count
+                    applyFilters();
+                    
+                    showAlert(data.message, 'success');
+                } else {
+                    showAlert('Error deleting product: ' + data.error, 'danger');
+                    deleteBtn.innerHTML = originalContent;
+                    deleteBtn.disabled = false;
+                }
+            })
+            .catch(error => {
+                showAlert('Error deleting product: ' + error, 'danger');
+                deleteBtn.innerHTML = originalContent;
+                deleteBtn.disabled = false;
+            });
+        }
     }
     
     function toggleBestSeller(productId, checkbox) {

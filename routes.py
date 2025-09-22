@@ -1060,6 +1060,28 @@ def delete_upload(upload_id):
         logging.error(f"Error deleting upload: {e}")
         return jsonify({'success': False, 'error': str(e)})
 
+@app.route('/admin/delete-product/<int:product_id>', methods=['DELETE'])
+@login_required
+def delete_product(product_id):
+    """Delete a specific product"""
+    try:
+        product = Product.query.get_or_404(product_id)
+        product_name = product.product_name
+        
+        # Delete the product
+        db.session.delete(product)
+        db.session.commit()
+        
+        return jsonify({
+            'success': True,
+            'message': f'Product "{product_name}" has been deleted successfully'
+        })
+        
+    except Exception as e:
+        db.session.rollback()
+        logging.error(f"Error deleting product {product_id}: {e}")
+        return jsonify({'success': False, 'error': str(e)})
+
 @app.route('/admin/delete-all-products', methods=['DELETE'])
 @login_required
 def delete_all_products():
