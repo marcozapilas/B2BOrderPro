@@ -175,6 +175,19 @@
                     </select>
                 </div>
                 
+                <!-- Brand -->
+                <div class="col-md-2">
+                    <label class="form-label fw-semibold">Brand</label>
+                    <select class="form-select" name="brand">
+                        <option value="">All Brands</option>
+                        {% for brand in brands %}
+                        <option value="{{ brand }}" {% if current_brand == brand %}selected{% endif %}>
+                            {{ brand }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
                 <!-- Type -->
                 <div class="col-md-2">
                     <label class="form-label fw-semibold">Type</label>
@@ -307,7 +320,7 @@
         <ul class="pagination">
             {% if pagination.has_prev %}
             <li class="page-item">
-                <a class="page-link" href="{{ url_for('index', page=pagination.prev_num, search=current_search, category=current_category, type=current_type, sort=current_sort, per_page=current_per_page) }}">
+                <a class="page-link" href="{{ url_for('index', page=pagination.prev_num, search=current_search, category=current_category, brand=current_brand, type=current_type, sort=current_sort, per_page=current_per_page) }}">
                     <i class="fas fa-chevron-left"></i>
                 </a>
             </li>
@@ -317,7 +330,7 @@
                 {% if page_num %}
                     {% if page_num != pagination.page %}
                     <li class="page-item">
-                        <a class="page-link" href="{{ url_for('index', page=page_num, search=current_search, category=current_category, type=current_type, sort=current_sort, per_page=current_per_page) }}">
+                        <a class="page-link" href="{{ url_for('index', page=page_num, search=current_search, category=current_category, brand=current_brand, type=current_type, sort=current_sort, per_page=current_per_page) }}">
                             {{ page_num }}
                         </a>
                     </li>
@@ -335,7 +348,7 @@
             
             {% if pagination.has_next %}
             <li class="page-item">
-                <a class="page-link" href="{{ url_for('index', page=pagination.next_num, search=current_search, category=current_category, type=current_type, sort=current_sort, per_page=current_per_page) }}">
+                <a class="page-link" href="{{ url_for('index', page=pagination.next_num, search=current_search, category=current_category, brand=current_brand, type=current_type, sort=current_sort, per_page=current_per_page) }}">
                     <i class="fas fa-chevron-right"></i>
                 </a>
             </li>
