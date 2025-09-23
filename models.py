@@ -13,6 +13,7 @@ class Product(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     sku = db.Column(db.String(100), unique=True, nullable=False, index=True)
     product_name = db.Column(db.String(255), nullable=False)
+    brand = db.Column(db.String(100), nullable=True, index=True)  # Brand name
     product_link = db.Column(db.Text)
     image_url = db.Column(db.Text)  # Store scraped product image
     suggested_selling_price = db.Column(db.Numeric(10, 2), nullable=False)

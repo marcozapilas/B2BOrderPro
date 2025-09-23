@@ -62,7 +62,9 @@ def process_excel_file(file_path):
             'Suggested Selling Price': 'Suggested Selling Price',
             'Markup Percentage': 'Markup Percentage',
             'Category/Product Group': 'Category',
-            'Stock quantity if available': 'Stock'
+            'Stock quantity if available': 'Stock',
+            'Brand': 'Brand',
+            'Best Seller': 'Best Seller'
         }
         
         # Rename columns if they exist
@@ -84,6 +86,18 @@ def process_excel_file(file_path):
         combined_df['Suggested Selling Price'] = pd.to_numeric(combined_df['Suggested Selling Price'], errors='coerce').fillna(0)
         combined_df['Markup Percentage'] = pd.to_numeric(combined_df['Markup Percentage'], errors='coerce').fillna(0)
         combined_df['Stock'] = pd.to_numeric(combined_df['Stock'], errors='coerce').fillna(0)
+        
+        # Handle Brand column - if not present or empty, extract from Product Name
+        if 'Brand' not in combined_df.columns:
+            combined_df['Brand'] = combined_df['Product Name'].str.split(' ').str[0]
+        else:
+            combined_df['Brand'] = combined_df['Brand'].fillna(combined_df['Product Name'].str.split(' ').str[0])
+        
+        # Handle Best Seller column - if 'ok' then True, otherwise False
+        if 'Best Seller' not in combined_df.columns:
+            combined_df['Best Seller'] = False
+        else:
+            combined_df['Best Seller'] = combined_df['Best Seller'].fillna('').astype(str).str.lower().str.strip() == 'ok'
         
         # Save to database
         save_products_to_database(combined_df, file_path)
@@ -238,13 +252,15 @@ def save_products_to_database(df, filename):
             product = Product(
                 sku=str(row.get('SKU', 'NO-SKU')),
                 product_name=str(row.get('Product Name', 'Unknown Product')),
+                brand=str(row.get('Brand', '')),
                 product_link=str(row.get('Product Link', '')),
                 image_url=str(row.get('Image Link', '')),
                 suggested_selling_price=float(row.get('Suggested Selling Price', 0)),
                 markup_percentage=float(row.get('Markup Percentage', 0)),
                 category=str(row.get('Category', 'Uncategorized')),
                 stock_quantity=int(row.get('Stock', 0)),
-                sheet_name=str(row.get('Sheet', 'Unknown'))
+                sheet_name=str(row.get('Sheet', 'Unknown')),
+                is_best_seller=bool(row.get('Best Seller', False))
             )
             db.session.add(product)
             products_count += 1
