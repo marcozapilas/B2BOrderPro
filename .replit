@@ -38,7 +38,7 @@ localPort = 39343
 externalPort = 3000
 
 [[ports]]
-localPort = 45693
+localPort = 39521
 externalPort = 3001
 
 [objectStorage]
