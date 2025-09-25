@@ -3089,6 +3089,91 @@ def complete_profile():
     
     return render_template("auth/complete_profile.html")
 
+@app.route('/debug-stock')
+def debug_stock():
+    """Debug route to test stock display for specific SKUs"""
+    
+    # Test SKUs with 5-10 stock
+    test_skus = ["1000156953001", "1000157694001", "1000158719001"]
+    
+    # Get products for these SKUs
+    products = Product.query.filter(Product.sku.in_(test_skus)).all()
+    
+    debug_data = []
+    
+    for product in products:
+        stock_info = StockManager.get_stock_display_info(product.sku)
+        
+        debug_data.append({
+            'sku': product.sku,
+            'product_name': product.product_name,
+            'raw_stock_info': stock_info,
+            'has_display_text': bool(stock_info.get('display_text')),
+            'status': stock_info.get('status'),
+            'css_class': stock_info.get('css_class')
+        })
+    
+    debug_html = """
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Stock Debug</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+    .stock-status {
+        padding: 5px 10px;
+        margin: 5px 0;
+        border-radius: 4px;
+        font-size: 0.9em;
+        font-weight: bold;
+    }
+    </style>
+</head>
+<body>
+<div class="container mt-4">
+    <h1>Stock Display Debug</h1>
+    """
+    
+    for item in debug_data:
+        debug_html += f"""
+    <div class="card mb-3">
+        <div class="card-header">
+            <h5>SKU: {item["sku"]} - {item["product_name"]}</h5>
+        </div>
+        <div class="card-body">
+            <p><strong>Raw stock_info:</strong> {item["raw_stock_info"]}</p>
+            <p><strong>Has display_text:</strong> {item["has_display_text"]}</p>
+            <p><strong>Status:</strong> {item["status"]}</p>
+            <p><strong>CSS class:</strong> {item["css_class"]}</p>
+            
+            <h6>Template Test (Actual rendered HTML):</h6>
+        """
+        
+        if item["has_display_text"]:
+            debug_html += f'<div class="stock-status {item["raw_stock_info"].get("css_class", "")}">'
+            if item["status"] == "low_stock":
+                debug_html += f'<i class="fas fa-exclamation-triangle me-1"></i>{item["raw_stock_info"].get("display_text", "")}'
+            else:
+                debug_html += f'<i class="fas fa-info-circle me-1"></i>{item["raw_stock_info"].get("display_text", "")}'
+            debug_html += '</div>'
+        else:
+            debug_html += '<p>No display text</p>'
+            
+        debug_html += """
+        </div>
+    </div>
+        """
+    
+    debug_html += """
+</div>
+</body>
+</html>
+    """
+    
+    return debug_html
+
+
 # Stock Management Routes
 @app.route('/admin/stock-upload', methods=['GET', 'POST'])
 @app.route('/admin/stock_management', methods=['GET', 'POST'])  # Alternative route
