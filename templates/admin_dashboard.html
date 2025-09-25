@@ -593,37 +593,7 @@
         }
     });
 
-    // Clean admin dashboard - removed image scraping functionality
-                
-                // Update dashboard statistics
-                document.getElementById('imagesWithCount').textContent = data.with_images;
-                document.getElementById('imagesTotalCount').textContent = data.total_products;
-                document.getElementById('imageCompletionPercentage').textContent = data.completion_percentage;
-                
-                // Update detailed status
-                document.getElementById('statusWithImages').textContent = data.with_images;
-                document.getElementById('statusMissingImages').textContent = data.without_images;
-                
-                // Update progress bar
-                const progressBar = document.getElementById('imageProgressBar');
-                const progressText = document.getElementById('imageProgressText');
-                progressBar.style.width = data.completion_percentage + '%';
-                progressText.textContent = data.completion_percentage + '%';
-                
-                // Color coding for progress bar
-                progressBar.className = 'progress-bar';
-                if (data.completion_percentage >= 80) {
-                    progressBar.classList.add('bg-success');
-                } else if (data.completion_percentage >= 50) {
-                    progressBar.classList.add('bg-warning');
-                } else {
-                    progressBar.classList.add('bg-danger');
-                }
-            })
-            .catch(error => {
-                console.error('Error loading image status:', error);
-            });
-    }
+    // Clean admin dashboard - removed orphaned image scraping code
 
     function scrapeAllImages() {
         const btn = document.getElementById('scrapeImagesBtn');
