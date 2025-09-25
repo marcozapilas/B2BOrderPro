@@ -296,6 +296,18 @@ def process_simple_excel_file(file_path):
         # Calculate markup percentage automatically
         df['Markup'] = ((df['Selling Price'] / df['Purchase Price']) - 1) * 100
         
+        # Handle Brand column - if not present or empty, extract from Product Name
+        if 'Brand' not in df.columns:
+            df['Brand'] = df['SKU ADI'].str.split(' ').str[0]
+        else:
+            df['Brand'] = df['Brand'].fillna(df['SKU ADI'].str.split(' ').str[0])
+        
+        # Handle Best Seller column - if 'ok' then True, otherwise False
+        if 'Best Seller' not in df.columns:
+            df['Best Seller'] = False
+        else:
+            df['Best Seller'] = df['Best Seller'].fillna('').astype(str).str.lower().str.strip() == 'ok'
+        
         # Clear existing products safely (preserve order history)
         # First delete order items that reference products
         from models import OrderItem
@@ -305,20 +317,33 @@ def process_simple_excel_file(file_path):
         Product.query.delete()
         
         products_added = 0
+        processed_skus = set()  # Track processed SKUs to avoid duplicates
         
         for _, row in df.iterrows():
             try:
+                sku = str(row['SKU NO'])
+                
+                # Skip duplicate SKUs within the same file
+                if sku in processed_skus:
+                    logging.warning(f"Skipping duplicate SKU in file: {sku}")
+                    continue
+                    
+                processed_skus.add(sku)
+                
                 # Create product
                 product = Product(
-                    sku=str(row['SKU NO']),
+                    sku=sku,
                     product_name=str(row['SKU ADI']),
+                    brand=str(row['Brand']) if pd.notna(row['Brand']) else None,
                     product_link=str(row['Link']) if pd.notna(row['Link']) else None,
                     image_url=str(row['Image Link']) if pd.notna(row['Image Link']) else None,
                     suggested_selling_price=float(row['Selling Price']),
                     purchase_price=float(row['Purchase Price']),
                     markup_percentage=float(row['Markup']),
                     category=str(row['Category']) if pd.notna(row['Category']) else 'General',
-                    sheet_name='General Products'
+                    stock_quantity=0,
+                    sheet_name='General Products',
+                    is_best_seller=bool(row['Best Seller'])
                 )
                 
                 db.session.add(product)
