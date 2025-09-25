@@ -89,9 +89,9 @@ def index():
         if sheet_filter:
             query = query.filter(Product.sheet_name == sheet_filter)
             
-        # Apply brand filter - first word of product name
+        # Apply brand filter - from brand column
         if brand_filter:
-            query = query.filter(func.split_part(Product.product_name, ' ', 1).ilike(f'%{brand_filter}%'))
+            query = query.filter(Product.brand.ilike(f'%{brand_filter}%'))
             
         # Handle type filter (Best Sellers or Product Groups)
         if type_filter:
@@ -137,8 +137,8 @@ def index():
         sheets = db.session.query(Product.sheet_name).distinct().order_by(Product.sheet_name).all()
         sheets = [sheet[0] for sheet in sheets if sheet[0]]
         
-        # Get unique brands (first word of product names) for filters
-        brand_query = db.session.query(func.split_part(Product.product_name, ' ', 1).label('brand')).distinct()
+        # Get unique brands from brand column for filters
+        brand_query = db.session.query(Product.brand).distinct().filter(Product.brand.is_not(None))
         brands_raw = brand_query.all()
         brands = sorted([brand[0] for brand in brands_raw if brand[0] and brand[0].strip()])
         brands = [brand for brand in brands if len(brand) > 1]  # Filter out single characters
