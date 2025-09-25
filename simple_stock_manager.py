@@ -38,10 +38,8 @@ def simple_stock_upload(file_path, admin_name='admin'):
             if df is None:
                 return {'success': False, 'message': 'Could not read Excel file with any engine'}
             
-            # Limit processing to very small batches to prevent timeout
-            if len(df) > 100:
-                logging.warning(f"Large file detected ({len(df)} rows), processing first 100 rows to prevent timeout")
-                df = df.head(100)
+            # Process all rows - bulk operations are fast enough now
+            logging.info(f"Processing all {len(df)} rows with bulk operations")
             
             # Clean column names
             df.columns = df.columns.str.strip()
