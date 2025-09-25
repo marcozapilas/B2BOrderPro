@@ -735,35 +735,9 @@
     
     // Clean admin dashboard - removed all scraping functionality
     
-    // Force dropdown initialization
+    // Simple DOM ready handler - let Bootstrap handle dropdowns automatically
     document.addEventListener('DOMContentLoaded', function() {
-        console.log('DOM loaded');
-        
-        // Force dropdown visibility toggle
-        var managementDropdown = document.getElementById('managementDropdown');
-        var dropdownMenu = document.querySelector('.dropdown-menu');
-        
-        if (managementDropdown && dropdownMenu) {
-            managementDropdown.addEventListener('click', function(e) {
-                e.preventDefault();
-                e.stopPropagation();
-                
-                if (dropdownMenu.classList.contains('show')) {
-                    dropdownMenu.classList.remove('show');
-                } else {
-                    dropdownMenu.classList.add('show');
-                }
-            });
-            
-            // Close dropdown when clicking outside
-            document.addEventListener('click', function(e) {
-                if (!managementDropdown.contains(e.target)) {
-                    dropdownMenu.classList.remove('show');
-                }
-            });
-            
-            console.log('Dropdown handler ready');
-        }
+        console.log('DOM loaded - Bootstrap dropdowns ready');
     });
     </script>
 
