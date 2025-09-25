@@ -108,6 +108,12 @@ def index():
             )
             query = query.filter(search_filter)
         
+        # Filter by stock - only show products with 5 or more stock
+        from models import Stock
+        query = query.outerjoin(Stock, Product.sku == Stock.sku).filter(
+            db.or_(Stock.quantity >= 5, Stock.quantity.is_(None))  # Show products with 5+ stock or no stock record
+        )
+        
         # Apply sorting
         if sort_by == 'price':
             query = query.order_by(Product.suggested_selling_price.asc())

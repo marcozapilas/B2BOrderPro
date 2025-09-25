@@ -130,7 +130,7 @@ class StockManager:
     
     @staticmethod
     def get_stock_display_info(sku: str) -> Dict:
-        """Get stock display information for product cards"""
+        """Get stock display information for product cards with special last stocks logic"""
         stock = StockManager.get_stock_for_sku(sku)
         
         if not stock:
@@ -141,13 +141,35 @@ class StockManager:
                 'quantity': 999  # Default high quantity
             }
         
-        return {
-            'has_stock': stock.quantity > 0,
-            'display_text': stock.display_text,
-            'css_class': stock.css_class,
-            'quantity': stock.quantity,
-            'status': stock.stock_status
-        }
+        # Special display logic for 5-10 stock range
+        if 5 <= stock.quantity <= 10:
+            return {
+                'has_stock': True,
+                'display_text': f'last {stock.quantity} stocks',
+                'css_class': 'text-warning',
+                'quantity': stock.quantity,
+                'status': 'low_stock'
+            }
+        
+        # For products with more than 10 stock - don't show stock count
+        elif stock.quantity > 10:
+            return {
+                'has_stock': True,
+                'display_text': '',
+                'css_class': 'text-success',
+                'quantity': stock.quantity,
+                'status': 'in_stock'
+            }
+        
+        # For products with less than 5 stock (should not appear due to catalog filter)
+        else:
+            return {
+                'has_stock': stock.quantity > 0,
+                'display_text': stock.display_text if hasattr(stock, 'display_text') else 'Out of stock',
+                'css_class': stock.css_class if hasattr(stock, 'css_class') else 'text-danger',
+                'quantity': stock.quantity,
+                'status': stock.stock_status if hasattr(stock, 'stock_status') else 'out_of_stock'
+            }
     
     @staticmethod
     def update_stock(sku: str, quantity: int, admin_name: str = "System") -> bool:
