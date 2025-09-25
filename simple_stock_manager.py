@@ -38,8 +38,10 @@ def simple_stock_upload(file_path, admin_name='admin'):
             if df is None:
                 return {'success': False, 'message': 'Could not read Excel file with any engine'}
             
-            # Process all rows - bulk operations are fast enough now
-            logging.info(f"Processing all {len(df)} rows with bulk operations")
+            # Process in chunks to prevent memory/timeout issues
+            chunk_size = 200  # Process 200 rows at a time
+            total_rows = len(df)
+            logging.info(f"Processing {total_rows} rows in chunks of {chunk_size}")
             
             # Clean column names
             df.columns = df.columns.str.strip()
@@ -64,91 +66,94 @@ def simple_stock_upload(file_path, admin_name='admin'):
             
             logging.info(f"Using columns: SKU='{sku_col}', Stock='{stock_col}'")
             
-            # Process data with bulk operations
+            # Process data in chunks to prevent timeout
             updated_count = 0
             new_count = 0
             error_count = 0
             processed_count = 0
             
-            # Prepare data for bulk operations
-            stock_updates = []
-            
-            for idx, row in df.iterrows():
-                try:
-                    sku = str(row[sku_col]).strip()
-                    
-                    # Skip empty/invalid SKUs
-                    if not sku or sku.lower() in ['nan', 'none', '']:
-                        continue
-                    
-                    # Get quantity
+            # Process dataframe in chunks
+            for chunk_start in range(0, total_rows, chunk_size):
+                chunk_end = min(chunk_start + chunk_size, total_rows)
+                chunk_df = df.iloc[chunk_start:chunk_end]
+                
+                logging.info(f"Processing chunk {chunk_start+1}-{chunk_end} of {total_rows}")
+                
+                # Prepare data for this chunk
+                stock_updates = []
+                
+                for idx, row in chunk_df.iterrows():
                     try:
-                        quantity = int(float(row[stock_col]))
-                    except (ValueError, TypeError):
-                        quantity = 0
-                    
-                    stock_updates.append({
-                        'sku': sku,
-                        'quantity': quantity,
-                        'updated_by': admin_name,
-                        'last_updated': datetime.utcnow()
-                    })
-                    
-                except Exception as row_error:
-                    error_count += 1
-                    logging.error(f"Row processing error {idx}: {row_error}")
-                    continue
-            
-            # Bulk process all updates
-            if stock_updates:
-                try:
-                    # Get all existing SKUs in one query
-                    existing_skus = set()
-                    if stock_updates:
+                        sku = str(row[sku_col]).strip()
+                        
+                        # Skip empty/invalid SKUs
+                        if not sku or sku.lower() in ['nan', 'none', '']:
+                            continue
+                        
+                        # Get quantity
+                        try:
+                            quantity = int(float(row[stock_col]))
+                        except (ValueError, TypeError):
+                            quantity = 0
+                        
+                        stock_updates.append({
+                            'sku': sku,
+                            'quantity': quantity,
+                            'updated_by': admin_name,
+                            'last_updated': datetime.utcnow()
+                        })
+                        
+                    except Exception as row_error:
+                        error_count += 1
+                        logging.error(f"Row processing error {idx}: {row_error}")
+                        continue
+                
+                # Process this chunk
+                if stock_updates:
+                    try:
+                        # Get existing SKUs for this chunk
                         sku_list = [item['sku'] for item in stock_updates]
                         existing_records = db.session.query(Stock.sku).filter(Stock.sku.in_(sku_list)).all()
                         existing_skus = {sku[0] for sku in existing_records}
+                        
+                        # Separate updates and new inserts
+                        updates = []
+                        new_records = []
+                        
+                        for stock_data in stock_updates:
+                            if stock_data['sku'] in existing_skus:
+                                updates.append(stock_data)
+                                updated_count += 1
+                            else:
+                                new_records.append(Stock(**stock_data))
+                                new_count += 1
+                        
+                        # Bulk update existing records
+                        if updates:
+                            for update_data in updates:
+                                db.session.execute(
+                                    db.text("UPDATE stocks SET quantity = :qty, updated_by = :admin, last_updated = :time WHERE sku = :sku"),
+                                    {
+                                        'qty': update_data['quantity'],
+                                        'admin': update_data['updated_by'], 
+                                        'time': update_data['last_updated'],
+                                        'sku': update_data['sku']
+                                    }
+                                )
+                        
+                        # Bulk insert new records
+                        if new_records:
+                            db.session.add_all(new_records)
+                        
+                        processed_count += len(stock_updates)
+                        db.session.commit()
+                        logging.info(f"Chunk processed: {len(stock_updates)} records (Total so far: {processed_count})")
                     
-                    # Separate updates and new inserts
-                    updates = []
-                    new_records = []
-                    
-                    for stock_data in stock_updates:
-                        if stock_data['sku'] in existing_skus:
-                            updates.append(stock_data)
-                            updated_count += 1
-                        else:
-                            new_records.append(Stock(**stock_data))
-                            new_count += 1
-                    
-                    # Bulk update existing records
-                    if updates:
-                        for update_data in updates:
-                            db.session.execute(
-                                db.text("UPDATE stocks SET quantity = :qty, updated_by = :admin, last_updated = :time WHERE sku = :sku"),
-                                {
-                                    'qty': update_data['quantity'],
-                                    'admin': update_data['updated_by'], 
-                                    'time': update_data['last_updated'],
-                                    'sku': update_data['sku']
-                                }
-                            )
-                    
-                    # Bulk insert new records
-                    if new_records:
-                        db.session.add_all(new_records)
-                    
-                    processed_count = len(stock_updates)
-                    db.session.commit()
-                    logging.info(f"Bulk processed: {processed_count} records")
-                
-                except Exception as bulk_error:
-                    db.session.rollback()
-                    logging.error(f"Bulk operation failed: {bulk_error}")
-                    return {
-                        'success': False,
-                        'message': f'Bulk operation failed: {str(bulk_error)}'
-                    }
+                    except Exception as chunk_error:
+                        db.session.rollback()
+                        logging.error(f"Chunk processing failed: {chunk_error}")
+                        error_count += len(stock_updates)
+                        continue
             
             # Final commit
             try:
