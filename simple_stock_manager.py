@@ -38,10 +38,10 @@ def simple_stock_upload(file_path, admin_name='admin'):
             if df is None:
                 return {'success': False, 'message': 'Could not read Excel file with any engine'}
             
-            # Limit processing to reasonable batch sizes to prevent timeout
-            if len(df) > 1000:
-                logging.warning(f"Large file detected ({len(df)} rows), processing first 1000 rows to prevent timeout")
-                df = df.head(1000)
+            # Limit processing to very small batches to prevent timeout
+            if len(df) > 100:
+                logging.warning(f"Large file detected ({len(df)} rows), processing first 100 rows to prevent timeout")
+                df = df.head(100)
             
             # Clean column names
             df.columns = df.columns.str.strip()
@@ -66,11 +66,14 @@ def simple_stock_upload(file_path, admin_name='admin'):
             
             logging.info(f"Using columns: SKU='{sku_col}', Stock='{stock_col}'")
             
-            # Process data
+            # Process data with bulk operations
             updated_count = 0
             new_count = 0
             error_count = 0
             processed_count = 0
+            
+            # Prepare data for bulk operations
+            stock_updates = []
             
             for idx, row in df.iterrows():
                 try:
@@ -86,43 +89,68 @@ def simple_stock_upload(file_path, admin_name='admin'):
                     except (ValueError, TypeError):
                         quantity = 0
                     
-                    # Direct database operation with optimized queries
-                    try:
-                        # Check if exists first to track counts
-                        existing = db.session.query(Stock).filter_by(sku=sku).first()
-                        if existing:
-                            existing.quantity = quantity
-                            existing.updated_by = admin_name
-                            existing.last_updated = datetime.utcnow()
-                            updated_count += 1
-                        else:
-                            stock_record = Stock(
-                                sku=sku,
-                                quantity=quantity,
-                                updated_by=admin_name,
-                                last_updated=datetime.utcnow()
-                            )
-                            db.session.add(stock_record)
-                            new_count += 1
-                        
-                        processed_count += 1
-                        
-                        # Commit every 10 records to avoid memory issues and speed up processing
-                        if processed_count % 10 == 0:
-                            db.session.commit()
-                            db.session.expunge_all()  # Clear session cache
-                            logging.info(f"Committed batch: {processed_count} records")
+                    stock_updates.append({
+                        'sku': sku,
+                        'quantity': quantity,
+                        'updated_by': admin_name,
+                        'last_updated': datetime.utcnow()
+                    })
                     
-                    except Exception as db_error:
-                        error_count += 1
-                        logging.error(f"Database error for SKU {sku}: {db_error}")
-                        db.session.rollback()
-                        continue
-                        
                 except Exception as row_error:
                     error_count += 1
                     logging.error(f"Row processing error {idx}: {row_error}")
                     continue
+            
+            # Bulk process all updates
+            if stock_updates:
+                try:
+                    # Get all existing SKUs in one query
+                    existing_skus = set()
+                    if stock_updates:
+                        sku_list = [item['sku'] for item in stock_updates]
+                        existing_records = db.session.query(Stock.sku).filter(Stock.sku.in_(sku_list)).all()
+                        existing_skus = {sku[0] for sku in existing_records}
+                    
+                    # Separate updates and new inserts
+                    updates = []
+                    new_records = []
+                    
+                    for stock_data in stock_updates:
+                        if stock_data['sku'] in existing_skus:
+                            updates.append(stock_data)
+                            updated_count += 1
+                        else:
+                            new_records.append(Stock(**stock_data))
+                            new_count += 1
+                    
+                    # Bulk update existing records
+                    if updates:
+                        for update_data in updates:
+                            db.session.execute(
+                                db.text("UPDATE stock SET quantity = :qty, updated_by = :admin, last_updated = :time WHERE sku = :sku"),
+                                {
+                                    'qty': update_data['quantity'],
+                                    'admin': update_data['updated_by'], 
+                                    'time': update_data['last_updated'],
+                                    'sku': update_data['sku']
+                                }
+                            )
+                    
+                    # Bulk insert new records
+                    if new_records:
+                        db.session.add_all(new_records)
+                    
+                    processed_count = len(stock_updates)
+                    db.session.commit()
+                    logging.info(f"Bulk processed: {processed_count} records")
+                
+                except Exception as bulk_error:
+                    db.session.rollback()
+                    logging.error(f"Bulk operation failed: {bulk_error}")
+                    return {
+                        'success': False,
+                        'message': f'Bulk operation failed: {str(bulk_error)}'
+                    }
             
             # Final commit
             try:
