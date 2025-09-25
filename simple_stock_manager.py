@@ -127,7 +127,7 @@ def simple_stock_upload(file_path, admin_name='admin'):
                     if updates:
                         for update_data in updates:
                             db.session.execute(
-                                db.text("UPDATE stock SET quantity = :qty, updated_by = :admin, last_updated = :time WHERE sku = :sku"),
+                                db.text("UPDATE stocks SET quantity = :qty, updated_by = :admin, last_updated = :time WHERE sku = :sku"),
                                 {
                                     'qty': update_data['quantity'],
                                     'admin': update_data['updated_by'], 
