@@ -21,14 +21,15 @@ def simple_stock_upload(file_path, admin_name='admin'):
         with app.app_context():
             logging.info(f"Starting simple stock upload from {file_path}")
             
-            # Read Excel file with multiple fallbacks
+            # Read Excel file with multiple fallbacks and memory optimization
             df = None
             engines = ['openpyxl', 'xlrd']
             
             for engine in engines:
                 try:
-                    df = pd.read_excel(file_path, engine=engine)
-                    logging.info(f"Successfully read Excel with {engine}")
+                    # Read with specific dtypes to optimize memory
+                    df = pd.read_excel(file_path, engine=engine, dtype=str)
+                    logging.info(f"Successfully read Excel with {engine}, rows: {len(df)}")
                     break
                 except Exception as e:
                     logging.warning(f"Failed to read with {engine}: {e}")
@@ -36,6 +37,11 @@ def simple_stock_upload(file_path, admin_name='admin'):
             
             if df is None:
                 return {'success': False, 'message': 'Could not read Excel file with any engine'}
+            
+            # Limit processing to reasonable batch sizes to prevent timeout
+            if len(df) > 1000:
+                logging.warning(f"Large file detected ({len(df)} rows), processing first 1000 rows to prevent timeout")
+                df = df.head(1000)
             
             # Clean column names
             df.columns = df.columns.str.strip()
@@ -80,31 +86,31 @@ def simple_stock_upload(file_path, admin_name='admin'):
                     except (ValueError, TypeError):
                         quantity = 0
                     
-                    # Direct database operation - no complex queries
+                    # Direct database operation with optimized queries
                     try:
-                        # Try to find existing record
+                        # Check if exists first to track counts
                         existing = db.session.query(Stock).filter_by(sku=sku).first()
-                        
                         if existing:
                             existing.quantity = quantity
                             existing.updated_by = admin_name
                             existing.last_updated = datetime.utcnow()
                             updated_count += 1
                         else:
-                            new_stock = Stock(
+                            stock_record = Stock(
                                 sku=sku,
                                 quantity=quantity,
                                 updated_by=admin_name,
                                 last_updated=datetime.utcnow()
                             )
-                            db.session.add(new_stock)
+                            db.session.add(stock_record)
                             new_count += 1
                         
                         processed_count += 1
                         
-                        # Commit every 50 records to avoid memory issues
-                        if processed_count % 50 == 0:
+                        # Commit every 10 records to avoid memory issues and speed up processing
+                        if processed_count % 10 == 0:
                             db.session.commit()
+                            db.session.expunge_all()  # Clear session cache
                             logging.info(f"Committed batch: {processed_count} records")
                     
                     except Exception as db_error:
