@@ -279,16 +279,16 @@
                 
                 <!-- Add to Cart -->
                 <!-- Stock Status Display -->
-                {% if product.stock_info %}
-                    {% if product.stock_info.quantity == 0 %}
-                        <div class="stock-status stock-out">
-                            <i class="fas fa-times-circle me-1"></i>STOCK OUT
-                        </div>
-                    {% elif product.stock_info.quantity <= 5 %}
-                        <div class="stock-status stock-low">
-                            <i class="fas fa-exclamation-triangle me-1"></i>Last {{ product.stock_info.quantity }} stock
-                        </div>
-                    {% endif %}
+                {% if product.stock_info and product.stock_info.display_text %}
+                    <div class="stock-status {{ product.stock_info.css_class }}">
+                        {% if product.stock_info.status == 'low_stock' %}
+                            <i class="fas fa-exclamation-triangle me-1"></i>{{ product.stock_info.display_text }}
+                        {% elif product.stock_info.status == 'out_of_stock' %}
+                            <i class="fas fa-times-circle me-1"></i>{{ product.stock_info.display_text }}
+                        {% else %}
+                            <i class="fas fa-info-circle me-1"></i>{{ product.stock_info.display_text }}
+                        {% endif %}
+                    </div>
                 {% endif %}
                 
                 {% if product.stock_info and product.stock_info.quantity == 0 %}
