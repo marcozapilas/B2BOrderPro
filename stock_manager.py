@@ -143,13 +143,16 @@ class StockManager:
         
         # Special display logic for 5-10 stock range
         if 5 <= stock.quantity <= 10:
-            return {
+            import logging
+            stock_info = {
                 'has_stock': True,
                 'display_text': f'last {stock.quantity} stocks',
                 'css_class': 'text-warning',
                 'quantity': stock.quantity,
                 'status': 'low_stock'
             }
+            logging.info(f"DEBUG STOCK: SKU {sku} quantity {stock.quantity} -> {stock_info}")
+            return stock_info
         
         # For products with more than 10 stock - don't show stock count
         elif stock.quantity > 10:
