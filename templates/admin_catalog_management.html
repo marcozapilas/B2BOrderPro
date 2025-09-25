@@ -114,9 +114,24 @@
                     <div class="card catalog-card h-100">
                         <div class="card-header d-flex justify-content-between align-items-center">
                             <h5 class="mb-0">{{ catalog.catalog_name }}</h5>
-                            <span class="badge bg-success">
-                                Aktif
-                            </span>
+                            <div class="d-flex align-items-center gap-2">
+                                {% if catalog.is_active %}
+                                <span class="badge bg-success">
+                                    <i class="fas fa-check-circle me-1"></i>Aktif
+                                </span>
+                                {% else %}
+                                <span class="badge bg-warning">
+                                    <i class="fas fa-pause-circle me-1"></i>Duraklatıldı
+                                </span>
+                                {% endif %}
+                                
+                                <!-- Activate/Pause Toggle Button -->
+                                <button class="btn btn-sm {{ 'btn-warning' if catalog.is_active else 'btn-success' }}" 
+                                        onclick="toggleCatalogStatus({{ catalog.id }}, {{ catalog.is_active|lower }})"
+                                        title="{{ 'Katalogu Duraklat' if catalog.is_active else 'Katalogu Aktifleştir' }}">
+                                    <i class="fas {{ 'fa-pause' if catalog.is_active else 'fa-play' }}"></i>
+                                </button>
+                            </div>
                         </div>
                         <div class="card-body">
                             <div class="mb-3">
@@ -402,6 +417,49 @@ function deleteCatalog(catalogId) {
         .catch(error => {
             console.error('Error:', error);
             alert('Ağ hatası oluştu');
+        });
+    }
+}
+
+function toggleCatalogStatus(catalogId, currentStatus) {
+    const action = currentStatus ? 'duraklat' : 'aktifleştir';
+    const actionText = currentStatus ? 'duraklatılacak' : 'aktifleştirilecek';
+    
+    if (confirm(`Bu katalog ${actionText}. Devam etmek istediğinizden emin misiniz?`)) {
+        // Find the button to show loading state
+        const button = document.querySelector(`button[onclick="toggleCatalogStatus(${catalogId}, ${currentStatus})"]`);
+        const originalHTML = button.innerHTML;
+        button.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+        button.disabled = true;
+        
+        fetch(`/admin/catalog/${catalogId}/toggle-status`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ is_active: !currentStatus })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // Show success message
+                const message = !currentStatus ? 'Katalog aktifleştirildi' : 'Katalog duraklatıldı';
+                alert(message);
+                location.reload();
+            } else {
+                console.error('Error toggling catalog status:', data.error);
+                alert('Hata: ' + data.error);
+                // Restore button state
+                button.innerHTML = originalHTML;
+                button.disabled = false;
+            }
+        })
+        .catch(error => {
+            console.error('Network error:', error);
+            alert('Ağ hatası oluştu');
+            // Restore button state
+            button.innerHTML = originalHTML;
+            button.disabled = false;
         });
     }
 }

@@ -1974,6 +1974,34 @@ def toggle_catalog_public_status(catalog_id):
         logging.error(f"Error toggling catalog public status: {e}")
         return jsonify({'success': False, 'error': str(e)})
 
+
+@app.route('/admin/catalog/<int:catalog_id>/toggle-status', methods=['POST'])
+def toggle_catalog_status(catalog_id):
+    """Toggle catalog active/inactive status"""
+    if not session.get('admin_logged_in'):
+        return jsonify({'success': False, 'error': 'Admin access required'})
+    
+    try:
+        data = request.get_json()
+        is_active = data.get('is_active', False)
+        
+        catalog = CatalogUpload.query.get_or_404(catalog_id)
+        old_status = catalog.is_active
+        catalog.is_active = bool(is_active)
+        db.session.commit()
+        
+        status_text = "aktifleştirildi" if is_active else "duraklatıldı"
+        logging.info(f"Catalog {catalog.catalog_name} {status_text} (was: {old_status}, now: {is_active})")
+        
+        return jsonify({
+            'success': True, 
+            'is_active': catalog.is_active,
+            'message': f"Katalog {status_text}"
+        })
+    except Exception as e:
+        logging.error(f"Error toggling catalog status: {e}")
+        return jsonify({'success': False, 'error': str(e)})
+
 @app.route('/admin/customers/create', methods=['POST'])
 def admin_create_customer():
     """Admin creates a new customer account"""
