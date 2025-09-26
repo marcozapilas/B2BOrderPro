@@ -480,18 +480,22 @@ def admin_upload_catalog():
             file_path = os.path.join(app.config['UPLOAD_FOLDER'], filename)
             file.save(file_path)
             
-            # Process the Excel file with simple template
-            from utils import process_simple_excel_file
-            products_count = process_simple_excel_file(file_path)
-            
-            # Save upload record
+            # Create upload record first to get catalog ID
             upload_record = CatalogUpload(
                 filename=filename,
-                products_count=products_count,
+                products_count=0,  # Will be updated after processing
                 catalog_name=f"Catalog-{filename}",  # Generate catalog name from filename
                 uploaded_by="admin"  # Default admin user
             )
             db.session.add(upload_record)
+            db.session.flush()  # Get the ID without committing yet
+            
+            # Process the Excel file with simple template, passing catalog_id
+            from utils import process_simple_excel_file
+            products_count = process_simple_excel_file(file_path, catalog_id=upload_record.id)
+            
+            # Update the products count
+            upload_record.products_count = products_count
             db.session.commit()
             
             flash(f'Catalog uploaded successfully! {products_count} products processed.', 'success')

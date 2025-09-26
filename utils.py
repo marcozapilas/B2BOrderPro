@@ -280,8 +280,8 @@ def save_products_to_database(df, filename):
         logging.error(f"Error saving products to database: {e}")
         raise
 
-def process_simple_excel_file(file_path):
-    """Process simple Excel template file"""
+def process_simple_excel_file(file_path, catalog_id=None):
+    """Process simple Excel template file and link products to catalog"""
     try:
         # Read Excel file
         df = pd.read_excel(file_path)
@@ -343,7 +343,8 @@ def process_simple_excel_file(file_path):
                     category=str(row['Category']) if pd.notna(row['Category']) else 'General',
                     stock_quantity=0,
                     sheet_name='General Products',
-                    is_best_seller=bool(row['Best Seller'])
+                    is_best_seller=bool(row['Best Seller']),
+                    catalog_id=catalog_id  # Link to catalog
                 )
                 
                 db.session.add(product)
