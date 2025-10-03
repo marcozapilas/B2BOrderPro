@@ -2256,6 +2256,18 @@ def admin_review_order(order_id):
             flash('Order not found', 'error')
             return redirect(url_for('admin_order_management'))
         
+        # Explicitly load order items and their products
+        order_items = db.session.query(OrderItem).filter(OrderItem.order_id == order.id).all()
+        
+        # For each order item, explicitly load the product data
+        for item in order_items:
+            if item.product_id:
+                product = db.session.query(Product).filter(Product.id == item.product_id).first()
+                if product:
+                    item.product = product
+        
+        order.order_items = order_items
+        
         # Calculate purchase price based total for admin view
         purchase_total = 0
         for item in order.order_items:
@@ -2282,6 +2294,8 @@ def admin_review_order(order_id):
         
     except Exception as e:
         logging.error(f"Error in admin order review: {e}")
+        import traceback
+        logging.error(f"Traceback: {traceback.format_exc()}")
         flash('Error loading order', 'error')
         return redirect(url_for('admin_order_management'))
 
