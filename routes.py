@@ -2325,16 +2325,14 @@ def admin_proforma_print(order_id):
         for item in order_items:
             if item.product_id:
                 product = db.session.query(Product).filter(Product.id == item.product_id).first()
-                item.product = product
+                if product:
+                    item.product = product
         
         order.order_items = order_items
         
         # Force load customer data completely
         customer = db.session.query(Customer).filter(Customer.id == order.customer_id).first()
         order.customer = customer
-        
-        # Close any pending database connections to prevent encoding issues
-        db.session.close()
         
         # Convert Decimal to float for template calculations
         order.total_value = float(order.total_value) if order.total_value else 0.0
