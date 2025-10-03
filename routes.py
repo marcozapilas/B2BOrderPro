@@ -2269,13 +2269,18 @@ def admin_review_order(order_id):
         order.order_items = order_items
         
         # Calculate purchase price based total for admin view
-        purchase_total = 0
-        for item in order.order_items:
-            if item.product and item.product.purchase_price:
-                purchase_total += float(item.product.purchase_price) * item.quantity
-        order.purchase_total = purchase_total
+        # If order_items exist, calculate from items; otherwise use stored total_value
+        if order.order_items:
+            purchase_total = 0
+            for item in order.order_items:
+                if item.product and item.product.purchase_price:
+                    purchase_total += float(item.product.purchase_price) * item.quantity
+            order.purchase_total = purchase_total
+        else:
+            # No items yet - use the stored total_value from when order was created
+            order.purchase_total = float(order.total_value) if order.total_value else 0
         
-        logging.info(f"Order {order_id} purchase_total calculated: {purchase_total}")
+        logging.info(f"Order {order_id} purchase_total calculated: {order.purchase_total}")
         
         # Get all products for adding new items and convert to dict
         products = Product.query.order_by(Product.product_name).all()
