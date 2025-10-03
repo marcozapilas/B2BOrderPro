@@ -270,22 +270,34 @@
             </tr>
         </thead>
         <tbody>
-            {% for item in order.order_items %}
-            {% set unit_price_excl_vat = item.unit_price / 1.2 %}
-            {% set unit_price_incl_vat = item.unit_price %}
-            <tr>
-                <td class="text-center">{{ loop.index }}</td>
-                <td>
-                    <strong>{{ item.product.product_name }}</strong><br>
-                    <small class="text-muted">{{ item.product.category }}</small>
-                </td>
-                <td>{{ item.product.sku }}</td>
-                <td class="text-center">{{ item.quantity }}</td>
-                <td class="text-right">£{{ "%.2f"|format(unit_price_excl_vat) }}</td>
-                <td class="text-right">£{{ "%.2f"|format(unit_price_incl_vat) }}</td>
-                <td class="text-right">£{{ "%.2f"|format(item.subtotal) }}</td>
-            </tr>
-            {% endfor %}
+            {% if order.order_items %}
+                {% for item in order.order_items %}
+                {% if item.product %}
+                {% set unit_price_excl_vat = item.unit_price / 1.2 %}
+                {% set unit_price_incl_vat = item.unit_price %}
+                <tr>
+                    <td class="text-center">{{ loop.index }}</td>
+                    <td>
+                        <strong>{{ item.product.product_name }}</strong><br>
+                        <small class="text-muted">{{ item.product.category }}</small>
+                    </td>
+                    <td>{{ item.product.sku }}</td>
+                    <td class="text-center">{{ item.quantity }}</td>
+                    <td class="text-right">£{{ "%.2f"|format(unit_price_excl_vat) }}</td>
+                    <td class="text-right">£{{ "%.2f"|format(unit_price_incl_vat) }}</td>
+                    <td class="text-right">£{{ "%.2f"|format(item.subtotal) }}</td>
+                </tr>
+                {% endif %}
+                {% endfor %}
+            {% else %}
+                <tr>
+                    <td colspan="7" class="text-center py-5">
+                        <i class="fas fa-inbox fa-3x text-muted mb-3" style="display: block;"></i>
+                        <p class="text-muted"><strong>No products in this order</strong><br>
+                        Please add products to this order before printing the proforma invoice.</p>
+                    </td>
+                </tr>
+            {% endif %}
         </tbody>
     </table>
     
