@@ -160,31 +160,42 @@
                                     </tr>
                                 </thead>
                                 <tbody id="orderItemsBody">
-                                    {% for item in order.order_items %}
-                                    <tr data-product-id="{{ item.product.id }}">
-                                        <td>
-                                            <div>
-                                                <strong>{{ item.product.product_name }}</strong><br>
-                                                <small class="text-muted">{{ item.product.category }}</small>
-                                            </div>
-                                        </td>
-                                        <td>{{ item.product.sku }}</td>
-                                        <td>£{{ "%.2f"|format(item.product.purchase_price) }}</td>
-                                        <td>
-                                            <input type="number" class="form-control quantity-input" 
-                                                   value="{{ item.quantity }}" 
-                                                   min="1" max="999" 
-                                                   data-unit-price="{{ item.product.purchase_price }}"
-                                                   onchange="updateSubtotal(this)">
-                                        </td>
-                                        <td class="subtotal">£{{ "%.2f"|format(item.product.purchase_price * item.quantity) }}</td>
-                                        <td>
-                                            <button class="btn btn-danger btn-sm" onclick="removeItem(this)">
-                                                <i class="fas fa-trash"></i>
-                                            </button>
-                                        </td>
-                                    </tr>
-                                    {% endfor %}
+                                    {% if order.order_items %}
+                                        {% for item in order.order_items %}
+                                        {% if item.product %}
+                                        <tr data-product-id="{{ item.product.id }}">
+                                            <td>
+                                                <div>
+                                                    <strong>{{ item.product.product_name }}</strong><br>
+                                                    <small class="text-muted">{{ item.product.category }}</small>
+                                                </div>
+                                            </td>
+                                            <td>{{ item.product.sku }}</td>
+                                            <td>£{{ "%.2f"|format(item.product.purchase_price) }}</td>
+                                            <td>
+                                                <input type="number" class="form-control quantity-input" 
+                                                       value="{{ item.quantity }}" 
+                                                       min="1" max="999" 
+                                                       data-unit-price="{{ item.product.purchase_price }}"
+                                                       onchange="updateSubtotal(this)">
+                                            </td>
+                                            <td class="subtotal">£{{ "%.2f"|format(item.product.purchase_price * item.quantity) }}</td>
+                                            <td>
+                                                <button class="btn btn-danger btn-sm" onclick="removeItem(this)">
+                                                    <i class="fas fa-trash"></i>
+                                                </button>
+                                            </td>
+                                        </tr>
+                                        {% endif %}
+                                        {% endfor %}
+                                    {% else %}
+                                        <tr>
+                                            <td colspan="6" class="text-center py-5">
+                                                <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
+                                                <p class="text-muted">No products in this order yet. Use "Add Product" button above to add items.</p>
+                                            </td>
+                                        </tr>
+                                    {% endif %}
                                 </tbody>
                                 <tfoot>
                                     {% set vat_excluded_total = order.purchase_total / 1.2 %}
