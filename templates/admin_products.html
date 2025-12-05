@@ -399,6 +399,29 @@
                             </div>
                             <div class="col-md-6">
                                 <div class="mb-3">
+                                    <label for="image_url" class="form-label">Image URL (Görsel Linki)</label>
+                                    <input type="url" class="form-control" id="image_url" name="image_url" 
+                                           placeholder="https://...image.jpg">
+                                    <div class="form-text">Direct image link (optional if product link provided)</div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="catalog_id" class="form-label">Assign to Catalog *</label>
+                                    <select class="form-select" id="catalog_id" name="catalog_id" required>
+                                        <option value="">Select Catalog</option>
+                                        {% for catalog in catalogs %}
+                                        <option value="{{ catalog.id }}">{{ catalog.catalog_name }} ({{ catalog.products_count }} products)</option>
+                                        {% endfor %}
+                                    </select>
+                                    <div class="form-text">Product will be visible to customers assigned to this catalog</div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
                                     <div class="form-check mt-4">
                                         <input type="checkbox" class="form-check-input" id="is_best_seller" name="is_best_seller" value="1">
                                         <label class="form-check-label" for="is_best_seller">

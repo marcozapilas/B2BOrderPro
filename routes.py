@@ -1130,6 +1130,9 @@ def admin_products():
         categories = Product.query.with_entities(Product.category).distinct().order_by(Product.category).all()
         categories = [cat[0] for cat in categories]
         
+        # Get active catalogs for dropdown
+        catalogs = CatalogUpload.query.filter_by(is_active=True).order_by(CatalogUpload.upload_date.desc()).all()
+        
         # Calculate statistics
         total_products = len(products)
         avg_markup = sum(p.markup_percentage for p in products) / total_products if total_products > 0 else 0
@@ -1137,6 +1140,7 @@ def admin_products():
         return render_template('admin_products.html',
                              products=products,
                              categories=categories,
+                             catalogs=catalogs,
                              total_products=total_products,
                              avg_markup=f"{avg_markup:.1f}")
     except Exception as e:
@@ -1158,11 +1162,13 @@ def admin_add_product():
         purchase_price = float(request.form.get('purchase_price', 0)) if request.form.get('purchase_price') else None
         stock_quantity = int(request.form.get('stock_quantity', 0))
         product_link = request.form.get('product_link')
+        image_url = request.form.get('image_url')
+        catalog_id = request.form.get('catalog_id')
         is_best_seller = bool(request.form.get('is_best_seller'))
         
         # Validate required fields
-        if not all([product_name, sku, category, sheet_name, selling_price]):
-            flash('Please fill in all required fields', 'error')
+        if not all([product_name, sku, category, sheet_name, selling_price, catalog_id]):
+            flash('Please fill in all required fields including catalog selection', 'error')
             return redirect(url_for('admin_products'))
         
         # Check if SKU already exists
@@ -1187,6 +1193,8 @@ def admin_add_product():
         new_product.markup_percentage = markup_percentage
         new_product.stock_quantity = stock_quantity
         new_product.product_link = product_link
+        new_product.image_url = image_url
+        new_product.catalog_id = int(catalog_id)
         new_product.is_best_seller = is_best_seller
         
         db.session.add(new_product)
