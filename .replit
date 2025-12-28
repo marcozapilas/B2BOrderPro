@@ -33,22 +33,6 @@ waitForPort = 5000
 localPort = 5000
 externalPort = 80
 
-[[ports]]
-localPort = 34015
-externalPort = 3003
-
-[[ports]]
-localPort = 34695
-externalPort = 3002
-
-[[ports]]
-localPort = 34727
-externalPort = 3001
-
-[[ports]]
-localPort = 39343
-externalPort = 3000
-
 [objectStorage]
 defaultBucketID = "replit-objstore-5228f331-f2ef-4486-afc7-166d12e25c1b"
 
