@@ -49,12 +49,8 @@ externalPort = 3001
 localPort = 39343
 externalPort = 3000
 
-[[ports]]
-localPort = 44181
-externalPort = 4200
-
 [objectStorage]
 defaultBucketID = "replit-objstore-5228f331-f2ef-4486-afc7-166d12e25c1b"
 
 [agent]
-integrations = ["python_log_in_with_replit==1.0.0", "python_database==1.0.0"]
+integrations = ["python_log_in_with_replit:1.0.0", "python_database:1.0.0"]
