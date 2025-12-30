@@ -724,29 +724,50 @@
 
         
         function saveAsDraft() {
+            const orderItems = [];
+            document.querySelectorAll('#orderItemsBody tr[data-product-id]').forEach(row => {
+                const productId = row.getAttribute('data-product-id');
+                const quantityInput = row.querySelector('.quantity-input');
+                const quantity = quantityInput ? parseInt(quantityInput.value) : 0;
+                
+                if (productId && quantity > 0) {
+                    orderItems.push({
+                        product_id: parseInt(productId),
+                        quantity: quantity
+                    });
+                }
+            });
+            
+            if (orderItems.length === 0) {
+                alert('Sipariş en az bir ürün içermelidir.');
+                return;
+            }
+            
             const adminNotes = document.getElementById('adminNotes').value.trim();
             
-            fetch("/admin/order/{{ order.order_id }}/update_status", {
+            fetch("/admin/order/{{ order.order_id }}/update-items", {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({
-                    status: 'admin_reviewing',
-                    admin_notes: adminNotes || 'Saved as draft - review in progress'
+                    order_items: orderItems,
+                    admin_notes: adminNotes || 'Saved as draft - review in progress',
+                    keep_status: true
                 })
             })
             .then(response => response.json())
             .then(data => {
                 if (data.success) {
-                    alert('Order saved as draft!');
+                    alert('Değişiklikler kaydedildi!');
+                    location.reload();
                 } else {
-                    alert('Error: ' + data.error);
+                    alert('Hata: ' + (data.message || data.error));
                 }
             })
             .catch(error => {
                 console.error('Error:', error);
-                alert('Error saving draft');
+                alert('Kaydetme hatası');
             });
         }
         

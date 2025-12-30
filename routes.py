@@ -2539,7 +2539,11 @@ def admin_update_order_items(order_id):
         # Update order metadata BEFORE commit
         order.total_value = Decimal(str(total_value))
         order.updated_at = datetime.now()
-        order.status = 'customer_approval'  # Send to customer for approval
+        
+        # Check if we should keep current status (for draft saves)
+        keep_status = data.get('keep_status', False)
+        if not keep_status:
+            order.status = 'customer_approval'  # Send to customer for approval
         
         try:
             
