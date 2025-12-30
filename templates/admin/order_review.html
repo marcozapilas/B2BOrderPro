@@ -202,12 +202,12 @@
                                     {% set vat_amount = order.purchase_total - vat_excluded_total %}
                                     <tr class="table-light">
                                         <th colspan="4" class="text-end">Subtotal (excl. VAT):</th>
-                                        <th class="text-muted">£{{ "%.2f"|format(vat_excluded_total) }}</th>
+                                        <th class="text-muted" id="vatExcludedTotal">£{{ "%.2f"|format(vat_excluded_total) }}</th>
                                         <th></th>
                                     </tr>
                                     <tr class="table-light">
                                         <th colspan="4" class="text-end">VAT (20%):</th>
-                                        <th class="text-muted">£{{ "%.2f"|format(vat_amount) }}</th>
+                                        <th class="text-muted" id="vatAmountTotal">£{{ "%.2f"|format(vat_amount) }}</th>
                                         <th></th>
                                     </tr>
                                     <tr class="table-light">
@@ -509,26 +509,26 @@
         
         function updateOrderTotal() {
             let total = 0;
-            document.querySelectorAll('.subtotal').forEach(cell => {
-                const value = parseFloat(cell.textContent.replace('£', ''));
+            document.querySelectorAll('#orderItemsBody .subtotal').forEach(cell => {
+                const value = parseFloat(cell.textContent.replace('£', '')) || 0;
                 total += value;
             });
             
-            document.getElementById('orderTotal').textContent = '£' + total.toFixed(2);
-            if (document.getElementById('tableTotal')) {
-                document.getElementById('tableTotal').textContent = '£' + total.toFixed(2);
-            }
+            const orderTotalEl = document.getElementById('orderTotal');
+            if (orderTotalEl) orderTotalEl.textContent = '£' + total.toFixed(2);
+            
+            const tableTotalEl = document.getElementById('tableTotal');
+            if (tableTotalEl) tableTotalEl.textContent = '£' + total.toFixed(2);
             
             // Update VAT calculations in footer
             const vatExcluded = total / 1.2;
             const vatAmount = total - vatExcluded;
             
-            const footerRows = document.querySelectorAll('#orderItemsTable tfoot tr');
-            if (footerRows.length >= 3) {
-                footerRows[0].querySelector('th:nth-child(5)').textContent = '£' + vatExcluded.toFixed(2);
-                footerRows[1].querySelector('th:nth-child(5)').textContent = '£' + vatAmount.toFixed(2);
-                footerRows[2].querySelector('#tableTotal').textContent = '£' + total.toFixed(2);
-            }
+            const vatExclEl = document.getElementById('vatExcludedTotal');
+            if (vatExclEl) vatExclEl.textContent = '£' + vatExcluded.toFixed(2);
+            
+            const vatAmountEl = document.getElementById('vatAmountTotal');
+            if (vatAmountEl) vatAmountEl.textContent = '£' + vatAmount.toFixed(2);
         }
         
         // Save order changes function
