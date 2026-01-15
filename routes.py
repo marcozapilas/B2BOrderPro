@@ -1212,6 +1212,29 @@ def admin_add_product():
         flash('Error adding product. Please try again.', 'error')
         return redirect(url_for('admin_products'))
 
+@app.route('/admin/products/<int:product_id>/toggle-bestseller', methods=['POST'])
+def toggle_bestseller(product_id):
+    """Toggle best seller status for a product"""
+    if not session.get('admin_logged_in'):
+        return jsonify({'success': False, 'message': 'Access denied'}), 403
+    
+    try:
+        product = Product.query.get(product_id)
+        if not product:
+            return jsonify({'success': False, 'message': 'Product not found'}), 404
+        
+        data = request.get_json()
+        is_best_seller = data.get('is_best_seller', False)
+        
+        product.is_best_seller = is_best_seller
+        db.session.commit()
+        
+        return jsonify({'success': True, 'is_best_seller': is_best_seller})
+    except Exception as e:
+        db.session.rollback()
+        logging.error(f"Error toggling best seller: {e}")
+        return jsonify({'success': False, 'message': str(e)}), 500
+
 @app.route('/admin/update-product/<int:product_id>', methods=['POST'])
 @login_required
 def update_product(product_id):
