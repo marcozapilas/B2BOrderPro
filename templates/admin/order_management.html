@@ -288,9 +288,12 @@
                                                         <button class="btn btn-success btn-sm me-1" onclick="editOrderContent('{{ order.order_id }}')">
                                                             <i class="fas fa-edit"></i> Edit Order
                                                         </button>
-                                                        <a href="{{ url_for('admin_review_order', order_id=order.order_id) }}" class="btn btn-primary btn-sm">
-                                                            <i class="fas fa-eye"></i> View Order
+                                                        <a href="{{ url_for('admin_review_order', order_id=order.order_id) }}" class="btn btn-primary btn-sm me-1">
+                                                            <i class="fas fa-eye"></i> View
                                                         </a>
+                                                        <button class="btn btn-warning btn-sm" onclick="pullBackToReview('{{ order.order_id }}')" title="Pull back to Admin Review">
+                                                            <i class="fas fa-undo"></i> Review
+                                                        </button>
                                                     </td>
                                                 </tr>
                                                 {% endfor %}
@@ -342,6 +345,9 @@
                                                         </button>
                                                         <button class="btn btn-warning btn-sm ms-1" onclick="dispatchOrder('{{ order.order_id }}')">
                                                             <i class="fas fa-truck"></i> Dispatch
+                                                        </button>
+                                                        <button class="btn btn-secondary btn-sm ms-1" onclick="pullBackToReview('{{ order.order_id }}')" title="Pull back to Admin Review">
+                                                            <i class="fas fa-undo"></i> Review
                                                         </button>
                                                     </td>
                                                 </tr>
@@ -872,6 +878,34 @@
             // Show dispatch modal
             const modal = new bootstrap.Modal(document.getElementById('dispatchModal'));
             modal.show();
+        }
+        
+        function pullBackToReview(orderId) {
+            if (confirm('Bu siparişi Admin Review aşamasına geri almak istediğinize emin misiniz?')) {
+                fetch('/admin/order/' + orderId + '/update_status', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        status: 'admin_reviewing',
+                        admin_notes: 'Sipariş admin tarafından yeniden incelemeye alındı'
+                    })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert('Sipariş Admin Review aşamasına alındı!');
+                        location.reload();
+                    } else {
+                        alert('Hata: ' + (data.error || 'Bilinmeyen hata'));
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('Sipariş güncellenirken hata oluştu');
+                });
+            }
         }
         
         function submitDispatch() {
