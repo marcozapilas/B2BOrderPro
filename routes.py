@@ -18,6 +18,13 @@ from cart_manager import CartManager
 from stock_manager import StockManager
 from sqlalchemy import func
 
+@app.before_request
+def log_order_requests():
+    if request.path in ['/checkout', '/submit_order']:
+        logging.info(f"=== REQUEST === {request.method} {request.path} | "
+                     f"User authenticated: {current_user.is_authenticated if hasattr(current_user, 'is_authenticated') else 'N/A'} | "
+                     f"User: {current_user.email if current_user.is_authenticated else 'anonymous'}")
+
 # Configure upload folder
 UPLOAD_FOLDER = 'data'
 ALLOWED_EXTENSIONS = {'xlsx', 'xls'}
