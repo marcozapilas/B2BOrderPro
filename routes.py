@@ -339,13 +339,16 @@ def checkout():
 def submit_order():
     """Process order submission with duplicate prevention"""
     try:
-        # Load cart using CartManager for persistence
+        logging.info(f"=== ORDER SUBMISSION START === User: {current_user.email} (ID: {current_user.id})")
+        
         cart_data = CartManager.load_cart_from_database()
+        logging.info(f"Cart data loaded: {cart_data}")
+        
         if not cart_data:
+            logging.warning(f"Empty cart for user {current_user.email}")
             flash('Your cart is empty', 'warning')
             return redirect(url_for('index'))
         
-        # Check for recent orders to prevent duplicates (within last 30 seconds)
         from datetime import timedelta
         recent_cutoff = datetime.now() - timedelta(seconds=30)
         recent_order = Order.query.filter_by(customer_id=current_user.id).filter(
@@ -354,24 +357,25 @@ def submit_order():
         ).first()
         
         if recent_order:
+            logging.warning(f"Duplicate order detected for user {current_user.email}: {recent_order.order_id}")
             flash('Duplicate order detected. Please wait before submitting another order.', 'warning')
             return redirect(url_for('cart'))
         
-        # Get order notes
         notes = request.form.get('notes', '')
         
-        # Generate order with current user info using CartManager
         cart_data = CartManager.load_cart_from_database()
         order_id = save_order_for_user(current_user, notes, cart_data)
         
-        # Clear cart using CartManager
         CartManager.clear_cart()
         
+        logging.info(f"=== ORDER SUBMISSION SUCCESS === Order: {order_id} for user {current_user.email}")
         flash('Order submitted successfully!', 'success')
         return redirect(url_for('order_confirmation', order_id=order_id))
     
     except Exception as e:
-        logging.error(f"Error submitting order: {e}")
+        logging.error(f"=== ORDER SUBMISSION ERROR === User: {current_user.email if current_user.is_authenticated else 'unknown'}, Error: {e}")
+        import traceback
+        logging.error(f"Traceback: {traceback.format_exc()}")
         flash('Error submitting order. Please try again.', 'error')
         return redirect(url_for('checkout'))
 
