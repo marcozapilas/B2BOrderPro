@@ -27,17 +27,23 @@ class CartManager:
             session_id = CartManager.get_session_id()
             customer_id = current_user.id if current_user.is_authenticated else None
             
-            # Clear existing cart items for this session/customer
-            existing_items = db.session.query(Cart).filter(
-                Cart.session_id == session_id
-            ).all()
+            if customer_id:
+                existing_items = db.session.query(Cart).filter(
+                    db.or_(
+                        Cart.session_id == session_id,
+                        Cart.customer_id == customer_id
+                    )
+                ).all()
+            else:
+                existing_items = db.session.query(Cart).filter(
+                    Cart.session_id == session_id
+                ).all()
             
             for item in existing_items:
                 db.session.delete(item)
             
-            # Save current cart items to database
             for sku, quantity in cart_data.items():
-                if quantity > 0:  # Only save items with positive quantity
+                if quantity > 0:
                     cart_item = Cart(
                         customer_id=customer_id,
                         session_id=session_id,
@@ -60,23 +66,33 @@ class CartManager:
             session_id = CartManager.get_session_id()
             customer_id = current_user.id if current_user.is_authenticated else None
             
-            # Query cart items from database
-            cart_query = db.session.query(Cart).filter(Cart.session_id == session_id)
             if customer_id:
-                cart_query = cart_query.filter(Cart.customer_id == customer_id)
+                cart_query = db.session.query(Cart).filter(
+                    db.or_(
+                        Cart.session_id == session_id,
+                        Cart.customer_id == customer_id
+                    )
+                )
+            else:
+                cart_query = db.session.query(Cart).filter(Cart.session_id == session_id)
             
             cart_items = cart_query.all()
             
-            # Convert database cart to session format
             database_cart = {}
+            needs_session_update = False
             for item in cart_items:
                 database_cart[item.product_sku] = item.quantity
+                if item.session_id != session_id:
+                    item.session_id = session_id
+                    needs_session_update = True
             
-            # Merge database cart with session cart (database takes precedence)
+            if needs_session_update:
+                db.session.commit()
+                logging.info(f"Updated old cart items to new session {session_id}")
+            
             if 'cart' not in session:
                 session['cart'] = {}
             
-            # If database has more recent data, use it
             if database_cart:
                 session['cart'] = database_cart
                 logging.info(f"Cart loaded from database for session {session_id}: {len(database_cart)} items")
@@ -85,7 +101,6 @@ class CartManager:
             
         except Exception as e:
             logging.error(f"Error loading cart from database: {e}")
-            # Fallback to session cart
             if 'cart' not in session:
                 session['cart'] = {}
             return session['cart']
