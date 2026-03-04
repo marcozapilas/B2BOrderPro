@@ -158,7 +158,9 @@
                             <span class="badge bg-warning">Modified by Admin</span>
                         {% endif %}
                         {% if order.status == 'customer_approval' %}
-                            <button class="btn btn-success btn-sm ms-2" id="addProductBtn" onclick="showAddProduct()" style="display: none;">
+                            <button class="btn btn-success btn-sm ms-2" id="addProductBtn" 
+                                    data-bs-toggle="modal" data-bs-target="#addProductModal"
+                                    style="display: none;">
                                 <i class="fas fa-plus me-1"></i>Add Product
                             </button>
                         {% endif %}
@@ -423,30 +425,37 @@
                 </div>
             </div>
             {% endif %}
-
-
-
-            <!-- Add Product Section (Hidden by default) -->
-            {% if order.status == 'customer_approval' %}
-            <div class="card mt-3" id="addProductCard" style="display: none;">
-                <div class="card-header bg-info text-white">
-                    <h6 class="mb-0">Add New Product</h6>
-                </div>
-                <div class="card-body">
-                    <div class="mb-3">
-                        <input type="text" class="form-control" id="productSearch" 
-                               placeholder="Search products by name or SKU..." 
-                               onkeyup="searchProducts()">
-                    </div>
-                    <div id="productSearchResults" class="mb-3" style="max-height: 200px; overflow-y: auto;">
-                        <!-- Search results will appear here -->
-                    </div>
-                </div>
-            </div>
-            {% endif %}
         </div>
     </div>
 </div>
+
+<!-- Add Product Modal -->
+{% if order.status == 'customer_approval' %}
+<div class="modal fade" id="addProductModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title"><i class="fas fa-plus me-2"></i>Add Product to Order</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <input type="text" class="form-control form-control-lg" id="productSearch"
+                           placeholder="Search by product name or SKU..." 
+                           oninput="searchProducts()">
+                    <div id="productLoadStatus" class="form-text text-muted mt-1"></div>
+                </div>
+                <div id="productSearchResults" style="max-height: 350px; overflow-y: auto;">
+                    <p class="text-muted">Type to search products...</p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
 
 <!-- Request Changes Modal -->
 <div class="modal fade" id="requestChangesModal" tabindex="-1">
@@ -481,14 +490,42 @@
 <script>
 // Product data for search functionality
 let products = [];
+let productsLoaded = false;
 
-// Load products data from customer-specific endpoint
-fetch('/customer/products/search')
-    .then(response => response.json())
-    .then(data => {
-        products = data.products || [];
-    })
-    .catch(error => console.error('Error loading products:', error));
+function loadProducts() {
+    if (productsLoaded) return;
+    var statusEl = document.getElementById('productLoadStatus');
+    if (statusEl) statusEl.textContent = 'Loading products...';
+    
+    fetch('/customer/products/search')
+        .then(function(response) {
+            if (!response.ok) throw new Error('HTTP ' + response.status);
+            return response.json();
+        })
+        .then(function(data) {
+            products = (data.products || []).filter(function(p) {
+                return p.product_name && p.sku;
+            });
+            productsLoaded = true;
+            if (statusEl) statusEl.textContent = products.length + ' products available. Type to search.';
+        })
+        .catch(function(error) {
+            if (statusEl) statusEl.textContent = 'Could not load products. Please refresh the page.';
+            console.error('Error loading products:', error);
+        });
+}
+
+// Load products when add product modal opens
+var addProductModal = document.getElementById('addProductModal');
+if (addProductModal) {
+    addProductModal.addEventListener('shown.bs.modal', function() {
+        loadProducts();
+        var searchInput = document.getElementById('productSearch');
+        if (searchInput) { searchInput.value = ''; searchInput.focus(); }
+        var resultsDiv = document.getElementById('productSearchResults');
+        if (resultsDiv) resultsDiv.innerHTML = '<p class="text-muted">Type to search products...</p>';
+    });
+}
 
 function enableEditMode() {
     // Show quantity inputs and hide display spans
@@ -555,40 +592,43 @@ function removeItem(button) {
     }
 }
 
-function showAddProduct() {
-    document.getElementById('addProductCard').style.display = 'block';
-}
-
 function searchProducts() {
-    const query = document.getElementById('productSearch').value.toLowerCase();
-    const resultsDiv = document.getElementById('productSearchResults');
+    var query = document.getElementById('productSearch').value.toLowerCase().trim();
+    var resultsDiv = document.getElementById('productSearchResults');
+    
+    if (!productsLoaded) {
+        resultsDiv.innerHTML = '<p class="text-muted">Products are still loading...</p>';
+        return;
+    }
     
     if (query.length < 2) {
         resultsDiv.innerHTML = '<p class="text-muted">Type at least 2 characters to search...</p>';
         return;
     }
     
-    const filteredProducts = products.filter(product => 
-        product.product_name.toLowerCase().includes(query) || 
-        product.sku.toLowerCase().includes(query)
-    ).slice(0, 10);
+    var filteredProducts = products.filter(function(product) {
+        return (product.product_name || '').toLowerCase().includes(query) || 
+               (product.sku || '').toLowerCase().includes(query);
+    }).slice(0, 15);
     
     if (filteredProducts.length === 0) {
-        resultsDiv.innerHTML = '<p class="text-muted">No products found.</p>';
+        resultsDiv.innerHTML = '<p class="text-muted">No products found for "' + query + '"</p>';
         return;
     }
     
-    let html = '<div class="list-group">';
-    filteredProducts.forEach(product => {
-        html += '<div class="list-group-item list-group-item-action" style="cursor: pointer;" onclick="addProductToOrder(' + product.id + ', \'' + product.product_name.replace(/'/g, "&#39;") + '\', \'' + product.sku + '\', ' + product.purchase_price + ')">' +
-                '<div class="d-flex justify-content-between">' +
+    var html = '<div class="list-group">';
+    filteredProducts.forEach(function(product) {
+        var price = product.purchase_price || 0;
+        var safeName = product.product_name.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        var safeSku = (product.sku || '').replace(/'/g, "\\'");
+        html += '<div class="list-group-item list-group-item-action" style="cursor:pointer;" ' +
+                'onclick="addProductToOrder(' + product.id + ', \'' + safeName + '\', \'' + safeSku + '\', ' + price + ')">' +
+                '<div class="d-flex justify-content-between align-items-start">' +
                 '<div>' +
                 '<strong>' + product.product_name + '</strong><br>' +
-                '<small class="text-muted">SKU: ' + product.sku + ' | Category: ' + product.category + '</small>' +
+                '<small class="text-muted">SKU: ' + (product.sku || '-') + ' | ' + (product.category || '') + '</small>' +
                 '</div>' +
-                '<div class="text-end">' +
-                '<strong>£' + product.purchase_price.toFixed(2) + '</strong>' +
-                '</div>' +
+                '<span class="badge bg-primary ms-2">£' + price.toFixed(2) + '</span>' +
                 '</div>' +
                 '</div>';
     });
@@ -626,6 +666,7 @@ function addProductToOrder(productId, productName, sku, unitPrice) {
         'style="display: block; width: 80px;">' +
         '</td>' +
         '<td>£' + unitPrice.toFixed(2) + '</td>' +
+        '<td><span class="badge bg-secondary">-</span></td>' +
         '<td class="subtotal">£' + subtotal.toFixed(2) + '</td>' +
         '<td class="item-actions" style="display: table-cell;">' +
         '<button class="btn btn-danger btn-sm" onclick="removeItem(this)">' +
@@ -636,10 +677,9 @@ function addProductToOrder(productId, productName, sku, unitPrice) {
     tbody.appendChild(row);
     updateOrderTotal();
     
-    // Clear search
-    document.getElementById('productSearch').value = '';
-    document.getElementById('productSearchResults').innerHTML = '';
-    document.getElementById('addProductCard').style.display = 'none';
+    // Close the modal
+    var modal = bootstrap.Modal.getInstance(document.getElementById('addProductModal'));
+    if (modal) modal.hide();
 }
 
 function collectOrderItems() {
