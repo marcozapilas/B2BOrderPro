@@ -1,10 +1,10 @@
 """
 Authentication routes for customer login/register system
 """
-from flask import render_template, request, flash, redirect, url_for, session
+from flask import render_template, request, flash, redirect, url_for, session, jsonify
 from flask_login import login_user, logout_user, login_required, current_user
 from urllib.parse import urlparse
-from models import db, Customer, Order
+from models import db, Customer, Order, Product, CustomerCatalogAssignment
 import re
 
 def validate_email(email):
@@ -261,3 +261,37 @@ def register_auth_routes(app):
         purchase_total = sum(item.product.purchase_price * item.quantity for item in order.order_items)
         
         return render_template('customer/order_detail.html', order=order, order_id=order_id, purchase_total=purchase_total)
+
+    @app.route('/customer/products/search')
+    @login_required
+    def customer_products_search():
+        """Return products from the customer's assigned catalogs for order editing"""
+        if current_user.is_admin:
+            return jsonify({'error': 'Not allowed'}), 403
+        
+        try:
+            assignments = CustomerCatalogAssignment.query.filter_by(
+                customer_id=current_user.id,
+                is_active=True
+            ).all()
+            catalog_ids = [a.catalog_id for a in assignments]
+            
+            if catalog_ids:
+                products = Product.query.filter(Product.catalog_id.in_(catalog_ids)).order_by(Product.product_name).all()
+            else:
+                products = Product.query.order_by(Product.product_name).all()
+            
+            products_data = []
+            for p in products:
+                products_data.append({
+                    'id': p.id,
+                    'product_name': p.product_name,
+                    'sku': p.sku,
+                    'category': p.category or '',
+                    'purchase_price': float(p.purchase_price) if p.purchase_price else 0.0,
+                    'suggested_selling_price': float(p.suggested_selling_price) if p.suggested_selling_price else 0.0
+                })
+            
+            return jsonify({'products': products_data})
+        except Exception as e:
+            return jsonify({'error': str(e)}), 500

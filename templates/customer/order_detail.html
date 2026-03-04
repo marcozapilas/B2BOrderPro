@@ -124,7 +124,7 @@
                 <div class="card-body">
                     <p class="card-text">You can modify this order yourself or proceed with admin's changes:</p>
                     
-                    <div class="d-grid gap-2">
+                    <div class="d-grid gap-2" id="decisionButtonsGrid">
                         <button class="btn btn-primary" onclick="enableEditMode()">
                             <i class="fas fa-edit me-2"></i>Edit Order Myself
                         </button>
@@ -482,8 +482,8 @@
 // Product data for search functionality
 let products = [];
 
-// Load products data
-fetch('/admin/products/api')
+// Load products data from customer-specific endpoint
+fetch('/customer/products/search')
     .then(response => response.json())
     .then(data => {
         products = data.products || [];
@@ -501,8 +501,9 @@ function enableEditMode() {
     document.getElementById('saveActionsCell').style.display = 'table-cell';
     document.getElementById('addProductBtn').style.display = 'inline-block';
     
-    // Hide approval buttons during edit
-    document.querySelector('.card-body .d-grid').style.display = 'none';
+    // Hide approval buttons during edit (use specific ID to avoid selector errors)
+    var decisionGrid = document.getElementById('decisionButtonsGrid');
+    if (decisionGrid) decisionGrid.style.display = 'none';
 }
 
 function cancelEditMode() {
@@ -518,7 +519,8 @@ function cancelEditMode() {
     document.getElementById('addProductCard').style.display = 'none';
     
     // Show approval buttons again
-    document.querySelector('.card-body .d-grid').style.display = 'block';
+    var decisionGrid = document.getElementById('decisionButtonsGrid');
+    if (decisionGrid) decisionGrid.style.display = 'grid';
     
     // Reset quantities to original values
     location.reload();
@@ -578,14 +580,14 @@ function searchProducts() {
     
     let html = '<div class="list-group">';
     filteredProducts.forEach(product => {
-        html += '<div class="list-group-item list-group-item-action" style="cursor: pointer;" onclick="addProductToOrder(' + product.id + ', \'' + product.product_name.replace(/'/g, "&#39;") + '\', \'' + product.sku + '\', ' + product.suggested_selling_price + ')">' +
+        html += '<div class="list-group-item list-group-item-action" style="cursor: pointer;" onclick="addProductToOrder(' + product.id + ', \'' + product.product_name.replace(/'/g, "&#39;") + '\', \'' + product.sku + '\', ' + product.purchase_price + ')">' +
                 '<div class="d-flex justify-content-between">' +
                 '<div>' +
                 '<strong>' + product.product_name + '</strong><br>' +
                 '<small class="text-muted">SKU: ' + product.sku + ' | Category: ' + product.category + '</small>' +
                 '</div>' +
                 '<div class="text-end">' +
-                '<strong>£' + product.suggested_selling_price.toFixed(2) + '</strong>' +
+                '<strong>£' + product.purchase_price.toFixed(2) + '</strong>' +
                 '</div>' +
                 '</div>' +
                 '</div>';
